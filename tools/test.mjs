@@ -1,0 +1,108 @@
+// Chess Lab test suite — run with `npm test` (Node 18+, no dependencies).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { load, ROOT } from './lib/load.mjs';
+
+const C = load();
+
+test('move generator: perft from the start position', () => {
+  const perft = (P, d) => (d ? C.legal(P).reduce((s, m) => s + perft(C.make(P, m), d - 1), 0) : 1);
+  assert.equal(perft(C.startPos(), 3), 8902);
+  assert.equal(perft(C.startPos(), 4), 197281);
+});
+
+test('move generator: tricky positions (castling, en passant, promotion)', () => {
+  // "Kiwipete" — standard perft test position
+  const P = C.fromFen('r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq -');
+  const perft = (Q, d) => (d ? C.legal(Q).reduce((s, m) => s + perft(C.make(Q, m), d - 1), 0) : 1);
+  assert.equal(perft(P, 1), 48);
+  assert.equal(perft(P, 2), 2039);
+});
+
+test('opening database: unique ids, ratings, and every line is legal', () => {
+  const ids = new Set();
+  let lines = 0;
+  for (const c of C.COURSES) {
+    assert.ok(!ids.has(c.id), `duplicate course id ${c.id}`);
+    ids.add(c.id);
+    assert.ok(['w', 'b'].includes(c.side), `${c.id}: side`);
+    assert.ok(['w', 'e4', 'd4', 'tr'].includes(c.grp), `${c.id}: group`);
+    assert.equal(c.ord.length, c.lines.length);
+    for (const [name, moves, , elo] of c.lines) {
+      lines++;
+      assert.equal(typeof elo, 'number', `${c.id} / ${name}: missing rating`);
+      const L = C.parseLine(moves); // throws on an illegal or ambiguous move
+      if (moves.trim().endsWith('#')) {
+        const P = L.pos.at(-1);
+        assert.ok(C.inCheck(P, P.t) && !C.legal(P).length, `${c.id} / ${name}: claims mate but isn't`);
+      }
+    }
+  }
+  assert.ok(lines >= 300, `expected 300+ lines, got ${lines}`);
+});
+
+test('puzzles: replay legally; mate puzzles end in mate', () => {
+  assert.ok(C.PUZZLES.length > 250);
+  for (const [i, z] of C.PUZZLES.entries()) {
+    const L = C.parseFrom(C.fromFen(z.fen), z.moves);
+    assert.ok(L.mv.length >= (z.u ? 1 : 2), `puzzle ${i}: too short`);
+    assert.ok(z.r >= 400 && z.r <= 2500, `puzzle ${i}: rating`);
+    if (/^Mate/.test(z.th)) {
+      const P = L.pos.at(-1);
+      assert.ok(C.inCheck(P, P.t) && !C.legal(P).length, `puzzle ${i}: not mate at the end`);
+    }
+  }
+});
+
+test('explanations: every opening and puzzle move gets one', () => {
+  let n = 0;
+  const run = (L) => L.mv.forEach((x, i) => {
+    const e = C.explain(L.pos[i], x.m, L.mv[i - 1]);
+    assert.ok(typeof e === 'string' && e.length > 3);
+    n++;
+  });
+  for (const c of C.COURSES) for (const l of c.lines) run(C.parseLine(l[1]));
+  for (const z of C.PUZZLES) run(C.parseFrom(C.fromFen(z.fen), z.moves));
+  assert.ok(n > 6000);
+});
+
+test('learn: every lesson step is valid and solvable', () => {
+  const X = load({ learn: true });
+  assert.ok(X.LFLAT.length >= 20);
+  for (const l of X.LFLAT) l.steps.forEach((st, i) => {
+    const P = X.fromFen(st.fen);
+    assert.equal(P.b.length, 64, `${l.id}#${i}: bad FEN`);
+    if (st.t === 'task') {
+      const ok = X.legal(P).filter((m) => X.goalOk(st, P, m) === null);
+      assert.ok(ok.length, `${l.id}#${i}: task has no solution`);
+    }
+    if (st.t === 'stars') {
+      // breadth-first search over our own moves (the turn never passes in star levels)
+      const reach = new Set(), seen = new Set([P.b.join()]);
+      let frontier = [P];
+      for (let d = 0; d < 8 && frontier.length; d++) {
+        const next = [];
+        for (const Q of frontier) for (const m of X.legal(Q)) {
+          reach.add(m.to);
+          const R = Object.assign({}, X.make(Q, m), { t: 'w', ep: -1 });
+          if (!seen.has(R.b.join()) && seen.size < 20000) { seen.add(R.b.join()); next.push(R); }
+        }
+        frontier = next;
+      }
+      for (const s of st.stars) assert.ok(reach.has(X.sqIdx(s)), `${l.id}#${i}: star ${s} unreachable`);
+    }
+  });
+});
+
+test('build output is up to date and self-contained', () => {
+  const f = join(ROOT, 'index.html');
+  assert.ok(existsSync(f), 'run `npm run build` first');
+  const html = readFileSync(f, 'utf8');
+  assert.ok(!html.includes('/*@include'), 'index.html has unresolved includes');
+  for (const src of ['src/rules.js', 'src/learn.js', 'data/puzzles.js']) {
+    const firstLine = readFileSync(join(ROOT, src), 'utf8').split('\n')[1];
+    assert.ok(html.includes(firstLine), `index.html is stale — re-run \`npm run build\` (${src})`);
+  }
+});
