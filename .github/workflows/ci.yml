@@ -1,1 +1,51 @@
+name: CI & Pages
 
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build and test
+        run: npm test
+      - name: Check that the committed index.html is up to date
+        run: git diff --exit-code -- index.html || (echo "::error::index.html is stale — run 'npm run build' and commit it" && exit 1)
+      - name: Prepare site
+        if: github.event_name != 'pull_request'
+        run: |
+          mkdir -p _site/docs
+          cp index.html _site/
+          cp -r docs/screenshots _site/docs/
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
+        with:
+          path: _site
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: true
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
