@@ -118,7 +118,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .hdr{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
 .brand{font:800 22px Archivo,sans-serif;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
 .brand i{width:28px;height:28px;border-radius:7px;background:conic-gradient(var(--dk) 0 25%,var(--lt) 0 50%,var(--dk) 0 75%,var(--lt) 0);background-size:14px 14px;box-shadow:inset 0 0 0 2px var(--ink)}
-.tabs{display:inline-grid;grid-template-columns:1fr 1fr 1fr;width:auto;min-width:300px}
+.tabs{display:inline-grid;grid-template-columns:repeat(4,1fr);width:auto;min-width:min(100%,380px)}.tabs button{padding:0 10px}
 .star{position:absolute;z-index:2;font:normal 7.4cqw/1 sans-serif;color:#ffb800;text-shadow:0 .3cqw .6cqw rgba(0,0,0,.35);animation:twinkle 1.6s ease-in-out infinite alternate;pointer-events:none}@keyframes twinkle{to{transform:scale(1.12) rotate(8deg)}}
 .pzst b.up{color:var(--ok)}.pzst b.dn{color:var(--acc)}
 .card .res{font-size:12px;font-weight:700}.res.ok{color:var(--ok)}.res.no{color:var(--acc)}
@@ -148,11 +148,36 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .annhint{font-size:13px;color:var(--mut);flex:1 1 220px}
 #drawbtn[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 .board.drawing{cursor:crosshair}
+
+.pset{background:var(--panel);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px;max-width:620px}
+.pbot{display:flex;gap:16px;align-items:center}.pelo{font:800 clamp(38px,8vw,54px)/1 Archivo,sans-serif;min-width:3.2ch;color:var(--acc);font-variant-numeric:tabular-nums}
+.pbot b{font:700 21px Archivo,sans-serif}.pbot p{margin:2px 0 0;color:var(--mut);font-size:15px}
+#prange{-webkit-appearance:none;appearance:none;width:100%;height:10px;border-radius:9px;background:linear-gradient(90deg,var(--acc) var(--p,25%),var(--line) var(--p,25%));outline-offset:6px}
+#prange::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:var(--bg);border:3px solid var(--acc);box-shadow:0 2px 6px rgba(0,0,0,.2);cursor:grab}
+#prange::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--bg);border:3px solid var(--acc)}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:-6px}
+.eng{margin:0;font-size:13.5px;color:var(--mut)}.muted{color:var(--mut)}
+.gh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--panel);border-radius:12px;padding:10px 14px;font-size:14px}.gh span:last-child{color:var(--mut)}
 @media(max-width:900px){.study{grid-template-columns:minmax(0,1fr)}.bwrap{width:min(100%,600px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <main class="wrap">
-<header class="hdr"><div class="brand"><i aria-hidden="true"></i>Chess Lab</div><div class="seg tabs" id="tabs"><button data-t="learn" aria-pressed="false">Learn</button><button data-t="open" aria-pressed="true">Openings</button><button data-t="pz" aria-pressed="false">Puzzles</button></div></header>
+<header class="hdr"><div class="brand"><i aria-hidden="true"></i>Chess Lab</div><div class="seg tabs" id="tabs"><button data-t="learn" aria-pressed="false">Learn</button><button data-t="open" aria-pressed="true">Openings</button><button data-t="pz" aria-pressed="false">Puzzles</button><button data-t="play" aria-pressed="false">Play</button></div></header>
+<section id="playhome" class="hide">
+  <div class="top">
+    <div><h1>Play</h1><p>Play full games against bots rated from 100 to 3000. Bots open with real lines from the opening courses; you can take back moves, ask for a hint, and analyse the game with explanations afterwards.</p></div>
+    <div class="stats" id="pstats"></div>
+  </div>
+  <div class="pset">
+    <div class="pbot"><div class="pelo" id="pelo">800</div><div><b id="pname"></b><p id="pdesc"></p></div></div>
+    <input type="range" id="prange" min="100" max="3000" step="100" value="800" aria-label="Opponent rating">
+    <div class="ticks"><span>100</span><span>1000</span><span>2000</span><span>3000</span></div>
+    <div class="ctl"><span>You play</span><div class="chips" id="pcol"></div></div>
+    <button class="btn pri" id="pgo">Play</button>
+    <p class="eng" id="peng"></p>
+  </div>
+  <h2 class="grp">Recent games</h2><div id="phist"></div>
+</section>
 <section id="learnhome" class="hide">
   <div class="top">
     <div><h1>Learn chess</h1><p>Never played? Start here. Short interactive lessons take you from how the pieces move to checkmating and your first tactics — all on the board.</p></div>
@@ -214,6 +239,79 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   </div>
 </section>
 </main>
+<script type="text/plain" id="playsrc">// Chess Lab — built-in engine for the Play tab (runs in a Web Worker with rules.js/openings loaded before it).
+// Alpha-beta with iterative deepening, transposition table, killer/history ordering, quiescence,
+// and a piece-square-table evaluation. Weaker levels add noise and occasional random moves.
+const PV2={P:100,N:320,B:330,R:500,Q:900,K:0};
+// Piece-square tables (index 0 = a8, from White's point of view); black uses the mirrored square.
+const T={
+P:[0,0,0,0,0,0,0,0,50,50,50,50,50,50,50,50,10,10,20,30,30,20,10,10,5,5,10,25,25,10,5,5,0,0,0,20,20,0,0,0,5,-5,-10,0,0,-10,-5,5,5,10,10,-20,-20,10,10,5,0,0,0,0,0,0,0,0],
+N:[-50,-40,-30,-30,-30,-30,-40,-50,-40,-20,0,0,0,0,-20,-40,-30,0,10,15,15,10,0,-30,-30,5,15,20,20,15,5,-30,-30,0,15,20,20,15,0,-30,-30,5,10,15,15,10,5,-30,-40,-20,0,5,5,0,-20,-40,-50,-40,-30,-30,-30,-30,-40,-50],
+B:[-20,-10,-10,-10,-10,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,10,10,5,0,-10,-10,5,5,10,10,5,5,-10,-10,0,10,10,10,10,0,-10,-10,10,10,10,10,10,10,-10,-10,5,0,0,0,0,5,-10,-20,-10,-10,-10,-10,-10,-10,-20],
+R:[0,0,0,0,0,0,0,0,5,10,10,10,10,10,10,5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,0,0,0,5,5,0,0,0],
+Q:[-20,-10,-10,-5,-5,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,5,5,5,0,-10,-5,0,5,5,5,5,0,-5,0,0,5,5,5,5,0,-5,-10,5,5,5,5,5,0,-10,-10,0,5,0,0,0,0,-10,-20,-10,-10,-5,-5,-10,-10,-20],
+K:[-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-20,-30,-30,-40,-40,-30,-30,-20,-10,-20,-20,-20,-20,-20,-20,-10,20,20,0,0,0,0,20,20,20,30,10,0,0,10,30,20],
+KE:[-50,-40,-30,-20,-20,-30,-40,-50,-30,-20,-10,0,0,-10,-20,-30,-30,-10,20,30,30,20,-10,-30,-30,-10,30,40,40,30,-10,-30,-30,-10,30,40,40,30,-10,-30,-30,-10,20,30,30,20,-10,-30,-30,-30,0,0,0,0,-30,-30,-50,-30,-30,-30,-30,-30,-30,-50]};
+const MATE2=100000;
+function evalPos(P){let s=0,mat=0,bishops=[0,0];
+  for(const p of P.b)if(p&&p.toUpperCase()!=='P'&&p.toUpperCase()!=='K')mat+=PV2[p.toUpperCase()];
+  const endgame=mat<=2600;
+  for(let i=0;i<64;i++){const p=P.b[i];if(!p)continue;const u=p.toUpperCase(),w=p<'a',idx=w?i:i^56;
+    let v=PV2[u]+(u==='K'?(endgame?T.KE:T.K)[idx]:T[u][idx]);
+    if(u==='B')bishops[w?0:1]++;
+    s+=w?v:-v}
+  if(bishops[0]>=2)s+=30;if(bishops[1]>=2)s-=30;
+  // pawn structure: doubled and isolated pawns
+  for(const[pc,sg]of[['P',1],['p',-1]]){const files=Array(8).fill(0);for(let i=0;i<64;i++)if(P.b[i]===pc)files[i&7]++;
+    for(let f=0;f<8;f++){if(files[f]>1)s-=sg*12*(files[f]-1);if(files[f]&&!files[f-1]&&!files[f+1])s-=sg*10*files[f]}}
+  return P.t==='w'?s:-s}
+const key=P=>P.b.map(p=>p||'.').join('')+P.t+P.c+P.ep;
+let TT=new Map(),killers=[],hist={},nodes=0,deadline=0,stop=false;
+const mvv2=m=>(m.cap?PV2[m.cap.toUpperCase()]*10-PV2[m.p]/10+10000:0)+(m.promo?9000:0);
+function order(L,ply,ttm){const k=killers[ply]||[];
+  for(const m of L){m.o=mvv2(m);if(ttm&&m.from===ttm.from&&m.to===ttm.to&&m.promo===ttm.promo)m.o=1e6;else if(!m.cap&&k.some(x=>x&&x.from===m.from&&x.to===m.to))m.o=5000;else if(!m.cap)m.o+=(hist[m.from*64+m.to]||0)}
+  return L.sort((a,b)=>b.o-a.o)}
+function qsearch(P,a,b,ply,qd){if((++nodes&1023)===0&&Date.now()>deadline)stop=true;
+  const chk=inCheck(P,P.t);if(!chk){const st=evalPos(P);if(st>=b)return st;if(st>a)a=st;if(qd>8)return st}
+  const L=chk?legal(P):gen(P).filter(m=>(m.cap||m.promo)&&!inCheck(make(P,m),P.t));
+  if(chk&&!L.length)return -MATE2+ply;
+  for(const m of order(L,ply)){const v=-qsearch(make(P,m),-b,-a,ply+1,qd+1);if(stop)return a;if(v>=b)return v;if(v>a)a=v}return a}
+function search(P,d,a,b,ply){if(d<=0)return qsearch(P,a,b,ply,0);
+  if((++nodes&1023)===0&&Date.now()>deadline)stop=true;if(stop)return 0;
+  const k=key(P),e=TT.get(k);if(e&&e.d>=d&&ply>0){if(e.f===0)return e.v;if(e.f===1&&e.v>=b)return e.v;if(e.f===2&&e.v<=a)return e.v}
+  const L=legal(P);if(!L.length)return inCheck(P,P.t)?-MATE2+ply:0;
+  const ext=inCheck(P,P.t)?1:0,a0=a;let best=-1e9,bm=null;
+  for(const m of order(L,ply,e&&e.m)){const v=-search(make(P,m),d-1+ext,-b,-a,ply+1);if(stop)return 0;
+    if(v>best){best=v;bm=m}if(v>a)a=v;
+    if(a>=b){if(!m.cap){(killers[ply]=killers[ply]||[]).unshift(m);killers[ply].length=2;hist[m.from*64+m.to]=(hist[m.from*64+m.to]||0)+d*d}break}}
+  if(TT.size>400000)TT.clear();
+  TT.set(k,{d,v:best,f:best<=a0?2:best>=b?1:0,m:bm});return best}
+function think(P,maxDepth,ms){TT.clear();killers=[];hist={};nodes=0;stop=false;deadline=Date.now()+ms;
+  let L=legal(P),best=L[0],bestV=0;
+  for(let d=1;d<=maxDepth;d++){let a=-1e9,cur=null,curV=-1e9;
+    const ord=order(L,0,best);
+    for(const m of ord){const v=-search(make(P,m),d-1,-1e9,-a,1);if(stop)break;if(v>curV){curV=v;cur=m}if(v>a)a=v}
+    if(stop&&d>1)break;if(cur){best=cur;bestV=curV}if(Math.abs(bestV)>MATE2-100)break;if(Date.now()>deadline)break}
+  return{m:best,v:bestV}}
+// Elo → playing style. Below ~1400 the engine plays shallow and noisy, with some random moves.
+const LV=[[100,.6,1,500],[200,.45,1,400],[300,.33,1,300],[400,.24,1,250],[500,.17,2,200],[600,.12,2,150],[700,.08,2,120],[800,.05,2,90],
+  [900,.035,3,70],[1000,.02,3,50],[1100,.01,3,35],[1200,.005,3,25],[1300,0,3,15]];
+function bookMove(sans,P,elo){if(elo<500||sans.length>=16)return null;const opts=[];
+  for(const c of COURSES)for(const l of c.lines){const t=l[1].trim().split(/\s+/);if(t.length<=sans.length)continue;
+    if(sans.every((x,i)=>t[i]===x))opts.push({san:t[sans.length],w:l[4]?1:3})}
+  if(!opts.length)return null;let r=Math.random()*opts.reduce((s,o)=>s+o.w,0);for(const o of opts){r-=o.w;if(r<=0)return parseSan(P,o.san)}return null}
+function choose(P,elo,sans){const L=legal(P);if(L.length===1)return L[0];
+  const bk=bookMove(sans,P,elo);if(bk)return bk;
+  if(elo>=1400){const depth=elo>=1600?7:elo>=1500?5:4,ms=elo>=1600?1500:elo>=1500?900:500;return think(P,depth,ms).m}
+  const lv=LV.reduce((p,x)=>Math.abs(x[0]-elo)<Math.abs(p[0]-elo)?x:p);
+  if(Math.random()<lv[1])return L[Math.floor(Math.random()*L.length)];
+  deadline=Date.now()+4000;stop=false;TT.clear();let best=null,bs=-1e9;
+  for(const m of L){const v=-search(make(P,m),lv[2]-1,-1e9,1e9,1)+(Math.random()*2-1)*lv[3];if(v>bs){bs=v;best=m}}
+  return best||L[0]}
+onmessage=e=>{const{P,elo,sans,hint,bookOnly}=e.data;
+  const m=bookOnly?bookMove(sans||[],P,1000):hint?think(P,6,1200).m:choose(P,elo,sans||[]);
+  postMessage(m?{from:m.from,to:m.to,promo:m.promo||null}:{none:true})};
+</script>
 <script type="text/plain" id="gensrc">// Chess Lab — Web Worker body for the experimental puzzle generator (loaded with rules/openings/engine before it).
 // difficulty presets
 const MODES={easy:{blunder:.2,all:false,deep:false,maxAtk:2,ok:z=>z.r<1200},
@@ -1516,7 +1614,7 @@ function deal(list,avoid){const d=list.slice();for(let k=d.length-1;k>0;k--){con
 function startShuffle(list,label){if(!list.length)return;S.queue=[];S.shuffle={all:list,deck:deal(list),label,done:0,perfect:0,last:null};nextShuffle()}
 function nextShuffle(){const sh=S.shuffle;if(!sh.deck.length)sh.deck=deal(sh.all,sh.last);const[c,i]=sh.deck.pop();sh.last=[c,i];open(c,i,stat(c,i)==='new'?'learn':'drill')}
 function endShuffle(){S.shuffle=null}
-function home(){tab='open';setTabs();$('learnhome').classList.add('hide');
+function home(){tab='open';setTabs();$('learnhome').classList.add('hide');$('playhome').classList.add('hide');
   $('study').classList.add('hide');$('pzhome').classList.add('hide');$('home').classList.remove('hide');
   let tot=0,lr=0,du=0;for(const c of COURSES)c.lines.forEach((l,i)=>{tot++;const s=stat(c,i);if(s!=='new')lr++;if(s==='due')du++});
   $('stats').innerHTML=`<div class="stat"><b>${COURSES.length}</b><span>openings</span></div><div class="stat"><b>${lr}/${tot}</b><span>lines learned</span></div><button class="btn pri" id="rev" ${du?'':'disabled'}>Review ${du} due</button>`;
@@ -1684,7 +1782,7 @@ $('modes').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(
 $('lines').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b){endShuffle();open(S.c,+b.dataset.l,S.mode)}});
 $('lsel').addEventListener('change',e=>{endShuffle();open(S.c,+e.target.value,S.mode)});
 $('lprev').onclick=()=>{endShuffle();const o=S.c.ord.indexOf(S.i);if(o>0)open(S.c,S.c.ord[o-1],S.mode)};$('lnext').onclick=()=>{endShuffle();const o=S.c.ord.indexOf(S.i);if(o<S.c.ord.length-1)open(S.c,S.c.ord[o+1],S.mode)};
-$('back').onclick=()=>{clearTimeout(S.timer);S.queue=[];endShuffle();if(S.kind==='lesson')learnHome();else if(S.kind==='pz')pzHome();else home()};
+$('back').onclick=()=>{clearTimeout(S.timer);S.queue=[];endShuffle();if(S.kind==='play'){saveCur();playHome()}else if(S.kind==='lesson')learnHome();else if(S.kind==='pz')pzHome();else home()};
 $('sstop').onclick=()=>{endShuffle();ui()};
 $('cshuf').onclick=()=>startShuffle(S.c.lines.map((l,i)=>[S.c,i]),S.c.name);
 document.addEventListener('keydown',e=>{if($('study').classList.contains('hide')||S.mode!=='explore'||e.target.tagName==='SELECT')return;if(e.key==='ArrowLeft')go(S.view-1);if(e.key==='ArrowRight')go(S.view+1)});
@@ -1716,13 +1814,13 @@ board.addEventListener('pointerup',endDrag);board.addEventListener('pointercance
 // ---- puzzles ----
 let tab='open',pzLvl='all',pzTh='all';
 function setTabs(){for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.t===tab)}
-function setStudy(){const pz=S.kind!=='open',le=S.kind==='lesson';for(const e of document.querySelectorAll('.oc'))e.classList.toggle('hide',pz);$('moves').classList.toggle('hide',le);$('learnhome').classList.add('hide');$('back').textContent=le?'← All lessons':S.kind==='pz'?'← All puzzles':'← All openings'}
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;clearTimeout(S.timer);endShuffle();if(b.dataset.t!=='pz')genStop();if(b.dataset.t==='learn'){learnHome();return}if(b.dataset.t==='pz')pzHome();else home()});
+function setStudy(){const pz=S.kind!=='open',le=S.kind==='lesson';for(const e of document.querySelectorAll('.oc'))e.classList.toggle('hide',pz);$('moves').classList.toggle('hide',le);$('learnhome').classList.add('hide');$('playhome').classList.add('hide');$('back').textContent=S.kind==='play'?'← Play':le?'← All lessons':S.kind==='pz'?'← All puzzles':'← All openings'}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;clearTimeout(S.timer);endShuffle();if(b.dataset.t!=='pz')genStop();if(b.dataset.t==='learn'){learnHome();return}if(b.dataset.t==='play'){playHome();return}if(b.dataset.t==='pz')pzHome();else home()});
 const PZ=PUZZLES.map((z,k)=>{const P0=fromFen(z.fen);const side=z.u?P0.t:(P0.t==='w'?'b':'w');return Object.assign(z,{k,side,id:'p'+k})});
 if(!store.pz)store.pz={r:800,n:0,att:{},ok:{},streak:0,best:0};const PS=store.pz;
 const thList=[...new Set(PZ.map(z=>z.th))].sort((a,b)=>(a.startsWith('Mate')?0:1)-(b.startsWith('Mate')?0:1)||a.localeCompare(b));
 const pzPool=()=>PZ.filter(z=>!z.gen&&(pzLvl==='all'||tier(z.r)===+pzLvl)&&(pzTh==='all'||z.th===pzTh));
-function pzHome(){tab='pz';setTabs();$('learnhome').classList.add('hide');$('study').classList.add('hide');$('home').classList.add('hide');$('pzhome').classList.remove('hide');
+function pzHome(){tab='pz';setTabs();$('learnhome').classList.add('hide');$('playhome').classList.add('hide');$('study').classList.add('hide');$('home').classList.add('hide');$('pzhome').classList.remove('hide');
   const base=PZ.filter(z=>!z.gen),solved=base.filter(z=>PS.ok[z.id]).length;
   $('pzstats').innerHTML=`<div class="stat"><b>${Math.round(PS.r)}</b><span>puzzle rating</span></div><div class="stat"><b>${solved}/${base.length}</b><span>solved</span></div><div class="stat"><b>${PS.streak}</b><span>streak (best ${PS.best})</span></div>`;
   $('pzlvl').innerHTML=[['all','All levels'],...TIERS.map((t,k)=>[String(k),t[2]])].map(([k,t])=>`<button class="chip" data-v="${k}" aria-pressed="${pzLvl===k}">${t}</button>`).join('');
@@ -1964,7 +2062,7 @@ const LFLAT=[];LESSONS.forEach((c,ci)=>c.items.forEach(l=>{l.ch=ci;LFLAT.push(l)
 if(!store.learn||typeof store.learn!=='object')store.learn={};
 const LS={l:null,si:0,stars:null,moves:0,done:false,fails:0};
 const lfen=f=>fromFen(f);
-function learnHome(){tab='learn';setTabs();for(const id of['study','home','pzhome'])$(id).classList.add('hide');$('learnhome').classList.remove('hide');
+function learnHome(){tab='learn';setTabs();for(const id of['study','home','pzhome','playhome'])$(id).classList.add('hide');$('learnhome').classList.remove('hide');
   const done=LFLAT.filter(l=>store.learn[l.id]).length,next=LFLAT.find(l=>!store.learn[l.id]);
   $('lstats').innerHTML=`<div class="stat"><b>${done}/${LFLAT.length}</b><span>lessons done</span></div>`+(next?`<button class="btn pri" id="lgo">${done?'Continue':'Start'}: ${next.title}</button>`:'<button class="btn pri" id="lgo">Review from the start</button>');
   $('lgo').onclick=()=>openLesson(next||LFLAT[0]);
@@ -2040,6 +2138,108 @@ $('acts').addEventListener('click',e=>{if(S.kind!=='lesson')return;const id=e.ta
   if(id==='l-home')learnHome();if(id==='l-nextl')openLesson(LFLAT[LFLAT.indexOf(LS.l)+1]);
   if(id==='l-link'){if(st.link==='pz')pzHome();else home()}
   if(id==='l-hint'){coach('Hint',st.hint||(st.t==='stars'?'Plan a route: which star can you reach in one move?':'Look carefully at every piece.'))}});
+
+// Chess Lab — Play tab: games against bots rated 100–3000.
+// Built-in engine (src/play-worker.js) for every level; Stockfish 10 (loaded from cdnjs) takes over
+// from 1500 up when it's available, with automatic fallback to the built-in engine.
+const SF_URL='https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js';
+const BANDS=[[100,'Sprout','Still learning how the pieces move. Hangs pieces often.'],[500,'Scout','Knows the rules and the basics, but blunders regularly.'],
+  [900,'Knightly','Develops pieces and spots simple tactics. Still makes mistakes.'],[1300,'Tactician','Rarely hangs material and punishes loose pieces.'],
+  [1700,'Strategist','Solid, plans ahead and converts advantages.'],[2100,'Expert','Strong club player — precise in tactics and endgames.'],
+  [2500,'Master','Master strength. Very few mistakes.'],[2800,'Grandmaster','Near the engine’s full strength.']];
+const band=e=>BANDS.filter(b=>e>=b[0]).at(-1);
+if(!store.play||typeof store.play!=='object')store.play={elo:800,col:'w',games:[]};
+const PL={elo:store.play.elo||800,col:store.play.col||'w',w:null,sf:null,sfState:'idle',thinking:false,over:null,user:'w',bookName:''};
+const SKILL=e=>Math.max(0,Math.min(20,Math.round((e-1500)/75)));
+const useSF=e=>e>=1500;
+function playHome(){tab='play';setTabs();genStop();for(const id of['study','home','pzhome','learnhome'])$(id).classList.add('hide');$('playhome').classList.remove('hide');
+  const g=store.play.games,w=g.filter(x=>x.r===1).length,d=g.filter(x=>x.r===.5).length,l=g.filter(x=>x.r===0).length;
+  $('pstats').innerHTML=`<div class="stat"><b>${w}–${d}–${l}</b><span>wins–draws–losses</span></div>`+(store.play.cur?'<button class="btn" id="presume">Resume game</button>':'');
+  if(store.play.cur)$('presume').onclick=()=>startGame(store.play.cur);
+  $('prange').value=PL.elo;$('pcol').innerHTML=[['w','White'],['r','Random'],['b','Black']].map(([k,t])=>`<button class="chip" data-pc="${k}" aria-pressed="${PL.col===k}">${t}</button>`).join('');
+  pRender();
+  $('phist').innerHTML=g.length?'<div class="lines">'+g.slice(-12).reverse().map(x=>`<div class="gh"><span><b>${x.r===1?'Won':x.r===0?'Lost':'Draw'}</b> vs ${band(x.elo)[1]} ${x.elo} · as ${x.col==='w'?'White':'Black'}</span><span>${x.how}${x.op?' · '+x.op:''} · ${Math.ceil(x.n/2)} moves</span></div>`).join('')+'</div>':'<p class="muted">No games yet — pick an opponent and press Play.</p>'}
+function pRender(){const e=PL.elo,b=band(e);$('pelo').textContent=e;$('pname').textContent=b[1];$('pdesc').textContent=b[2];
+  $('prange').style.setProperty('--p',((e-100)/2900*100)+'%');
+  $('peng').textContent=useSF(e)?(PL.sfState==='failed'?'Stockfish couldn’t load, so the built-in engine (about 1500–1700 at most) plays this level.':`Plays with Stockfish 10 at skill ${SKILL(e)}/20 (loaded on first use). Falls back to the built-in engine if it can’t load.`):'Plays with Chess Lab’s built-in engine.'}
+$('prange').addEventListener('input',e=>{PL.elo=+e.target.value;store.play.elo=PL.elo;save();pRender()});
+$('pcol').addEventListener('click',e=>{const b=e.target.closest('[data-pc]');if(b){PL.col=b.dataset.pc;store.play.col=PL.col;save();playHome()}});
+$('pgo').onclick=()=>startGame(null);
+// ---- engines ----
+function worker(){if(PL.w)return PL.w;const url=URL.createObjectURL(new Blob([$('core').textContent+'\n'+$('playsrc').textContent],{type:'text/javascript'}));PL.w=new Worker(url);return PL.w}
+function sfInit(){if(PL.sfState!=='idle')return;PL.sfState='loading';
+  try{const url=URL.createObjectURL(new Blob([`try{importScripts('${SF_URL}')}catch(e){postMessage('sf-load-failed')}`],{type:'text/javascript'}));PL.sf=new Worker(url)}catch(e){PL.sfState='failed';return}
+  const t=setTimeout(()=>{if(PL.sfState==='loading'){PL.sfState='failed';try{PL.sf.terminate()}catch(_){}}},15000);
+  PL.sf.onmessage=e=>{const s=String(e.data);if(s==='sf-load-failed'){PL.sfState='failed';clearTimeout(t);if(PL.sfCb){const cb=PL.sfCb;PL.sfCb=null;cb(null)}return}if(s==='uciok'){PL.sfState='ready';clearTimeout(t)}if(PL.sfCb&&s.startsWith('bestmove')){const cb=PL.sfCb;PL.sfCb=null;cb(s.split(' ')[1])}};
+  PL.sf.onerror=()=>{PL.sfState='failed';clearTimeout(t);if(PL.sfCb){const cb=PL.sfCb;PL.sfCb=null;cb(null)}};
+  PL.sf.postMessage('uci')}
+const uci=m=>sqName(m.from)+sqName(m.to)+(m.promo?m.promo.toLowerCase():'');
+function engineMove(P,cb,hint){
+  const viaBuiltin=()=>{const w=worker();w.onmessage=e=>{const d=e.data;cb(legal(P).find(m=>m.from===d.from&&m.to===d.to&&(m.promo||null)===d.promo))};
+    w.postMessage({P,elo:PL.elo,sans:S.L.mv.map(x=>x.san),hint:!!hint})};
+  if(hint||!useSF(PL.elo))return viaBuiltin();
+  // book moves first (so Stockfish bots also play real openings), via the built-in worker
+  if(S.L.mv.length<16){const w=worker();w.onmessage=e=>{const d=e.data;if(d.none)return sfMove(P,cb,viaBuiltin);
+      cb(legal(P).find(x=>x.from===d.from&&x.to===d.to&&(x.promo||null)===d.promo))};
+    w.postMessage({P,sans:S.L.mv.map(x=>x.san),bookOnly:true});return}
+  sfMove(P,cb,viaBuiltin)}
+function sfMove(P,cb,fallback){sfInit();
+  const go=()=>{if(PL.sfState!=='ready')return fallback();const sk=SKILL(PL.elo),ms=150+sk*70;
+    const guard=setTimeout(()=>{if(PL.sfCb){PL.sfCb=null;PL.sfState='failed';fallback()}},ms+8000);
+    PL.sfCb=u=>{clearTimeout(guard);const m=u&&legal(P).find(x=>uci(x)===u);if(m)cb(m);else fallback()};
+    PL.sf.postMessage('setoption name Skill Level value '+sk);PL.sf.postMessage('position startpos moves '+S.L.mv.map(x=>uci(x.m)).join(' '));PL.sf.postMessage('go movetime '+ms)};
+  if(PL.sfState==='loading'){const t0=Date.now(),iv=setInterval(()=>{if(PL.sfState!=='loading'||Date.now()-t0>15000){clearInterval(iv);go()}},100)}else go()}
+// ---- game ----
+function startGame(resume){clearTimeout(S.timer);clearFx();endShuffle();
+  const g=resume||{elo:PL.elo,col:PL.col==='r'?(Math.random()<.5?'w':'b'):PL.col,sans:[]};
+  PL.elo=g.elo;PL.user=g.col;PL.over=null;PL.thinking=false;
+  S.kind='play';S.mode='play';S.c={id:'play',name:'Game',side:PL.user,ord:[0],lines:[['Game','','',0]]};S.i=0;S.done=false;S.sel=-1;S.preview=null;S.showHint=false;
+  let P=startPos();S.L={pos:[P],mv:[]};for(const s of g.sans){const m=parseSan(P,s);if(!m)break;S.L.mv.push({m,san:toSan(P,m)});P=make(P,m);S.L.pos.push(P)}S.ply=S.L.mv.length;S.view=S.ply;
+  for(const id of['home','pzhome','learnhome','playhome'])$(id).classList.add('hide');$('study').classList.remove('hide');window.scrollTo(0,0);setStudy();
+  const b=band(PL.elo);$('cname').textContent=`${b[1]} · ${PL.elo}`;$('cdesc').textContent=b[2];
+  if(useSF(PL.elo))sfInit();
+  saveCur();next()}
+function saveCur(){store.play.cur=PL.over?null:{elo:PL.elo,col:PL.user,sans:S.L.mv.map(x=>x.san)};save()}
+function gameOver(){const P=S.L.pos[S.ply],L=legal(P);
+  if(!L.length)return inCheck(P,P.t)?{r:P.t===PL.user?0:1,how:'Checkmate'}:{r:.5,how:'Stalemate'};
+  const k=x=>x.b.join()+x.t+x.c+x.ep,cur=k(P);if(S.L.pos.filter(x=>k(x)===cur).length>=3)return{r:.5,how:'Threefold repetition'};
+  let q=0;for(let i=S.L.mv.length-1;i>=0;i--){const m=S.L.mv[i].m;if(m.cap||m.p==='P')break;q++}if(q>=100)return{r:.5,how:'50-move rule'};
+  const pcs=P.b.filter(p=>p&&p.toUpperCase()!=='K');if(!pcs.length||(pcs.length===1&&'NBnb'.includes(pcs[0])))return{r:.5,how:'Insufficient material'};
+  return null}
+function finish(res){PL.over=res;S.done=true;S.lock=false;PL.thinking=false;
+  store.play.games.push({elo:PL.elo,col:PL.user,r:res.r,how:res.how,n:S.L.mv.length,op:PL.bookName,at:Date.now()});if(store.play.games.length>60)store.play.games.shift();
+  store.play.cur=null;save();if(res.r===1)setTimeout(()=>confetti(90),250);playCoach();ui()}
+function next(){const o=gameOver();if(o){finish(o);return}
+  const P=S.L.pos[S.ply];
+  if(P.t===PL.user){S.lock=false;PL.thinking=false;playCoach();ui();return}
+  S.lock=true;PL.thinking=true;playCoach();ui();const t0=Date.now(),gid=S.L;
+  engineMove(P,m=>{if(S.kind!=='play'||S.L!==gid||PL.over)return;const wait=Math.max(0,450-(Date.now()-t0));
+    S.timer=setTimeout(()=>{animMove(m,P);pushPly(m);next()},wait)})}
+function pushPly(m){const P=S.L.pos[S.ply];S.L.pos.push(make(P,m));S.L.mv.push({m,san:toSan(P,m)});S.ply++;S.view=S.ply;S.L.ex=null;opening();saveCur()}
+function opening(){let best='',bl=3;const sans=S.L.mv.map(x=>x.san);
+  for(const c of COURSES)for(const l of c.lines){const t=l[1].trim().split(/\s+/);let k=0;while(k<t.length&&k<sans.length&&t[k]===sans[k])k++;if(k>bl||(k===bl&&!best&&k>=4)){bl=k;best=c.name+(l[4]?'':': '+l[0])}}
+  if(best)PL.bookName=best}
+function playMove(m,dragged){if(PL.over||PL.thinking||S.L.pos[S.ply].t!==PL.user)return;S.sel=-1;animMove(m,S.L.pos[S.ply],{noSlide:dragged});pushPly(m);next()}
+function playCoach(){if(S.kind!=='play')return;const b=band(PL.elo);
+  if(PL.over){const r=PL.over.r;coach(r===1?'You won!':r===0?`${b[1]} wins`:'Draw',`${PL.over.how} after ${Math.ceil(S.L.mv.length/2)} moves.${PL.bookName?' Opening: '+PL.bookName+'.':''} Tap Analyse to replay the game with explanations.`,r===1);return}
+  if(PL.thinking){coach(`${b[1]} is thinking…`,PL.bookName?'Opening: '+PL.bookName+'.':(useSF(PL.elo)&&PL.sfState==='loading'?'Loading Stockfish…':'') );return}
+  const k=S.ply-1;coach('Your move',k>=0&&S.L.pos[k].t!==PL.user?`${b[1]} played ${num(k)}${S.L.mv[k].san}: ${lc(explain(S.L.pos[k],S.L.mv[k].m,S.L.mv[k-1]))}${PL.bookName?' (Opening: '+PL.bookName+')':''}`:(PL.bookName?'Opening: '+PL.bookName+'.':'You have the first move.'))}
+function playHook(){if(S.kind!=='play')return;
+  $('pl').textContent=PL.bookName||'';$('pr').textContent=`Move ${Math.max(1,Math.ceil(S.L.mv.length/2))}`;$('pbar').style.width='0';
+  if(S.mode==='explore'){$('acts').insertAdjacentHTML('afterbegin','<button class="btn pri" id="g-again">Rematch</button>');return}
+  $('acts').innerHTML=PL.over?'<button class="btn pri" id="g-again">Rematch</button><button class="btn" id="g-an">Analyse</button><button class="btn" id="g-new">New opponent</button>':
+    `<button class="btn" id="g-hint" ${PL.thinking?'disabled':''}>Hint</button><button class="btn" id="g-undo" ${PL.thinking||S.L.mv.length<2?'disabled':''}>Takeback</button><button class="btn" id="g-resign" ${PL.thinking?'disabled':''}>Resign</button>`}
+$('acts').addEventListener('click',e=>{if(S.kind!=='play')return;const id=e.target.id;
+  if(id==='g-again')startGame({elo:PL.elo,col:PL.user,sans:[]});
+  if(id==='g-new')playHome();
+  if(id==='g-an'){S.mode='explore';S.view=S.L.mv.length;exCoach();ui()}
+  if(id==='g-resign'){finish({r:0,how:'Resigned'})}
+  if(id==='g-undo'&&!PL.thinking){clearFx();let n=S.L.pos[S.ply].t===PL.user?2:1;while(n--&&S.L.mv.length){S.L.mv.pop();S.L.pos.pop();S.ply--}S.view=S.ply;S.L.ex=null;opening();saveCur();playCoach();ui()}
+  if(id==='g-hint'&&!PL.thinking){PL.thinking=true;ui();coach('Thinking…','Looking for the best move for you.');
+    engineMove(S.L.pos[S.ply],m=>{PL.thinking=false;if(!m)return;ANN.arrows.clear();ANN.circles.clear();ANN.key=annKey();ANN.arrows.set(m.from+'-'+m.to,'b');annDraw();
+      coach('Hint',`Consider ${toSan(S.L.pos[S.ply],m)}: ${lc(explain(S.L.pos[S.ply],m,S.L.mv[S.ply-1]))}`);ui()},true)}});
+ui=(f=>function(){f();if(S.kind==='play')playHook()})(ui);
+tryMove=(f=>function(m,d){if(S.kind==='play')return playMove(m,d);return f(m,d)})(tryMove);
 
 
 // ---- master-game popularity at each course's branch point ----
