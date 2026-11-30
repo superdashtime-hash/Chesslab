@@ -2425,7 +2425,15 @@ whyPanel=(f=>function(){if(S.kind==='play'&&RV.on){$('why').classList.add('hide'
 //    Authentication → Settings → Authorized domains: add the domain you host Chess Lab on.
 // 4. Create a Realtime Database, then publish the rules: `npx firebase-tools deploy --only database`.
 // 5. Run `npm run build` and commit index.html.
-const FIREBASE_CONFIG = null;
+const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyCQA44hz0aNhM0ixcBKJP7NNxeipVkANUs',
+  authDomain: 'cheab-2fd40.firebaseapp.com',
+  databaseURL: 'https://cheab-2fd40-default-rtdb.firebaseio.com',
+  projectId: 'cheab-2fd40',
+  storageBucket: 'cheab-2fd40.firebasestorage.app',
+  messagingSenderId: '359410887533',
+  appId: '1:359410887533:web:d2aac1c50581cfcaf64864',
+};
 /* Example:
 const FIREBASE_CONFIG = {
   apiKey: 'AIza…',
