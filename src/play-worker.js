@@ -67,6 +67,7 @@ function choose(P,elo,sans){const L=legal(P);if(L.length===1)return L[0];
   deadline=Date.now()+4000;stop=false;TT.clear();let best=null,bs=-1e9;
   for(const m of L){const v=-search(make(P,m),lv[2]-1,-1e9,1e9,1)+(Math.random()*2-1)*lv[3];if(v>bs){bs=v;best=m}}
   return best||L[0]}
-onmessage=e=>{const{P,elo,sans,hint,bookOnly}=e.data;
+onmessage=e=>{const{P,elo,sans,hint,bookOnly,analyse,ms}=e.data;
+  if(analyse){const r=think(P,9,ms||450);postMessage({from:r.m.from,to:r.m.to,promo:r.m.promo||null,v:r.v});return}
   const m=bookOnly?bookMove(sans||[],P,1000):hint?think(P,6,1200).m:choose(P,elo,sans||[]);
   postMessage(m?{from:m.from,to:m.to,promo:m.promo||null}:{none:true})};

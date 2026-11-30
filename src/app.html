@@ -160,6 +160,32 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .gh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--panel);border-radius:12px;padding:10px 14px;font-size:14px}.gh span:last-child{color:var(--mut)}
 @media(max-width:900px){.study{grid-template-columns:minmax(0,1fr)}.bwrap{width:min(100%,600px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Game review */
+.gh.rvable{cursor:pointer}.gh.rvable:hover{outline:1px solid #ff5a3c88}.gh u{color:#ff8a6c}
+.bwrap{position:relative}.bwrap.rev{padding-left:26px}
+.evbar{position:absolute;left:0;top:0;bottom:0;width:18px;border-radius:4px;overflow:hidden;background:#f2f2ef;box-shadow:0 0 0 1px #0004}
+.evbar i{position:absolute;left:0;right:0;top:0;background:#3a3d45;transition:height .35s ease}
+.evbar.fl{background:#3a3d45}.evbar.fl i{background:#f2f2ef}
+.evbar span{position:absolute;left:0;right:0;font-size:9px;font-weight:700;text-align:center;writing-mode:vertical-rl;transform:rotate(180deg);padding:3px 0}
+.evbar span.wv{bottom:2px;color:#333}.evbar span.bv{top:2px;color:#eee}
+.evbar.fl span.wv{bottom:auto;top:2px}.evbar.fl span.bv{top:auto;bottom:2px}
+#rvbadge{position:absolute;width:12.5%;height:12.5%;z-index:6;pointer-events:none}
+#rvbadge span{position:absolute;right:-9%;top:-9%;width:44%;height:44%;border-radius:50%;display:grid;place-items:center;color:#fff;font:800 clamp(9px,1.6vw,14px)/1 system-ui;box-shadow:0 1px 4px #0007;border:2px solid #fff;animation:rvpop .3s ease}
+@keyframes rvpop{from{transform:scale(0)}to{transform:scale(1)}}
+#review{margin:10px 0;padding:12px;border-radius:12px;background:var(--panel);display:grid;gap:10px}
+.rvhead{display:flex;justify-content:space-between;align-items:baseline}.rvhead h3{margin:0;font-size:16px}.rvhead span{font-size:12px;opacity:.7}
+.rvacc{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rvacc div{display:grid;justify-items:center;padding:8px;border-radius:10px;background:#0002}
+.rvacc b{font-size:26px;line-height:1.1}.rvacc small{font-size:11px;opacity:.7}
+#rgraph{width:100%;height:90px;border-radius:8px;cursor:pointer;display:block}
+.rvt{width:100%;border-collapse:collapse;font-size:13px}.rvt td{padding:3px 4px}.rvt td:first-child,.rvt td:last-child{width:32px;text-align:center;font-weight:700}
+.rvt td:nth-child(2){display:flex;align-items:center;gap:8px}
+.rvi{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 3px;border-radius:9px;color:#fff;font:800 10px/1 system-ui;margin-right:4px;vertical-align:middle}
+.rvt .rvi{margin:0}
+.rvmoves{display:grid;grid-template-columns:auto 1fr 1fr;gap:3px 6px;max-height:220px;overflow:auto;font-size:13px}
+.rvmoves .rn{opacity:.6;align-self:center}
+.rvmoves button{all:unset;cursor:pointer;padding:3px 6px;border-radius:6px;display:flex;align-items:center}
+.rvmoves button:hover{background:#fff1}.rvmoves button.cur{background:#ff5a3c33;outline:1px solid #ff5a3c}
 </style></head><body>
 <main class="wrap">
 <header class="hdr"><div class="brand"><i aria-hidden="true"></i>Chess Lab</div><div class="seg tabs" id="tabs"><button data-t="learn" aria-pressed="false">Learn</button><button data-t="open" aria-pressed="true">Openings</button><button data-t="pz" aria-pressed="false">Puzzles</button><button data-t="play" aria-pressed="false">Play</button></div></header>
@@ -220,7 +246,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <p class="foot">Progress is saved in this browser. Lines are main-line theory chosen for practical play; “Learn” shows each move, “Drill” tests you from memory, “Explore” lets you step through freely.</p>
 </section>
 <section id="study" class="study hide">
-  <div class="bwrap"><div class="board" id="board"><svg id="arrows" viewBox="0 0 8 8"></svg><svg id="ann" viewBox="0 0 8 8"></svg></div>
+  <div class="bwrap" id="bwrap"><div class="evbar hide" id="evbar"><i></i><span></span></div><div class="board" id="board"><div id="rvbadge" class="hide"></div><svg id="arrows" viewBox="0 0 8 8"></svg><svg id="ann" viewBox="0 0 8 8"></svg></div>
     <div class="annbar"><button class="chip" id="drawbtn" aria-pressed="false">✎ Draw</button><div class="adots" id="adots"></div><button class="chip" id="annclr">Clear</button><span class="annhint" id="annhint">Right-click and drag to draw arrows · right-click a square to circle it</span></div></div>
   <div class="panel">
     <button class="back" id="back">← All openings</button>
@@ -228,7 +254,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <div class="ptitle"><h2 id="cname"></h2><p id="cdesc"></p></div>
     <div class="lnav oc"><button class="ib" id="lprev" aria-label="Previous line">‹</button><select id="lsel" aria-label="Choose line"></select><button class="ib" id="lnext" aria-label="Next line">›</button></div>
     <div class="seg oc" id="modes"><button data-m="learn">Learn</button><button data-m="drill">Drill</button><button data-m="explore">Explore</button></div>
-    <div class="coach" id="coach"><b id="ch"></b><p id="cp"></p></div>
+    <div class="coach" id="coach"><b id="ch"></b><p id="cp"></p></div><div id="review" class="hide"></div>
     <div class="why hide" id="why"></div>
     <div class="prog"><span id="pl"></span><span id="pr"></span></div>
     <div class="bar"><s id="pbar" style="width:0"></s></div>
@@ -640,6 +666,7 @@ function tryAgain(silent){if(!S.preview)return;clearTimeout(S.timer);const PV=S.
   ui()}
 /*@include src/learn.js*/
 /*@include src/play.js*/
+/*@include src/review.js*/
 
 // ---- master-game popularity at each course's branch point ----
 const pct=(r,t)=>Math.round((r[1]+r[2]+r[3])/t*1000)/10;

@@ -11,13 +11,13 @@ if(!store.play||typeof store.play!=='object')store.play={elo:800,col:'w',games:[
 const PL={elo:store.play.elo||800,col:store.play.col||'w',w:null,sf:null,sfState:'idle',thinking:false,over:null,user:'w',bookName:''};
 const SKILL=e=>Math.max(0,Math.min(20,Math.round((e-1500)/75)));
 const useSF=e=>e>=1500;
-function playHome(){tab='play';setTabs();genStop();for(const id of['study','home','pzhome','learnhome'])$(id).classList.add('hide');$('playhome').classList.remove('hide');
+function playHome(){tab='play';if(typeof stopReview==='function')stopReview();setTabs();genStop();for(const id of['study','home','pzhome','learnhome'])$(id).classList.add('hide');$('playhome').classList.remove('hide');
   const g=store.play.games,w=g.filter(x=>x.r===1).length,d=g.filter(x=>x.r===.5).length,l=g.filter(x=>x.r===0).length;
   $('pstats').innerHTML=`<div class="stat"><b>${w}–${d}–${l}</b><span>wins–draws–losses</span></div>`+(store.play.cur?'<button class="btn" id="presume">Resume game</button>':'');
   if(store.play.cur)$('presume').onclick=()=>startGame(store.play.cur);
   $('prange').value=PL.elo;$('pcol').innerHTML=[['w','White'],['r','Random'],['b','Black']].map(([k,t])=>`<button class="chip" data-pc="${k}" aria-pressed="${PL.col===k}">${t}</button>`).join('');
   pRender();
-  $('phist').innerHTML=g.length?'<div class="lines">'+g.slice(-12).reverse().map(x=>`<div class="gh"><span><b>${x.r===1?'Won':x.r===0?'Lost':'Draw'}</b> vs ${band(x.elo)[1]} ${x.elo} · as ${x.col==='w'?'White':'Black'}</span><span>${x.how}${x.op?' · '+x.op:''} · ${Math.ceil(x.n/2)} moves</span></div>`).join('')+'</div>':'<p class="muted">No games yet — pick an opponent and press Play.</p>'}
+  $('phist').innerHTML=g.length?'<div class="lines">'+g.slice(-12).reverse().map((x,k)=>`<div class="gh${x.sans?' rvable':''}" ${x.sans?`data-g="${g.length-1-k}"`:''}><span><b>${x.r===1?'Won':x.r===0?'Lost':'Draw'}</b> vs ${band(x.elo)[1]} ${x.elo} · as ${x.col==='w'?'White':'Black'}</span><span>${x.how}${x.op?' · '+x.op:''} · ${Math.ceil(x.n/2)} moves${x.sans?' · <u>Review</u>':''}</span></div>`).join('')+'</div>':'<p class="muted">No games yet — pick an opponent and press Play.</p>'}
 function pRender(){const e=PL.elo,b=band(e);$('pelo').textContent=e;$('pname').textContent=b[1];$('pdesc').textContent=b[2];
   $('prange').style.setProperty('--p',((e-100)/2900*100)+'%');
   $('peng').textContent=useSF(e)?(PL.sfState==='failed'?'Stockfish couldn’t load, so the built-in engine (about 1500–1700 at most) plays this level.':`Plays with Stockfish 10 at skill ${SKILL(e)}/20 (loaded on first use). Falls back to the built-in engine if it can’t load.`):'Plays with Chess Lab’s built-in engine.'}
@@ -49,7 +49,7 @@ function sfMove(P,cb,fallback){sfInit();
     PL.sf.postMessage('setoption name Skill Level value '+sk);PL.sf.postMessage('position startpos moves '+S.L.mv.map(x=>uci(x.m)).join(' '));PL.sf.postMessage('go movetime '+ms)};
   if(PL.sfState==='loading'){const t0=Date.now(),iv=setInterval(()=>{if(PL.sfState!=='loading'||Date.now()-t0>15000){clearInterval(iv);go()}},100)}else go()}
 // ---- game ----
-function startGame(resume){clearTimeout(S.timer);clearFx();endShuffle();
+function startGame(resume){clearTimeout(S.timer);clearFx();endShuffle();stopReview();
   const g=resume||{elo:PL.elo,col:PL.col==='r'?(Math.random()<.5?'w':'b'):PL.col,sans:[]};
   PL.elo=g.elo;PL.user=g.col;PL.over=null;PL.thinking=false;
   S.kind='play';S.mode='play';S.c={id:'play',name:'Game',side:PL.user,ord:[0],lines:[['Game','','',0]]};S.i=0;S.done=false;S.sel=-1;S.preview=null;S.showHint=false;
@@ -57,6 +57,7 @@ function startGame(resume){clearTimeout(S.timer);clearFx();endShuffle();
   for(const id of['home','pzhome','learnhome','playhome'])$(id).classList.add('hide');$('study').classList.remove('hide');window.scrollTo(0,0);setStudy();
   const b=band(PL.elo);$('cname').textContent=`${b[1]} · ${PL.elo}`;$('cdesc').textContent=b[2];
   if(useSF(PL.elo))sfInit();
+  if(g.review){PL.over=g.review;PL.bookName='';S.done=true;S.lock=false;opening();ui();return}
   saveCur();next()}
 function saveCur(){store.play.cur=PL.over?null:{elo:PL.elo,col:PL.user,sans:S.L.mv.map(x=>x.san)};save()}
 function gameOver(){const P=S.L.pos[S.ply],L=legal(P);
@@ -66,7 +67,7 @@ function gameOver(){const P=S.L.pos[S.ply],L=legal(P);
   const pcs=P.b.filter(p=>p&&p.toUpperCase()!=='K');if(!pcs.length||(pcs.length===1&&'NBnb'.includes(pcs[0])))return{r:.5,how:'Insufficient material'};
   return null}
 function finish(res){PL.over=res;S.done=true;S.lock=false;PL.thinking=false;
-  store.play.games.push({elo:PL.elo,col:PL.user,r:res.r,how:res.how,n:S.L.mv.length,op:PL.bookName,at:Date.now()});if(store.play.games.length>60)store.play.games.shift();
+  store.play.games.push({elo:PL.elo,col:PL.user,r:res.r,how:res.how,n:S.L.mv.length,op:PL.bookName,at:Date.now(),sans:S.L.mv.map(x=>x.san).join(' ')});if(store.play.games.length>60)store.play.games.shift();
   store.play.cur=null;save();if(res.r===1)setTimeout(()=>confetti(90),250);playCoach();ui()}
 function next(){const o=gameOver();if(o){finish(o);return}
   const P=S.L.pos[S.ply];
@@ -80,18 +81,20 @@ function opening(){let best='',bl=3;const sans=S.L.mv.map(x=>x.san);
   if(best)PL.bookName=best}
 function playMove(m,dragged){if(PL.over||PL.thinking||S.L.pos[S.ply].t!==PL.user)return;S.sel=-1;animMove(m,S.L.pos[S.ply],{noSlide:dragged});pushPly(m);next()}
 function playCoach(){if(S.kind!=='play')return;const b=band(PL.elo);
-  if(PL.over){const r=PL.over.r;coach(r===1?'You won!':r===0?`${b[1]} wins`:'Draw',`${PL.over.how} after ${Math.ceil(S.L.mv.length/2)} moves.${PL.bookName?' Opening: '+PL.bookName+'.':''} Tap Analyse to replay the game with explanations.`,r===1);return}
+  if(PL.over){const r=PL.over.r;coach(r===1?'You won!':r===0?`${b[1]} wins`:'Draw',`${PL.over.how} after ${Math.ceil(S.L.mv.length/2)} moves.${PL.bookName?' Opening: '+PL.bookName+'.':''} Tap Game review for accuracy, move ratings and the best moves you missed.`,r===1);return}
   if(PL.thinking){coach(`${b[1]} is thinking…`,PL.bookName?'Opening: '+PL.bookName+'.':(useSF(PL.elo)&&PL.sfState==='loading'?'Loading Stockfish…':'') );return}
   const k=S.ply-1;coach('Your move',k>=0&&S.L.pos[k].t!==PL.user?`${b[1]} played ${num(k)}${S.L.mv[k].san}: ${lc(explain(S.L.pos[k],S.L.mv[k].m,S.L.mv[k-1]))}${PL.bookName?' (Opening: '+PL.bookName+')':''}`:(PL.bookName?'Opening: '+PL.bookName+'.':'You have the first move.'))}
 function playHook(){if(S.kind!=='play')return;
   $('pl').textContent=PL.bookName||'';$('pr').textContent=`Move ${Math.max(1,Math.ceil(S.L.mv.length/2))}`;$('pbar').style.width='0';
-  if(S.mode==='explore'){$('acts').insertAdjacentHTML('afterbegin','<button class="btn pri" id="g-again">Rematch</button>');return}
-  $('acts').innerHTML=PL.over?'<button class="btn pri" id="g-again">Rematch</button><button class="btn" id="g-an">Analyse</button><button class="btn" id="g-new">New opponent</button>':
+  if(S.mode==='explore'){$('acts').insertAdjacentHTML('afterbegin','<button class="btn pri" id="g-again">Rematch</button>'+(RV.on?'<button class="btn" id="g-kp">◀ Key moment</button><button class="btn" id="g-kn">Key moment ▶</button>':''));return}
+  $('acts').innerHTML=PL.over?'<button class="btn pri" id="g-again">Rematch</button><button class="btn" id="g-an">Game review</button><button class="btn" id="g-new">New opponent</button>':
     `<button class="btn" id="g-hint" ${PL.thinking?'disabled':''}>Hint</button><button class="btn" id="g-undo" ${PL.thinking||S.L.mv.length<2?'disabled':''}>Takeback</button><button class="btn" id="g-resign" ${PL.thinking?'disabled':''}>Resign</button>`}
 $('acts').addEventListener('click',e=>{if(S.kind!=='play')return;const id=e.target.id;
   if(id==='g-again')startGame({elo:PL.elo,col:PL.user,sans:[]});
   if(id==='g-new')playHome();
-  if(id==='g-an'){S.mode='explore';S.view=S.L.mv.length;exCoach();ui()}
+  if(id==='g-an')startReview();
+  if(id==='g-kp')nextKey(-1);
+  if(id==='g-kn')nextKey(1);
   if(id==='g-resign'){finish({r:0,how:'Resigned'})}
   if(id==='g-undo'&&!PL.thinking){clearFx();let n=S.L.pos[S.ply].t===PL.user?2:1;while(n--&&S.L.mv.length){S.L.mv.pop();S.L.pos.pop();S.ply--}S.view=S.ply;S.L.ex=null;opening();saveCur();playCoach();ui()}
   if(id==='g-hint'&&!PL.thinking){PL.thinking=true;ui();coach('Thinking…','Looking for the best move for you.');
@@ -99,3 +102,6 @@ $('acts').addEventListener('click',e=>{if(S.kind!=='play')return;const id=e.targ
       coach('Hint',`Consider ${toSan(S.L.pos[S.ply],m)}: ${lc(explain(S.L.pos[S.ply],m,S.L.mv[S.ply-1]))}`);ui()},true)}});
 ui=(f=>function(){f();if(S.kind==='play')playHook()})(ui);
 tryMove=(f=>function(m,d){if(S.kind==='play')return playMove(m,d);return f(m,d)})(tryMove);
+
+$('phist').addEventListener('click',e=>{const r=e.target.closest('[data-g]');if(!r)return;const x=store.play.games[+r.dataset.g];if(!x||!x.sans)return;
+  startGame({elo:x.elo,col:x.col,sans:x.sans.split(' '),review:{r:x.r,how:x.how}});startReview()});
