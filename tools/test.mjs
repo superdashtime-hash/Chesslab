@@ -56,6 +56,26 @@ test('deviation lines leave the main line on the opponent\'s move', () => {
   assert.ok(n >= 90, `expected 90+ deviation lines, got ${n}`);
 });
 
+test('master stats: top replies are legal and every reply over 1% has a line', () => {
+  let courses = 0;
+  for (const [id, st] of Object.entries(C.MASTER_STATS)) {
+    const c = C.COURSES.find((x) => x.id === id);
+    assert.ok(c, `stats for unknown course ${id}`);
+    courses++;
+    const pre = st.prefix ? st.prefix.split(' ') : [];
+    const P = C.parseLine(st.prefix || '').pos.at(-1);
+    assert.equal(pre.length, st.ply, `${id}: prefix length`);
+    assert.notEqual(P.t, c.side, `${id}: branch point must be the opponent's move`);
+    for (const [san, w, d, b] of st.top) {
+      assert.ok(C.parseSan(P, san), `${id}: ${san} is not legal at the branch point`);
+      if ((w + d + b) / st.total < 0.01) continue;
+      const covered = c.lines.some((l) => { const m = l[1].trim().split(/\s+/); return pre.every((x, j) => m[j] === x) && m[st.ply] === san; });
+      assert.ok(covered, `${id}: no line answers ${san}`);
+    }
+  }
+  assert.ok(courses >= 70);
+});
+
 test('puzzles: replay legally; mate puzzles end in mate', () => {
   assert.ok(C.PUZZLES.length > 250);
   for (const [i, z] of C.PUZZLES.entries()) {
