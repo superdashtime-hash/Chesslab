@@ -40,7 +40,20 @@ test('opening database: unique ids, ratings, and every line is legal', () => {
       }
     }
   }
-  assert.ok(lines >= 300, `expected 300+ lines, got ${lines}`);
+  assert.ok(lines >= 390, `expected 390+ lines, got ${lines}`);
+});
+
+test('deviation lines leave the main line on the opponent\'s move', () => {
+  let n = 0;
+  for (const c of C.COURSES) for (const [name, moves, , , flag, dev, main] of c.lines) {
+    if (flag !== 's') continue;
+    n++;
+    const L = C.parseLine(moves);
+    assert.ok(dev >= 1 && dev < L.mv.length - 1, `${c.id} / ${name}: no moves after the deviation`);
+    assert.notEqual(L.pos[dev].t, c.side, `${c.id} / ${name}: deviates on your own move`);
+    assert.notEqual(L.mv[dev].san, main, `${c.id} / ${name}: not actually a deviation`);
+  }
+  assert.ok(n >= 90, `expected 90+ deviation lines, got ${n}`);
 });
 
 test('puzzles: replay legally; mate puzzles end in mate', () => {
