@@ -7,7 +7,7 @@ import vm from 'node:vm';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const CORE_FILES = [
-  'src/rules.js', 'src/openings-1.js', 'src/openings-2.js', 'src/openings-3.js',
+  'src/rules.js', 'src/openings-1.js', 'src/openings-2.js', 'src/openings-3.js', 'src/openings-4.js',
   'data/puzzles.js', 'src/engine.js', 'src/explain.js',
 ];
 const read = (f) => readFileSync(join(ROOT, f), 'utf8');
