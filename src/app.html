@@ -91,6 +91,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .lines button.on{outline:2px solid var(--acc)}
 .dot{flex:none;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--bg);color:var(--mut)}
 .lhdr{font:700 13px Inter,sans-serif;color:var(--mut);margin:10px 2px 2px}.devb{font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;background:var(--accs);color:var(--acc);margin-left:6px;white-space:nowrap}
+.pop{background:var(--panel);border-radius:14px;padding:12px 14px}.pop h3{font:700 15px Archivo,sans-serif;margin:0 0 2px}.pop>small{display:block;color:var(--mut);font-size:12.5px;margin-bottom:8px}
+.pop button{display:grid;grid-template-columns:4.2em minmax(0,1fr) 3.4em;gap:8px;align-items:center;width:100%;border:0;background:none;padding:6px 4px;border-radius:8px;text-align:left;font-size:14px}
+.pop button:hover{background:var(--bg)}.pop button b{font-weight:700}.pop .pb{height:9px;border-radius:9px;background:var(--line);overflow:hidden;display:flex;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.pop .pb i{display:block;height:100%}.pop .pc2{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}.pop .ln{grid-column:2/4;font-size:12.5px;color:var(--mut);margin-top:-4px}
+.pop .wdl{display:flex;gap:10px;font-size:11.5px;color:var(--mut);margin-top:6px}.pop .wdl span::before{content:'';display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px;background:var(--c)}
 .dot.ok{color:var(--ok)}.dot.due{color:var(--acc)}
 .foot{color:var(--mut);font-size:13px;margin-top:28px}
 .hide{display:none!important}
@@ -204,6 +209,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <div class="bar"><s id="pbar" style="width:0"></s></div>
     <div class="moves" id="moves"></div>
     <div class="row" id="acts"></div>
+    <div class="oc pop" id="pop"></div>
     <div class="oc"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0 8px"><h3 style="font-size:17px">Lines in this course</h3><button class="chip" id="cshuf">Shuffle this course</button></div><div class="lines" id="lines"></div></div>
   </div>
 </section>
@@ -216,6 +222,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 /*@include src/openings-2.js*/
 /*@include src/openings-3.js*/
 /*@include src/openings-4.js*/
+/*@include data/master-stats.js*/
+/*@include src/openings-5.js*/
 /*@include data/puzzles.js*/
 /*@include src/engine.js*/
 /*@include src/explain.js*/
@@ -352,15 +360,16 @@ function step(){
   S.lock=false;S.showHint=S.mode==='learn'||S.wrong>=2;
   const san=S.L.mv[S.ply].san;
   const ln=S.c.lines[S.i],isDev=S.kind==='open'&&ln[4]==='s',atDev=isDev&&S.ply-1===ln[5],devTxt=atDev?`${COL(S.L.pos[S.ply-1].t)} played ${num(S.ply-1)}${S.L.mv[S.ply-1].san} instead of the main line ${num(S.ply-1)}${ln[6]}. `:'';
+  const popTxt=popNote();
   const opp=S.ply>0&&S.L.pos[S.ply-1].t!==userSide()?`${COL(S.L.pos[S.ply-1].t)} played ${num(S.ply-1)}${S.L.mv[S.ply-1].san}: ${lc(XP(S.ply-1))} `:'';
   if(S.kind==='pz'){const z=PZ[S.pz],col=COL(userSide()),first=S.ply<=(z.u?0:1);
     if(S.wrong&&S.ref)coach(`${S.ref.mine} doesn't work`,S.ref.r?`${COL(S.L.pos[S.ply].t==='w'?'b':'w')} answers ${S.ref.r.san}: ${lc(S.ref.r.why)}${S.wrong>=2?' Follow the arrow.':' Try another move.'}`:(S.wrong>=2?'Follow the arrow.':'That isn’t the winning move. Try again.'));
     else if(S.wrong)coach('Not quite',S.wrong>=2?'Follow the arrow.':'Look for checks, captures and threats.');
     else if(first)coach(`Find the best move for ${col}`,z.th.startsWith('Mate')?z.th+'.':'Win material — '+z.th.toLowerCase()+'.');
     else coach('Good move — keep going',`${S.L.mv[S.ply-2].san}: ${lc(XP(S.ply-2))} ${opp}Find the follow-up.`)}
-  else if(S.mode==='learn')coach(atDev?'They deviated!':S.ply<2?ln[0]+' · '+TIERS[tier(ln[3])][2]+' ~'+ln[3]:'Your move',(S.ply<2?(isDev?`Follows the main line until ${ln[5]%2?'Black':'White'}\u2019s move ${Math.floor(ln[5]/2)+1} — then the opponent goes their own way. `:ln[2]?ln[2]+' ':''):'')+(atDev?devTxt+ln[2]+' ':opp)+`Now play ${num(S.ply)}${san}: ${lc(XP(S.ply))}`);
-  else if(atDev&&!S.wrong)coach('They deviated!',devTxt+'What\u2019s the best answer?');
-  else coach(S.wrong?'Not this line':'Your move',S.wrong?(S.wrong>=2?`Follow the arrow — ${num(S.ply)}${san}: ${lc(XP(S.ply))}`:'Try again — think about the plan.'):(opp||'')+'What does the repertoire play here?');
+  else if(S.mode==='learn')coach(atDev?'They deviated!':S.ply<2?ln[0]+' · '+TIERS[tier(ln[3])][2]+' ~'+ln[3]:'Your move',(S.ply<2?(isDev?`Follows the main line until ${ln[5]%2?'Black':'White'}\u2019s move ${Math.floor(ln[5]/2)+1} — then the opponent goes their own way. `:ln[2]?ln[2]+' ':''):'')+(atDev?devTxt+(ln[2]||'')+' ':opp+popTxt)+`Now play ${num(S.ply)}${san}: ${lc(XP(S.ply))}`);
+  else if(atDev&&!S.wrong)coach('They deviated!',devTxt+popTxt+'What\u2019s the best answer?');
+  else coach(S.wrong?'Not this line':'Your move',S.wrong?(S.wrong>=2?`Follow the arrow — ${num(S.ply)}${san}: ${lc(XP(S.ply))}`:'Try again — think about the plan.'):(opp||'')+popTxt+'What does the repertoire play here?');
   ui()}
 const num=p=>Math.floor(p/2)+1+(p%2?'… ':'. ');
 function tryMove(m,dragged){
@@ -396,6 +405,7 @@ function ui(){if(S.kind==='lesson'){lessonUI();return}
   else a=`<button class="btn" id="a-hint" ${S.showHint?'disabled':''}>Hint</button><button class="btn" id="a-re">Restart</button>`+(S.shuffle?`<button class="btn" id="a-sh">Skip</button>`:'');
   $('acts').innerHTML=a;whyPanel();
   const sh=S.shuffle;$('sst').classList.toggle('hide',!sh);if(sh)$('sstt').textContent=`Shuffle · ${sh.label} · ${sh.done} played · ${sh.perfect} perfect`;
+  popPanel();
   let hd=false;$('lines').innerHTML=S.c.ord.map((k,j)=>{const l=S.c.lines[k],s=stat(S.c,k);const h=l[4]&&!hd?(hd=true,'<div class="lhdr">When they deviate — common sidelines and how to punish them</div>'):'';return h+`<button data-l="${k}" class="${k===S.i?'on':''}"><span>${j+1}. ${l[0]}${l[4]?'<span class="devb">Deviation</span>':''}</span><span class="lv" title="${TIERS[tier(l[3])][2]}">${meter(l[3])}<b>${l[3]}</b></span><span class="dot ${s}">${LBL[s]}</span></button>`}).join('');
 }
 $('acts').addEventListener('click',e=>{const id=e.target.id;
@@ -603,6 +613,21 @@ function tryAgain(silent){if(!S.preview)return;clearTimeout(S.timer);const PV=S.
   if(!silent){const r=S.ref&&S.ref.r;coach('Try again',(r?`${S.ref.mine} runs into ${r.san}. `:'')+(S.wrong>=2?'Follow the arrow.':'Look for a more forcing move — checks, captures and threats.'))}
   ui()}
 /*@include src/learn.js*/
+
+// ---- master-game popularity at each course's branch point ----
+const pct=(r,t)=>Math.round((r[1]+r[2]+r[3])/t*1000)/10;
+function popRows(c){const st=MASTER_STATS[c.id];if(!st)return null;const pre=st.prefix?st.prefix.split(' '):[];
+  return st.top.map(r=>{const i=c.ord.find(k=>{const m=c.lines[k][1].trim().split(/\s+/);return pre.every((x,j)=>m[j]===x)&&m[st.ply]===r[0]});return{r,san:r[0],p:pct(r,st.total),i}})}
+function popPanel(){const el=$('pop'),c=S.c,st=c&&MASTER_STATS[c.id];if(!st||S.kind!=='open'){el.classList.add('hide');return}el.classList.remove('hide');
+  const side=st.ply%2?'Black':'White',rows=popRows(c);
+  el.innerHTML=`<h3>${side}’s most played replies at move ${Math.floor(st.ply/2)+1}</h3><small>${st.prefix||'Starting position'} · Lichess masters database, ${st.total.toLocaleString()} games</small>`+
+   rows.map(o=>{const n=o.r[1]+o.r[2]+o.r[3]||1,w=o.r[1]/n*100,d=o.r[2]/n*100;
+     return `<button ${o.i!==undefined?`data-l="${o.i}"`:'disabled'} title="White wins ${Math.round(w)}% · draws ${Math.round(d)}% · Black wins ${Math.round(100-w-d)}%"><b>${num(st.ply)}${o.san}</b><span class="pb"><i style="width:${w}%;background:#fff;box-shadow:inset 0 0 0 1px rgba(0,0,0,.22)"></i><i style="width:${d}%;background:#9aa1ae"></i><i style="width:${100-w-d}%;background:#2b2f38"></i></span><span class="pc2">${o.p}%</span><span class="ln">${o.i!==undefined?'→ '+c.lines[o.i][0]:'rarely played — no line'}</span></button>`}).join('')+
+   '<div class="wdl"><span style="--c:#fff;outline:1px solid rgba(0,0,0,.3)">White wins</span><span style="--c:#9aa1ae">Draw</span><span style="--c:#2b2f38">Black wins</span></div>'}
+$('pop').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b){endShuffle();open(S.c,+b.dataset.l,S.mode==='explore'?'learn':S.mode)}});
+function popNote(){if(S.kind!=='open'||!S.c)return'';const st=MASTER_STATS[S.c.id];if(!st||S.ply-1!==st.ply)return'';
+  const san=S.L.mv[st.ply].san,pre=st.prefix?st.prefix.split(' '):[];if(!pre.every((x,j)=>S.L.mv[j]&&S.L.mv[j].san===x))return'';
+  const r=st.top.find(x=>x[0]===san);return r?`Masters play this ${pct(r,st.total)}% of the time. `:''}
 home();
 }
 </script>
