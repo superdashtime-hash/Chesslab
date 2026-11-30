@@ -16,9 +16,10 @@ const read = (f) => readFileSync(join(ROOT, f), 'utf8');
  * Returns a context exposing the app's globals (COURSES, PUZZLES, legal, make, explain, …).
  * With { learn: true } it also loads the Learn lessons, using light DOM stubs.
  * With { generator: fn } it loads the puzzle generator; fn receives its postMessage calls.
+ * With { play: true } it loads the Play-tab engine (think, choose, evalPos).
  */
-export function load({ learn = false, generator = null } = {}) {
-  const files = [...CORE_FILES, ...(learn ? ['src/learn.js'] : []), ...(generator ? ['src/generator-worker.js'] : [])];
+export function load({ learn = false, generator = null, play = false } = {}) {
+  const files = [...CORE_FILES, ...(learn ? ['src/learn.js'] : []), ...(generator ? ['src/generator-worker.js'] : []), ...(play ? ['src/play-worker.js'] : [])];
   const stub = new Proxy(function () {}, { get: () => stub, apply: () => stub, set: () => true });
   const ctx = { console, Math, Date, JSON, Object, Array, Map, Set, String, Number, Error,
     store: {}, $: () => stub, save() {}, glyph: () => '', postMessage: generator || (() => {}) };
@@ -28,6 +29,7 @@ export function load({ learn = false, generator = null } = {}) {
     'gbest', 'gsearch', 'gqs', 'gmat', 'analyze', 'grate', 'gtheme', 'explain', 'refute', 'mateIn1'];
   if (learn) names.push('LESSONS', 'LFLAT', 'goalOk', 'defend');
   if (generator) names.push('onmessage');
+  if (play) names.push('think', 'choose', 'evalPos');
   vm.runInContext(files.map(read).join('\n;\n') + `\n;this.__api={${names.join(',')}};`, ctx, { filename: 'chess-lab' });
   return ctx.__api;
 }
