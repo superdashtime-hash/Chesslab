@@ -90,6 +90,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .lines button{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;border:0;background:var(--panel);border-radius:12px;padding:10px 14px;min-height:48px;text-align:left;font-size:15px}
 .lines button.on{outline:2px solid var(--acc)}
 .dot{flex:none;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--bg);color:var(--mut)}
+.lhdr{font:700 13px Inter,sans-serif;color:var(--mut);margin:10px 2px 2px}.devb{font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;background:var(--accs);color:var(--acc);margin-left:6px;white-space:nowrap}
 .dot.ok{color:var(--ok)}.dot.due{color:var(--acc)}
 .foot{color:var(--mut);font-size:13px;margin-top:28px}
 .hide{display:none!important}
@@ -214,6 +215,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 /*@include src/openings-1.js*/
 /*@include src/openings-2.js*/
 /*@include src/openings-3.js*/
+/*@include src/openings-4.js*/
 /*@include data/puzzles.js*/
 /*@include src/engine.js*/
 /*@include src/explain.js*/
@@ -237,7 +239,7 @@ const stat=(c,i)=>{const r=store[key(c,i)];return !r?'new':r.due<=Date.now()?'du
 const LBL={new:'New',due:'Review',ok:'Learned'};
 const cache={};
 const P=(c,i)=>cache[key(c,i)]||(cache[key(c,i)]=parseLine(c.lines[i][1]));
-const sig=c=>{const ps=c.lines.map((l,i)=>P(c,i));let n=0;while(ps.every(p=>p.mv[n]&&p.mv[n].san===ps[0].mv[n].san))n++;return ps[0].pos[Math.max(2,Math.min(n,10))]};
+const sig=c=>{const ps=c.lines.map((l,i)=>i).filter(i=>!c.lines[i][4]).map(i=>P(c,i));let n=0;while(ps.every(p=>p.mv[n]&&p.mv[n].san===ps[0].mv[n].san))n++;return ps[0].pos[Math.max(2,Math.min(n,10))]};
 let filter='all',query='';
 
 function visible(){const ql=query.toLowerCase();return COURSES.filter(c=>(filter==='all'||c.grp===filter)&&(level==='all'||tier(c.elo)===+level)&&(!ql||(c.name+' '+c.eco+' '+c.lines.map(l=>l[0]).join(' ')).toLowerCase().includes(ql))).sort((a,b)=>a.elo-b.elo||a.name.localeCompare(b.name))}
@@ -265,9 +267,9 @@ function home(){tab='open';setTabs();$('learnhome').classList.add('hide');
   let ci=0;
   for(const[title,cs]of sections){
     if(!cs.length)continue;
-    html+=`<h2 class="grp">${title}</h2><div class="grid">`+cs.map(c=>{const n=c.lines.length,l=c.lines.filter((x,i)=>stat(c,i)!=='new').length,d=c.lines.filter((x,i)=>stat(c,i)==='due').length;const b=sig(c).b;
+    html+=`<h2 class="grp">${title}</h2><div class="grid">`+cs.map(c=>{const n=c.lines.length,nd=c.lines.filter(x=>x[4]).length,l=c.lines.filter((x,i)=>stat(c,i)!=='new').length,d=c.lines.filter((x,i)=>stat(c,i)==='due').length;const b=sig(c).b;
       const sqs=Array.from({length:64},(_,k)=>{const s=c.side==='b'?63-k:k;const dk=((s>>3)+(s&7))%2;return `<i class="${dk?'d':''}">${b[s]?glyph(b[s]).replace('pc ',''):''}</i>`}).join('');
-      return `<button class="card" data-c="${c.id}" style="animation-delay:${Math.min(ci++,16)*30}ms"><div class="mini">${sqs}</div><div><h3>${c.name}</h3><small>${c.eco} · ${n} lines</small>${lvTag(c.elo)}<br><span class="tag">${c.side==='w'?'As White':'As Black'}</span>${d?` <span class="tag due">${d} due</span>`:''}<div class="bar"><s style="width:${l/n*100}%"></s></div></div></button>`}).join('')+'</div>';
+      return `<button class="card" data-c="${c.id}" style="animation-delay:${Math.min(ci++,16)*30}ms"><div class="mini">${sqs}</div><div><h3>${c.name}</h3><small>${c.eco} · ${n-nd} lines${nd?` + ${nd} deviation${nd>1?'s':''}`:''}</small>${lvTag(c.elo)}<br><span class="tag">${c.side==='w'?'As White':'As Black'}</span>${d?` <span class="tag due">${d} due</span>`:''}<div class="bar"><s style="width:${l/n*100}%"></s></div></div></button>`}).join('')+'</div>';
   }
   $('shelf').innerHTML=html||'<p>No openings match that search.</p>';
 }
@@ -337,7 +339,7 @@ const userSide=()=>S.c.side;
 function open(c,i,mode){S.kind='open';setStudy();S.c=c;S.i=i;S.mode=mode||S.mode;S.L=P(c,i);
   $('home').classList.add('hide');$('pzhome').classList.add('hide');$('study').classList.remove('hide');window.scrollTo(0,0);
   $('cname').textContent=c.name;$('cdesc').textContent=c.desc;
-  $('lsel').innerHTML=c.ord.map((k,j)=>`<option value="${k}">${j+1}. ${c.lines[k][0]} (~${c.lines[k][3]})</option>`).join('');
+  $('lsel').innerHTML=c.ord.map((k,j)=>`<option value="${k}">${j+1}. ${c.lines[k][4]?'↳ ':''}${c.lines[k][0]} (~${c.lines[k][3]})</option>`).join('');
   restart()}
 function restart(){clearTimeout(S.timer);clearFx();S.preview=null;S.ply=0;S.view=S.mode==='explore'?S.L.mv.length:0;S.sel=-1;S.mist=0;S.wrong=0;S.done=false;S.lock=false;S.showHint=S.mode==='learn';
   $('lsel').value=S.i;for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.m===S.mode);
@@ -349,13 +351,15 @@ function step(){
   if(pos.t!==userSide()){S.lock=true;S.showHint=false;ui();S.timer=setTimeout(()=>{animMove(S.L.mv[S.ply].m,S.L.pos[S.ply]);S.ply++;S.lock=false;S.wrong=0;S.showHint=S.mode==='learn';ui();step()},S.ply===0?(S.kind==='pz'?900:350):550);return}
   S.lock=false;S.showHint=S.mode==='learn'||S.wrong>=2;
   const san=S.L.mv[S.ply].san;
+  const ln=S.c.lines[S.i],isDev=S.kind==='open'&&ln[4]==='s',atDev=isDev&&S.ply-1===ln[5],devTxt=atDev?`${COL(S.L.pos[S.ply-1].t)} played ${num(S.ply-1)}${S.L.mv[S.ply-1].san} instead of the main line ${num(S.ply-1)}${ln[6]}. `:'';
   const opp=S.ply>0&&S.L.pos[S.ply-1].t!==userSide()?`${COL(S.L.pos[S.ply-1].t)} played ${num(S.ply-1)}${S.L.mv[S.ply-1].san}: ${lc(XP(S.ply-1))} `:'';
   if(S.kind==='pz'){const z=PZ[S.pz],col=COL(userSide()),first=S.ply<=(z.u?0:1);
     if(S.wrong&&S.ref)coach(`${S.ref.mine} doesn't work`,S.ref.r?`${COL(S.L.pos[S.ply].t==='w'?'b':'w')} answers ${S.ref.r.san}: ${lc(S.ref.r.why)}${S.wrong>=2?' Follow the arrow.':' Try another move.'}`:(S.wrong>=2?'Follow the arrow.':'That isn’t the winning move. Try again.'));
     else if(S.wrong)coach('Not quite',S.wrong>=2?'Follow the arrow.':'Look for checks, captures and threats.');
     else if(first)coach(`Find the best move for ${col}`,z.th.startsWith('Mate')?z.th+'.':'Win material — '+z.th.toLowerCase()+'.');
     else coach('Good move — keep going',`${S.L.mv[S.ply-2].san}: ${lc(XP(S.ply-2))} ${opp}Find the follow-up.`)}
-  else if(S.mode==='learn')coach(S.ply<2?S.c.lines[S.i][0]+' · '+TIERS[tier(S.c.lines[S.i][3])][2]+' ~'+S.c.lines[S.i][3]:'Your move',(S.ply<2&&S.c.lines[S.i][2]?S.c.lines[S.i][2]+' ':'')+opp+`Now play ${num(S.ply)}${san}: ${lc(XP(S.ply))}`);
+  else if(S.mode==='learn')coach(atDev?'They deviated!':S.ply<2?ln[0]+' · '+TIERS[tier(ln[3])][2]+' ~'+ln[3]:'Your move',(S.ply<2?(isDev?`Follows the main line until ${ln[5]%2?'Black':'White'}\u2019s move ${Math.floor(ln[5]/2)+1} — then the opponent goes their own way. `:ln[2]?ln[2]+' ':''):'')+(atDev?devTxt+ln[2]+' ':opp)+`Now play ${num(S.ply)}${san}: ${lc(XP(S.ply))}`);
+  else if(atDev&&!S.wrong)coach('They deviated!',devTxt+'What\u2019s the best answer?');
   else coach(S.wrong?'Not this line':'Your move',S.wrong?(S.wrong>=2?`Follow the arrow — ${num(S.ply)}${san}: ${lc(XP(S.ply))}`:'Try again — think about the plan.'):(opp||'')+'What does the repertoire play here?');
   ui()}
 const num=p=>Math.floor(p/2)+1+(p%2?'… ':'. ');
@@ -392,7 +396,7 @@ function ui(){if(S.kind==='lesson'){lessonUI();return}
   else a=`<button class="btn" id="a-hint" ${S.showHint?'disabled':''}>Hint</button><button class="btn" id="a-re">Restart</button>`+(S.shuffle?`<button class="btn" id="a-sh">Skip</button>`:'');
   $('acts').innerHTML=a;whyPanel();
   const sh=S.shuffle;$('sst').classList.toggle('hide',!sh);if(sh)$('sstt').textContent=`Shuffle · ${sh.label} · ${sh.done} played · ${sh.perfect} perfect`;
-  $('lines').innerHTML=S.c.ord.map((k,j)=>{const l=S.c.lines[k],s=stat(S.c,k);return `<button data-l="${k}" class="${k===S.i?'on':''}"><span>${j+1}. ${l[0]}</span><span class="lv" title="${TIERS[tier(l[3])][2]}">${meter(l[3])}<b>${l[3]}</b></span><span class="dot ${s}">${LBL[s]}</span></button>`}).join('');
+  let hd=false;$('lines').innerHTML=S.c.ord.map((k,j)=>{const l=S.c.lines[k],s=stat(S.c,k);const h=l[4]&&!hd?(hd=true,'<div class="lhdr">When they deviate — common sidelines and how to punish them</div>'):'';return h+`<button data-l="${k}" class="${k===S.i?'on':''}"><span>${j+1}. ${l[0]}${l[4]?'<span class="devb">Deviation</span>':''}</span><span class="lv" title="${TIERS[tier(l[3])][2]}">${meter(l[3])}<b>${l[3]}</b></span><span class="dot ${s}">${LBL[s]}</span></button>`}).join('');
 }
 $('acts').addEventListener('click',e=>{const id=e.target.id;
   if(id==='a-try')tryAgain();
