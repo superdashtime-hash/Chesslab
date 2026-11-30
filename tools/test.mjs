@@ -129,6 +129,22 @@ test('learn: every lesson step is valid and solvable', () => {
   });
 });
 
+test('play engine: finds tactics and plays legal moves at every level', () => {
+  const E = load({ play: true });
+  const best = (fen) => { const P = E.fromFen(fen); return E.toSan(P, E.think(P, 6, 2000).m); };
+  assert.equal(best('6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - -'), 'Re8#');
+  assert.equal(best('r3k3/8/8/1N6/8/8/8/4K3 w - -'), 'Nc7+');
+  assert.equal(best('5r1k/6pp/7N/3Q4/8/8/8/6K1 w - -'), 'Qg8+');
+  const P = E.parseLine('e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5').pos.at(-1); // out of book soon
+  for (const elo of [100, 500, 900, 1300, 1400, 1600, 3000]) {
+    const m = E.choose(P, elo, []);
+    assert.ok(E.legal(P).some((x) => x.from === m.from && x.to === m.to), `level ${elo} played an illegal move`);
+  }
+  // the bots follow the opening database early on
+  const S0 = E.startPos(), first = E.toSan(S0, E.choose(S0, 1200, []));
+  assert.ok(['e4', 'd4', 'c4', 'Nf3', 'f4', 'b3', 'b4', 'g4'].includes(first), `unexpected book move ${first}`);
+});
+
 test('build output is up to date and self-contained', () => {
   const f = join(ROOT, 'index.html');
   assert.ok(existsSync(f), 'run `npm run build` first');
