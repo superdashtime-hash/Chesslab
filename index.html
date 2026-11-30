@@ -90,6 +90,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .lines button{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;border:0;background:var(--panel);border-radius:12px;padding:10px 14px;min-height:48px;text-align:left;font-size:15px}
 .lines button.on{outline:2px solid var(--acc)}
 .dot{flex:none;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--bg);color:var(--mut)}
+.lhdr{font:700 13px Inter,sans-serif;color:var(--mut);margin:10px 2px 2px}.devb{font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;background:var(--accs);color:var(--acc);margin-left:6px;white-space:nowrap}
 .dot.ok{color:var(--ok)}.dot.due{color:var(--acc)}
 .foot{color:var(--mut);font-size:13px;margin-top:28px}
 .hide{display:none!important}
@@ -729,6 +730,114 @@ COURSES.push(
 );
 for(const c of COURSES){c.elo=Math.round(c.lines.reduce((s,l)=>s+l[3],0)/c.lines.length/50)*50;c.ord=c.lines.map((l,i)=>i).sort((a,b)=>c.lines[a][3]-c.lines[b][3])}
 
+// Chess Lab — "When they deviate": the opponent leaves the main line with a common but
+// inferior (or just different) move, and the line shows the best way to respond or punish it.
+// Format: [name, moves, idea, elo]. The deviation ply is detected automatically.
+const DEVIATIONS={
+italian:[['If 3…d6','e4 e5 Nf3 Nc6 Bc4 d6 d4 exd4 Nxd4 Nf6 Nc3 Be7 O-O O-O','A passive move. Take the centre with d4 and develop with an easy edge.',900],
+ ['If 3…Nd4 (Blackburne)','e4 e5 Nf3 Nc6 Bc4 Nd4 Nxd4 exd4 O-O Nf6 Re1 d6 c3 dxc3 Nxc3','Never grab e5 here — that’s the Blackburne Shilling trap. Trade on d4 and develop.',1000],
+ ['If 3…h6','e4 e5 Nf3 Nc6 Bc4 h6 d4 exd4 O-O d6 Nxd4 Nf6 Nc3 Be7','A wasted tempo: open the centre and use your lead in development.',1000]],
+ruy:[['If 3…d6 (Steinitz)','e4 e5 Nf3 Nc6 Bb5 d6 d4 Bd7 Nc3 Nf6 O-O Be7 Re1 exd4 Nxd4 O-O','Black gives up the centre. Keep the space and pressure on c6.',1300],
+ ['If 3…g6 (Smyslov)','e4 e5 Nf3 Nc6 Bb5 g6 d4 exd4 Bg5 Be7 Bxe7 Qxe7 Bxc6 dxc6 Qxd4','Trade the dark bishop and win the d4 pawn back with a good game.',1500],
+ ['If 3…Nge7 (Cozio)','e4 e5 Nf3 Nc6 Bb5 Nge7 c3 d6 d4 Bd7 O-O Ng6','The knight blocks Black’s own bishop. Build c3–d4 and enjoy the space.',1300]],
+scotch:[['If 4…Qh4','e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Qh4 Nc3 Bb4 Be2 Qxe4 Nb5 Bxc3+ bxc3 Kd8 O-O','Give the e-pawn: Black’s king gets stuck in the centre.',1600],
+ ['If 3…d6','e4 e5 Nf3 Nc6 d4 d6 Bb5 Bd7 Nc3 exd4 Nxd4 Nf6 O-O Be7','Pin the knight and keep the pressure, like a good Steinitz Ruy.',1100]],
+vienna:[['If 3…exf4','e4 e5 Nc3 Nf6 f4 exf4 e5 Ng8 Nf3 d6 d4 dxe5 Qe2 Be7 dxe5','Kick the knight back home and build a big centre.',1400],
+ ['If 3…d6','e4 e5 Nc3 Nf6 f4 d6 Nf3 Nc6 Bb5 Bd7 d3','Too passive: develop and keep the f-file option.',1200]],
+kingsgambit:[['If 3…Nf6','e4 e5 f4 exf4 Nf3 Nf6 e5 Nh5 Be2 g6 d4 d6 O-O','Push e5 to chase the knight to the rim, then castle and open the f-file.',1500],
+ ['If 3…Be7 (Cunningham)','e4 e5 f4 exf4 Nf3 Be7 Bc4 Nf6 e5 Ng4 O-O d6 d4','Stop ...Bh4+ ideas by castling quickly and hitting the centre.',1500]],
+danish:[['If 5…Bb4+','e4 e5 d4 exd4 c3 dxc3 Bc4 cxb2 Bxb2 Bb4+ Nc3 Nf6 Ne2 O-O O-O','Block with the knight and finish development — the bishops stay deadly.',1300]],
+smithmorra:[['If 4…e5','e4 c5 d4 cxd4 c3 dxc3 Nxc3 e5 Nf3 Nc6 Bc4 d6 O-O Nf6 Qb3','Hit f7 and b7 with Qb3 — Black’s position creaks.',1300]],
+qg:[['If 2…Bf5 (Baltic)','d4 d5 c4 Bf5 cxd5 Bxb1 Qa4+ c6 Rxb1 Qxd5 Nf3 Nd7 e3','Take on d5 and check: you get the bishop pair and a lead in development.',1400],
+ ['If 2…Nf6 (Marshall)','d4 d5 c4 Nf6 cxd5 Nxd5 e4 Nf6 Nc3 e5 Nf3 exd4 Qxd4 Qxd4 Nxd4','Grab the whole centre with tempo; you’re clearly better.',1200]],
+catalan:[['If 4…dxc4 and …c5','d4 Nf6 c4 e6 g3 d5 Bg2 dxc4 Nf3 c5 O-O Nc6 Qa4 cxd4 Nxd4 Qxd4 Bxc6+ Bd7 Rd1','Qa4 and the g2 bishop punish Black’s loose queenside.',1900]],
+london:[['If 2…c5 3…cxd4','d4 d5 Bf4 c5 e3 cxd4 exd4 Nc6 c3 Bf5 Nd2 e6 Ngf3 Bd6 Bxd6 Qxd6 Be2','A Caro-Kann Exchange structure with an extra tempo for you.',1000],
+ ['If 2…b6','d4 Nf6 Bf4 b6 e3 Bb7 Nd2 e6 Ngf3 c5 c3 Be7 Bd3','Stay solid; the e4 break comes later.',1000]],
+english:[['If 1…e6 2…d5','c4 e6 Nc3 d5 d4 Nf6 Bg5 Be7 e3','Transpose into a comfortable Queen’s Gambit Declined.',1300],
+ ['If 1…g6','c4 g6 Nc3 Bg7 g3 c5 Bg2 Nc6 Nf3 e6 O-O Nge7 d3 O-O','Mirror the setup and expand later with a3, Rb1 and b4.',1300]],
+reti:[['If 1…Nf6 2…g6','Nf3 Nf6 c4 g6 g3 Bg7 Bg2 O-O O-O d6 Nc3 e5 d3 Nc6 Rb1','A King’s Indian setup: expand on the queenside.',1400],
+ ['If 2…dxc4','Nf3 d5 c4 dxc4 e3 Nf6 Bxc4 e6 O-O c5 b3 Nc6 Bb2','Win the pawn back and play a Queen’s Gambit Accepted with extra options.',1300]],
+tromp:[['If 2…c5','d4 Nf6 Bg5 c5 Bxf6 gxf6 d5 Qb6 Qc1 f5 c4 Bg7 Nc3','Ruin the pawns, gain space with d5, and defend b2 with Qc1.',1500],
+ ['If 2…g6','d4 Nf6 Bg5 g6 Bxf6 exf6 e3 Bg7 c4 d6 Nc3 O-O','Double the pawns and build a light-square bind.',1300]],
+fourknights:[['If 4…Nxe4 (fork trick)','e4 e5 Nf3 Nc6 Nc3 Nf6 Bb5 Nxe4 Nxe4 d5 Bd3 dxe4 Bxe4 Bd6 O-O O-O d4','Black regains the piece; you keep the better centre.',1300],
+ ['If 4…d6','e4 e5 Nf3 Nc6 Nc3 Nf6 Bb5 d6 d4 Bd7 O-O Be7 Re1 exd4 Nxd4','Passive: take the centre and keep a pleasant space edge.',1100]],
+bishops:[['If 2…Bc5','e4 e5 Bc4 Bc5 Nf3 d6 c3 Nf6 d4 exd4 cxd4 Bb4+ Bd2 Bxd2+ Nbxd2','Build c3–d4 with tempo on the bishop.',1200]],
+colle:[['If 3…Bf5','d4 d5 Nf3 Nf6 e3 Bf5 Bd3 e6 Bxf5 exf5 Qd3 g6 b3','Trade bishops and target the doubled f-pawns.',1200]],
+opensic:[['vs Accelerated Dragon','e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 c4 Bg7 Be3 Nf6 Nc3 O-O Be2 d6 O-O','Set up the Maroczy Bind: c4 clamps down on d5.',1600],
+ ['If 4…Bc5 (Kan)','e4 c5 Nf3 e6 d4 cxd4 Nxd4 Bc5 Nb3 Bb6 Nc3 Ne7 Bf4','Chase the bishop and develop with tempo.',1500]],
+alapin:[['If 2…g6','e4 c5 c3 g6 d4 cxd4 cxd4 d5 e5 Nc6 Nc3 Bg7 Nf3 Bg4 Be2','Grab space with e5 — a strong Caro-like structure.',1300],
+ ['If 2…e5','e4 c5 c3 e5 Nf3 Nc6 Bc4 Be7 d3 Nf6 O-O d6','A slow Italian where d5 is weak for Black.',1200]],
+advance:[['French: if 3…b6','e4 e6 d4 d5 e5 b6 c3 Qd7 Nf3 Ba6 Bxa6 Nxa6 Qe2','Trade the light bishops and hit a6 — Black’s plan is too slow.',1400]],
+ponziani:[['If 3…f5','e4 e5 Nf3 Nc6 c3 f5 d4 d6 d5 fxe4 Ng5 Nb8 Nxe4 Nf6 Bd3','Kick the knight and use e4 for your pieces.',1500]],
+centregame:[['If 2…d5','e4 e5 d4 d5 dxe5 dxe4 Qxd8+ Kxd8 Nc3 Nc6 Bf4 Bb4','The black king loses castling — an easy endgame plus.',1100]],
+goring:[['If 4…Nf6','e4 e5 Nf3 Nc6 d4 exd4 c3 Nf6 e5 Nd5 cxd4 d6 Bc4 Nb6 Bb5','Gain space with e5 and develop with tempo.',1300]],
+grandprix:[['If 3…e6 4…d5','e4 c5 Nc3 Nc6 f4 e6 Nf3 d5 Bb5 Nge7 O-O a6 Bxc6+ Nxc6 d3','Give the bishop for c6 and play for f5.',1400]],
+rossolimo:[['If 3…Nf6','e4 c5 Nf3 Nc6 Bb5 Nf6 Nc3 e5 O-O d6 d3 Be7 Bxc6+ bxc6 Nh4','Double the pawns and aim the knight at f5.',1600]],
+bird:[['If 1…e6 2…d5','f4 e6 Nf3 d5 e3 Nf6 b3 Be7 Bb2 O-O Be2 c5 O-O Nc6','Your standard setup: b2 bishop and control of e5.',1200]],
+larsen:[['If 1…Nf6 2…g6','b3 Nf6 Bb2 g6 Bxf6 exf6 c4 Bg7 Nc3 O-O g3','Damage the pawns and fight for the light squares.',1400]],
+stonewall:[['If 3…Bf5','d4 d5 e3 Nf6 Bd3 Bf5 Bxf5 e6 Bd3 c5 c3 Nc6 f4','Trade off the good bishop only when it suits you; keep the setup.',1000]],
+bdg:[['If 3…e5 (Lemberger)','d4 d5 e4 dxe4 Nc3 e5 dxe5 Qxd1+ Kxd1 Nc6 Nf3 Bg4 Bb5 O-O-O+ Ke1','Trade queens: the endgame is fine for White.',1500]],
+torre:[['If 3…c5 4…Qb6','d4 Nf6 Nf3 e6 Bg5 c5 e3 Qb6 Qc1 Ne4 Bf4 Nc6 c3','Defend b2 with Qc1 and keep the structure solid.',1400]],
+veresov:[['If 3…Bf5','d4 Nf6 Nc3 d5 Bg5 Bf5 f3 Nbd7 e4 dxe4 fxe4 Bg6 Nf3 e6 Bd3','f3 and e4 gain the centre with tempo.',1500]],
+
+najdorf:[['If 6.Bd3','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Bd3 e5 Nde2 Be7 O-O O-O','A quiet move: hit the centre with ...e5 and develop.',1800],
+ ['If 6.f4','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 f4 e5 Nf3 Nbd7 a4 Be7 Bd3 O-O O-O exf4 Bxf4 Nc5','Strike with ...e5, then use e5 and c5 for your pieces.',2000]],
+dragon:[['If 6.g3','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6 g3 Nc6 Nde2 Bg7 Bg2 O-O O-O Rb8','Play on the queenside with ...Rb8 and ...b5.',1700]],
+accdragon:[['If 7.Be2 (classical)','e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 Nc3 Bg7 Be3 Nf6 Be2 O-O O-O d5 exd5 Nxd5 Nxd5 Qxd5','The ...d5 break in one move — the whole point of the Accelerated Dragon.',1700]],
+svesh:[['If 6.Nxc6','e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 Nf6 Nc3 e5 Nxc6 bxc6 Bc4 Bb4 O-O O-O Bg5','Trading on c6 strengthens your centre. Develop and play ...d5.',1600]],
+antisic:[['If 2.f4','e4 c5 f4 d5 exd5 Nf6 Bb5+ Bd7 Bxd7+ Qxd7 c4 e6 Qe2 Bd6','Hit back in the centre with ...d5 at once.',1500],
+ ['If 2.d4 cxd4 3.Qxd4','e4 c5 d4 cxd4 Qxd4 Nc6 Qd1 Nf6 Nc3 e6 Nf3 Bb4 Bd3','Develop with tempo on the early queen.',1300]],
+french:[['If 3.Bd3','e4 e6 d4 d5 Bd3 c5 exd5 Qxd5 Nf3 cxd4 O-O Nc6','Strike with ...c5 — the bishop is misplaced on d3.',1300],
+ ['If 2.Qe2','e4 e6 Qe2 c5 Nf3 Nc6 g3 Be7 Bg2 d5 d3 Nf6 O-O O-O','A KIA-like setup: take space on the queenside.',1300]],
+caro:[['If 2.c4','e4 c6 c4 d5 exd5 cxd5 cxd5 Nf6 Qa4+ Nbd7 Nc3 g6','Win the d5 pawn back with ...g6 and ...Bg7.',1500]],
+scandi:[['If 2.e5','e4 d5 e5 Bf5 d4 e6 Nf3 c5 c3 Nc6 Be2 Qb6','An Advance French where your bishop is already out — great for Black.',1100],
+ ['If 2.Nc3','e4 d5 Nc3 d4 Nce2 e5 Ng3 Be6 Nf3 Nd7','Gain space with ...d4 and ...e5.',1300]],
+pirc:[['If 4.g3','e4 d6 d4 Nf6 Nc3 g6 g3 Bg7 Bg2 O-O Nge2 e5 O-O Nc6 h3','Hit the centre with ...e5 and ...Nc6.',1500]],
+petrov:[['If 3.Bc4','e4 e5 Nf3 Nf6 Bc4 Nxe4 Nc3 Nxc3 dxc3 f6 O-O Qe7','Take on e4 and hold with ...f6 and ...Qe7.',1500],
+ ['If 3.Nc3','e4 e5 Nf3 Nf6 Nc3 Nc6 Bb5 Bb4 O-O O-O d3 d6','Transpose into a solid symmetrical Four Knights.',1300]],
+e5black:[['vs Ponziani','e4 e5 Nf3 Nc6 c3 d5 Qa4 Nf6 Nxe5 Bd6 Nxc6 bxc6 d3 O-O','Counter with ...d5 and fast development.',1500],
+ ['vs Centre Game','e4 e5 d4 exd4 Qxd4 Nc6 Qe3 Nf6 Nc3 Bb4 Bd2 O-O O-O-O Re8','Develop with tempo on the queen and pin on c3.',1400]],
+alekhine:[['If 2.Nc3','e4 Nf6 Nc3 d5 e5 Nfd7 d4 e6 Nf3 c5 dxc5 Nc6','A French structure: hit d4 with ...c5 and ...Nc6.',1500]],
+taimanov:[['If 5.Nb5','e4 c5 Nf3 e6 d4 cxd4 Nxd4 Nc6 Nb5 d6 c4 Nf6 N1c3 a6 Na3 Be7 Be2 O-O O-O b6','A Hedgehog setup: patience, then ...b5 or ...d5.',1700]],
+philidor:[['If 3.Bc4','e4 e5 Nf3 d6 Bc4 Be7 d4 exd4 Nxd4 Nf6 Nc3 O-O O-O','Watch f7: ...Be7 first, then develop safely.',1200]],
+modern:[['If 4.Bc4','e4 g6 d4 Bg7 Nc3 d6 Bc4 c6 Qf3 e6 Nge2 b5 Bb3 a5','Blunt the bishop with ...e6 and gain queenside space.',1600]],
+scheveningen:[['If 6.Bc4','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 e6 Bc4 a6 Bb3 b5 O-O Be7 Qf3 Qc7','Gain space with ...a6 and ...b5 against the bishop.',1800]],
+richter:[['If 6.f3','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 Nc6 f3 e5 Nb3 Be7 Be3 O-O Qd2 a5','Take space with ...e5 and attack with ...a5–a4.',1700]],
+kalash:[['If 5.Nf5','e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 e5 Nf5 d5 exd5 Bxf5 dxc6 bxc6 Qf3 Qd7','Hit back with ...d5! Black gets a big centre.',1600]],
+latvian:[['If 3.Bc4','e4 e5 Nf3 f5 Bc4 fxe4 Nxe5 d5 Qh5+ g6 Nxg6 Nf6 Qe5+ Be7 Bb5+ c6 Nxe7 Qxe7 Qxe7+ Kxe7 Be2','Know this forcing line: it ends in a playable endgame.',1600]],
+elephant:[['If 3.d4','e4 e5 Nf3 d5 d4 dxe4 Nxe5 Bd6 Bc4 Bxe5 dxe5 Qxd1+ Kxd1 Nc6','Trade into an equal endgame and hit the e5 pawn.',1400]],
+stafford:[['If 4.Nf3 (declined)','e4 e5 Nf3 Nf6 Nxe5 Nc6 Nf3 Nxe4 d4 d5 Bd3 Bd6 O-O O-O','White retreats: you simply get a free, easy game.',1100]],
+nimzodef:[['If 2.Nc3','e4 Nc6 Nc3 e5 Nf3 Nf6 Bb5 Bb4','Transpose into a symmetrical Four Knights.',1300]],
+hippo:[['If White plays f4','e4 g6 d4 Bg7 Nc3 d6 f4 e6 Nf3 Ne7 Bd3 b6 O-O Bb7','Keep the setup; strike with ...c5 or ...f5 later.',1400]],
+tarrasch:[['If 5.dxc5 (Tarrasch Gambit)','d4 d5 c4 e6 Nc3 c5 cxd5 exd5 dxc5 d4 Na4 b5 cxb6 axb6','Gambit the pawn back for quick development.',1700]],
+oldindian:[['If 4.dxe5 (queen trade)','d4 Nf6 c4 d6 Nc3 e5 dxe5 dxe5 Qxd8+ Kxd8 Nf3 Nbd7 Bg5 Ke8','Losing castling doesn’t matter with the queens off.',1400]],
+hedgehog:[['If 7.e4','c4 c5 Nf3 Nf6 g3 b6 Bg2 Bb7 O-O e6 Nc3 Be7 e4 d6 d4 cxd4 Nxd4 a6','Classic Hedgehog: wait for the right ...b5 or ...d5 moment.',1800]],
+czechbenoni:[['If 5.g3','d4 Nf6 c4 c5 d5 e5 Nc3 d6 g3 Be7 Bg2 O-O e4 Ne8','Same plan: ...Ne8 and ...f5.',1500]],
+classdutch:[['If 7.Qc2','d4 f5 c4 Nf6 g3 e6 Bg2 Be7 Nf3 O-O O-O d6 Qc2 Qe8 Nc3 Qh5','Swing the queen to h5 for a kingside attack.',1700]],
+chigdef:[['If 3.cxd5','d4 d5 c4 Nc6 cxd5 Qxd5 e3 e5 Nc3 Bb4 Bd2 Bxc3 bxc3 Nf6','Central queen and quick ...e5 give Black active play.',1700]],
+albinb:[['If 5.a3','d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 a3 Bg4 Nbd2 Qe7 h3 Bxf3 Nxf3 O-O-O','Castle long and win the e5 pawn back.',1600]],
+vstromp:[['If 3.Bh4','d4 Nf6 Bg5 Ne4 Bh4 c5 f3 g5 fxe4 gxh4 e3 Bh6 Kf2','Sharp! Win the bishop pair and hit e3.',1700]],
+kid:[['If 5.h3 (Makogonov)','d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 h3 O-O Nf3 e5 d5 a5 Be3 Na6 g4 Nc5','Use c5 for the knight and break with ...f5 or ...c6.',1900],
+ ['If 5.Nge2','d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nge2 O-O Ng3 e5 d5 a5 Be2 Na6','Same KID plan: ...Na6–c5 and ...f5.',1800]],
+nimzo:[['If 4.Bd2','d4 Nf6 c4 e6 Nc3 Bb4 Bd2 O-O e3 d5 Nf3 c5 a3 Bxc3 Bxc3 Ne4','A tame move: free your game with ...c5 and ...Ne4.',1700]],
+slav:[['If 4.Qc2','d4 d5 c4 c6 Nf3 Nf6 Qc2 dxc4 Qxc4 Bf5 Nc3 e6 g3 Nbd7 Bg2 Be7 O-O O-O','Develop the bishop to f5 with tempo.',1600],
+ ['If 3.Nc3 dxc4 4.e4','d4 d5 c4 c6 Nc3 dxc4 e4 b5 a4 b4 Na2 Nf6 e5 Nd5 Bxc4 e6','Hold the pawn with ...b5 and use d5 for the knight.',1800]],
+grunfeld:[['If 3.f3','d4 Nf6 c4 g6 f3 d5 cxd5 Nxd5 e4 Nb6 Nc3 Bg7 Be3 O-O f4 Nc6 d5 Na5','Attack the big centre with ...Nc6 and ...Na5–c4.',1900]],
+dutch:[['If 2.Nc3','d4 f5 Nc3 Nf6 Bg5 d5 Bxf6 exf6 e3 c6 Bd3','Solid: ...d5 and the doubled pawns guard e5.',1500]],
+benoni:[['If 7.f4 (Taimanov)','d4 Nf6 c4 c5 d5 e6 Nc3 exd5 cxd5 d6 e4 g6 f4 Bg7 Bb5+ Nfd7 a4 O-O Nf3 Na6 O-O Nc7','The most dangerous try: ...Nfd7 and ...Na6–c7 hold everything.',2000]],
+qid:[['If 4.Nc3','d4 Nf6 c4 e6 Nf3 b6 Nc3 Bb4 Bg5 Bb7 e3 h6 Bh4 g5 Bg3 Ne4 Qc2 Bxc3+ bxc3 d6','Pin, kick the bishop and take e4.',1800]],
+qga:[['If 3.Nc3','d4 d5 c4 dxc4 Nc3 e5 d5 Nf6 e4 Bc5 Bxc4 O-O Nf3','Hit back with ...e5 and develop quickly.',1600]],
+budapest:[['If 4.e4','d4 Nf6 c4 e5 dxe5 Ng4 e4 Nxe5 f4 Nec6 Be3 Bb4+ Nc3 Qh4+ g3 Qe7','Win the pawn back and attack the over-extended centre.',1500]]
+};
+// merge: mark deviation lines with flag 's', the ply where they leave the main lines, and the main move there
+for(const id in DEVIATIONS){const c=COURSES.find(x=>x.id===id);if(!c)continue;
+  const mains=c.lines.filter(l=>!l[4]).map(l=>l[1].trim().split(/\s+/));
+  for(const[name,moves,idea,elo]of DEVIATIONS[id]){const t=moves.trim().split(/\s+/);let dev=0,main='';
+    for(const m of mains){let k=0;while(k<t.length&&k<m.length&&t[k]===m[k])k++;if(k>dev){dev=k;main=m[k]||''}}
+    c.lines.push([name,moves,idea,elo,'s',dev,main])}}
+for(const c of COURSES){const main=c.lines.filter(l=>!l[4]);c.elo=Math.round(main.reduce((s,l)=>s+l[3],0)/main.length/50)*50;
+  const idx=c.lines.map((l,i)=>i);c.ord=idx.filter(i=>!c.lines[i][4]).sort((a,b)=>c.lines[a][3]-c.lines[b][3]).concat(idx.filter(i=>c.lines[i][4]).sort((a,b)=>c.lines[a][3]-c.lines[b][3]))}
+
 // Chess Lab — puzzle set (generated with tools/mine-puzzles.mjs and hand-checked classics). One object per puzzle.
 const PUZZLES=[{"fen":"6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - -","moves":"Re8#","r":650,"th":"Mate in 1","src":"Classic patterns","u":1,"name":"Back-rank mate"},
 {"fen":"r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq -","moves":"Qxf7#","r":650,"th":"Mate in 1","src":"Classic patterns","u":1,"name":"Scholar's mate"},
@@ -1180,7 +1289,7 @@ const stat=(c,i)=>{const r=store[key(c,i)];return !r?'new':r.due<=Date.now()?'du
 const LBL={new:'New',due:'Review',ok:'Learned'};
 const cache={};
 const P=(c,i)=>cache[key(c,i)]||(cache[key(c,i)]=parseLine(c.lines[i][1]));
-const sig=c=>{const ps=c.lines.map((l,i)=>P(c,i));let n=0;while(ps.every(p=>p.mv[n]&&p.mv[n].san===ps[0].mv[n].san))n++;return ps[0].pos[Math.max(2,Math.min(n,10))]};
+const sig=c=>{const ps=c.lines.map((l,i)=>i).filter(i=>!c.lines[i][4]).map(i=>P(c,i));let n=0;while(ps.every(p=>p.mv[n]&&p.mv[n].san===ps[0].mv[n].san))n++;return ps[0].pos[Math.max(2,Math.min(n,10))]};
 let filter='all',query='';
 
 function visible(){const ql=query.toLowerCase();return COURSES.filter(c=>(filter==='all'||c.grp===filter)&&(level==='all'||tier(c.elo)===+level)&&(!ql||(c.name+' '+c.eco+' '+c.lines.map(l=>l[0]).join(' ')).toLowerCase().includes(ql))).sort((a,b)=>a.elo-b.elo||a.name.localeCompare(b.name))}
@@ -1208,9 +1317,9 @@ function home(){tab='open';setTabs();$('learnhome').classList.add('hide');
   let ci=0;
   for(const[title,cs]of sections){
     if(!cs.length)continue;
-    html+=`<h2 class="grp">${title}</h2><div class="grid">`+cs.map(c=>{const n=c.lines.length,l=c.lines.filter((x,i)=>stat(c,i)!=='new').length,d=c.lines.filter((x,i)=>stat(c,i)==='due').length;const b=sig(c).b;
+    html+=`<h2 class="grp">${title}</h2><div class="grid">`+cs.map(c=>{const n=c.lines.length,nd=c.lines.filter(x=>x[4]).length,l=c.lines.filter((x,i)=>stat(c,i)!=='new').length,d=c.lines.filter((x,i)=>stat(c,i)==='due').length;const b=sig(c).b;
       const sqs=Array.from({length:64},(_,k)=>{const s=c.side==='b'?63-k:k;const dk=((s>>3)+(s&7))%2;return `<i class="${dk?'d':''}">${b[s]?glyph(b[s]).replace('pc ',''):''}</i>`}).join('');
-      return `<button class="card" data-c="${c.id}" style="animation-delay:${Math.min(ci++,16)*30}ms"><div class="mini">${sqs}</div><div><h3>${c.name}</h3><small>${c.eco} · ${n} lines</small>${lvTag(c.elo)}<br><span class="tag">${c.side==='w'?'As White':'As Black'}</span>${d?` <span class="tag due">${d} due</span>`:''}<div class="bar"><s style="width:${l/n*100}%"></s></div></div></button>`}).join('')+'</div>';
+      return `<button class="card" data-c="${c.id}" style="animation-delay:${Math.min(ci++,16)*30}ms"><div class="mini">${sqs}</div><div><h3>${c.name}</h3><small>${c.eco} · ${n-nd} lines${nd?` + ${nd} deviation${nd>1?'s':''}`:''}</small>${lvTag(c.elo)}<br><span class="tag">${c.side==='w'?'As White':'As Black'}</span>${d?` <span class="tag due">${d} due</span>`:''}<div class="bar"><s style="width:${l/n*100}%"></s></div></div></button>`}).join('')+'</div>';
   }
   $('shelf').innerHTML=html||'<p>No openings match that search.</p>';
 }
@@ -1280,7 +1389,7 @@ const userSide=()=>S.c.side;
 function open(c,i,mode){S.kind='open';setStudy();S.c=c;S.i=i;S.mode=mode||S.mode;S.L=P(c,i);
   $('home').classList.add('hide');$('pzhome').classList.add('hide');$('study').classList.remove('hide');window.scrollTo(0,0);
   $('cname').textContent=c.name;$('cdesc').textContent=c.desc;
-  $('lsel').innerHTML=c.ord.map((k,j)=>`<option value="${k}">${j+1}. ${c.lines[k][0]} (~${c.lines[k][3]})</option>`).join('');
+  $('lsel').innerHTML=c.ord.map((k,j)=>`<option value="${k}">${j+1}. ${c.lines[k][4]?'↳ ':''}${c.lines[k][0]} (~${c.lines[k][3]})</option>`).join('');
   restart()}
 function restart(){clearTimeout(S.timer);clearFx();S.preview=null;S.ply=0;S.view=S.mode==='explore'?S.L.mv.length:0;S.sel=-1;S.mist=0;S.wrong=0;S.done=false;S.lock=false;S.showHint=S.mode==='learn';
   $('lsel').value=S.i;for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.m===S.mode);
@@ -1292,13 +1401,15 @@ function step(){
   if(pos.t!==userSide()){S.lock=true;S.showHint=false;ui();S.timer=setTimeout(()=>{animMove(S.L.mv[S.ply].m,S.L.pos[S.ply]);S.ply++;S.lock=false;S.wrong=0;S.showHint=S.mode==='learn';ui();step()},S.ply===0?(S.kind==='pz'?900:350):550);return}
   S.lock=false;S.showHint=S.mode==='learn'||S.wrong>=2;
   const san=S.L.mv[S.ply].san;
+  const ln=S.c.lines[S.i],isDev=S.kind==='open'&&ln[4]==='s',atDev=isDev&&S.ply-1===ln[5],devTxt=atDev?`${COL(S.L.pos[S.ply-1].t)} played ${num(S.ply-1)}${S.L.mv[S.ply-1].san} instead of the main line ${num(S.ply-1)}${ln[6]}. `:'';
   const opp=S.ply>0&&S.L.pos[S.ply-1].t!==userSide()?`${COL(S.L.pos[S.ply-1].t)} played ${num(S.ply-1)}${S.L.mv[S.ply-1].san}: ${lc(XP(S.ply-1))} `:'';
   if(S.kind==='pz'){const z=PZ[S.pz],col=COL(userSide()),first=S.ply<=(z.u?0:1);
     if(S.wrong&&S.ref)coach(`${S.ref.mine} doesn't work`,S.ref.r?`${COL(S.L.pos[S.ply].t==='w'?'b':'w')} answers ${S.ref.r.san}: ${lc(S.ref.r.why)}${S.wrong>=2?' Follow the arrow.':' Try another move.'}`:(S.wrong>=2?'Follow the arrow.':'That isn’t the winning move. Try again.'));
     else if(S.wrong)coach('Not quite',S.wrong>=2?'Follow the arrow.':'Look for checks, captures and threats.');
     else if(first)coach(`Find the best move for ${col}`,z.th.startsWith('Mate')?z.th+'.':'Win material — '+z.th.toLowerCase()+'.');
     else coach('Good move — keep going',`${S.L.mv[S.ply-2].san}: ${lc(XP(S.ply-2))} ${opp}Find the follow-up.`)}
-  else if(S.mode==='learn')coach(S.ply<2?S.c.lines[S.i][0]+' · '+TIERS[tier(S.c.lines[S.i][3])][2]+' ~'+S.c.lines[S.i][3]:'Your move',(S.ply<2&&S.c.lines[S.i][2]?S.c.lines[S.i][2]+' ':'')+opp+`Now play ${num(S.ply)}${san}: ${lc(XP(S.ply))}`);
+  else if(S.mode==='learn')coach(atDev?'They deviated!':S.ply<2?ln[0]+' · '+TIERS[tier(ln[3])][2]+' ~'+ln[3]:'Your move',(S.ply<2?(isDev?`Follows the main line until ${ln[5]%2?'Black':'White'}\u2019s move ${Math.floor(ln[5]/2)+1} — then the opponent goes their own way. `:ln[2]?ln[2]+' ':''):'')+(atDev?devTxt+ln[2]+' ':opp)+`Now play ${num(S.ply)}${san}: ${lc(XP(S.ply))}`);
+  else if(atDev&&!S.wrong)coach('They deviated!',devTxt+'What\u2019s the best answer?');
   else coach(S.wrong?'Not this line':'Your move',S.wrong?(S.wrong>=2?`Follow the arrow — ${num(S.ply)}${san}: ${lc(XP(S.ply))}`:'Try again — think about the plan.'):(opp||'')+'What does the repertoire play here?');
   ui()}
 const num=p=>Math.floor(p/2)+1+(p%2?'… ':'. ');
@@ -1335,7 +1446,7 @@ function ui(){if(S.kind==='lesson'){lessonUI();return}
   else a=`<button class="btn" id="a-hint" ${S.showHint?'disabled':''}>Hint</button><button class="btn" id="a-re">Restart</button>`+(S.shuffle?`<button class="btn" id="a-sh">Skip</button>`:'');
   $('acts').innerHTML=a;whyPanel();
   const sh=S.shuffle;$('sst').classList.toggle('hide',!sh);if(sh)$('sstt').textContent=`Shuffle · ${sh.label} · ${sh.done} played · ${sh.perfect} perfect`;
-  $('lines').innerHTML=S.c.ord.map((k,j)=>{const l=S.c.lines[k],s=stat(S.c,k);return `<button data-l="${k}" class="${k===S.i?'on':''}"><span>${j+1}. ${l[0]}</span><span class="lv" title="${TIERS[tier(l[3])][2]}">${meter(l[3])}<b>${l[3]}</b></span><span class="dot ${s}">${LBL[s]}</span></button>`}).join('');
+  let hd=false;$('lines').innerHTML=S.c.ord.map((k,j)=>{const l=S.c.lines[k],s=stat(S.c,k);const h=l[4]&&!hd?(hd=true,'<div class="lhdr">When they deviate — common sidelines and how to punish them</div>'):'';return h+`<button data-l="${k}" class="${k===S.i?'on':''}"><span>${j+1}. ${l[0]}${l[4]?'<span class="devb">Deviation</span>':''}</span><span class="lv" title="${TIERS[tier(l[3])][2]}">${meter(l[3])}<b>${l[3]}</b></span><span class="dot ${s}">${LBL[s]}</span></button>`}).join('');
 }
 $('acts').addEventListener('click',e=>{const id=e.target.id;
   if(id==='a-try')tryAgain();
