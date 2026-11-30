@@ -186,9 +186,29 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .rvmoves .rn{opacity:.6;align-self:center}
 .rvmoves button{all:unset;cursor:pointer;padding:3px 6px;border-radius:6px;display:flex;align-items:center}
 .rvmoves button:hover{background:#fff1}.rvmoves button.cur{background:#ff5a3c33;outline:1px solid #ff5a3c}
+.hdrr{display:flex;gap:10px;align-items:center}.hdrr .tabs{min-width:340px}
+@media(max-width:620px){.hdrr{width:100%}.hdrr .tabs{flex:1;min-width:0}}
+.acct{max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inp{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font:16px Inter,sans-serif;background:var(--bg);color:var(--ink)}
+.ojoin{display:flex;gap:10px}.ojoin .inp{flex:1}#ojoin .btn{background:var(--ink);color:var(--bg)}#ocode{text-transform:uppercase;letter-spacing:.12em;font-weight:600}#ocode::placeholder{text-transform:none;letter-spacing:0;font-weight:400}
+.omsg{margin:0;font-size:14px;color:var(--acc);min-height:0}.omsg:empty{display:none}
+#online code{font-size:13px;background:var(--bg);padding:1px 5px;border-radius:5px}
+.dlg{border:0;border-radius:20px;padding:24px;width:min(420px,calc(100vw - 32px));background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.dlg::backdrop{background:rgba(10,12,16,.55)}
+.dlg h2{font-size:26px;margin-right:48px}.dlg .muted{margin:6px 0 16px}
+.dlgx{position:absolute;right:14px;top:14px;margin:0}
+.dlg #lgin>.btn,.dlg #lout>.btn{width:100%}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;border:1px solid var(--line);background:var(--bg)}.gbtn b{font:800 18px Archivo,sans-serif;color:#4285f4}
+.or{display:flex;align-items:center;gap:10px;margin:16px 0;color:var(--mut);font-size:13px}.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
+.lform{display:flex;flex-direction:column;gap:10px}
+.lalt{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0 0}
+.lnk{background:none;border:0;padding:4px 0;color:var(--acc);font-weight:600;font-size:14px}
+.lmsg{margin:0 0 12px;color:var(--acc);font-size:14px}.lmsg.ok{color:var(--ok)}.lmsg:empty{display:none}
+.lbl{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:4px 0 6px}
+#lout .ojoin{margin-bottom:12px}
 </style></head><body>
 <main class="wrap">
-<header class="hdr"><div class="brand"><i aria-hidden="true"></i>Chess Lab</div><div class="seg tabs" id="tabs"><button data-t="learn" aria-pressed="false">Learn</button><button data-t="open" aria-pressed="true">Openings</button><button data-t="pz" aria-pressed="false">Puzzles</button><button data-t="play" aria-pressed="false">Play</button></div></header>
+<header class="hdr"><div class="brand"><i aria-hidden="true"></i>Chess Lab</div><div class="hdrr"><div class="seg tabs" id="tabs"><button data-t="learn" aria-pressed="false">Learn</button><button data-t="open" aria-pressed="true">Openings</button><button data-t="pz" aria-pressed="false">Puzzles</button><button data-t="play" aria-pressed="false">Play</button></div><button class="chip acct hide" id="acct">Sign in</button></div></header>
 <section id="playhome" class="hide">
   <div class="top">
     <div><h1>Play</h1><p>Play full games against bots rated from 100 to 3000. Bots open with real lines from the opening courses; you can take back moves, ask for a hint, and analyse the game with explanations afterwards.</p></div>
@@ -202,6 +222,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <button class="btn pri" id="pgo">Play</button>
     <p class="eng" id="peng"></p>
   </div>
+  <h2 class="grp">Play a friend online</h2>
+  <div class="pset" id="online"></div>
   <h2 class="grp">Recent games</h2><div id="phist"></div>
 </section>
 <section id="learnhome" class="hide">
@@ -265,6 +287,31 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   </div>
 </section>
 </main>
+<dialog id="login" class="dlg" aria-labelledby="lhd">
+  <form method="dialog" class="dlgx"><button class="ib" aria-label="Close">×</button></form>
+  <div id="lgin">
+    <h2 id="lhd">Sign in</h2>
+    <p class="muted">Sign in to host games and play friends online.</p>
+    <p class="lmsg" id="lmsg" role="alert"></p>
+    <button class="btn gbtn" id="lgoogle"><b aria-hidden="true">G</b>Continue with Google</button>
+    <div class="or"><span>or with email</span></div>
+    <form id="lform" class="lform">
+      <input class="inp hide" id="lname" placeholder="Display name" maxlength="40" autocomplete="nickname" aria-label="Display name">
+      <input class="inp" id="lemail" type="email" placeholder="Email" autocomplete="email" required aria-label="Email">
+      <input class="inp" id="lpw" type="password" placeholder="Password" minlength="6" autocomplete="current-password" required aria-label="Password">
+      <button class="btn pri" id="lsubmit">Sign in</button>
+    </form>
+    <p class="lalt"><button class="lnk" id="lmode">New here? Create an account</button><button class="lnk" id="lreset">Forgot password?</button></p>
+  </div>
+  <div id="lout" class="hide">
+    <h2 id="loname"></h2>
+    <p class="muted" id="loemail"></p>
+    <label class="lbl" for="lrename">Name your opponents see</label>
+    <div class="ojoin"><input class="inp" id="lrename" maxlength="40" autocomplete="nickname"><button class="btn" id="lsave">Save</button></div>
+    <p class="lmsg ok" id="lomsg" role="status"></p>
+    <button class="btn" id="lsignout">Sign out</button>
+  </div>
+</dialog>
 <script type="text/plain" id="playsrc">// Chess Lab — built-in engine for the Play tab (runs in a Web Worker with rules.js/openings loaded before it).
 // Alpha-beta with iterative deepening, transposition table, killer/history ordering, quiescence,
 // and a piece-square-table evaluation. Weaker levels add noise and occasional random moves.
@@ -1841,7 +1888,7 @@ board.addEventListener('pointerup',endDrag);board.addEventListener('pointercance
 // ---- puzzles ----
 let tab='open',pzLvl='all',pzTh='all';
 function setTabs(){for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.t===tab)}
-function setStudy(){const pz=S.kind!=='open',le=S.kind==='lesson';for(const e of document.querySelectorAll('.oc'))e.classList.toggle('hide',pz);$('moves').classList.toggle('hide',le);$('learnhome').classList.add('hide');$('playhome').classList.add('hide');$('back').textContent=S.kind==='play'?'← Play':le?'← All lessons':S.kind==='pz'?'← All puzzles':'← All openings'}
+function setStudy(){const pz=S.kind!=='open',le=S.kind==='lesson';for(const e of document.querySelectorAll('.oc'))e.classList.toggle('hide',pz);$('moves').classList.toggle('hide',le);$('learnhome').classList.add('hide');$('playhome').classList.add('hide');$('back').textContent=S.kind==='play'||S.kind==='online'?'← Play':le?'← All lessons':S.kind==='pz'?'← All puzzles':'← All openings'}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;clearTimeout(S.timer);endShuffle();if(b.dataset.t!=='pz')genStop();if(b.dataset.t==='learn'){learnHome();return}if(b.dataset.t==='play'){playHome();return}if(b.dataset.t==='pz')pzHome();else home()});
 const PZ=PUZZLES.map((z,k)=>{const P0=fromFen(z.fen);const side=z.u?P0.t:(P0.t==='w'?'b':'w');return Object.assign(z,{k,side,id:'p'+k})});
 if(!store.pz)store.pz={r:800,n:0,att:{},ok:{},streak:0,best:0};const PS=store.pz;
@@ -2174,9 +2221,11 @@ const BANDS=[[100,'Sprout','Still learning how the pieces move. Hangs pieces oft
   [900,'Knightly','Develops pieces and spots simple tactics. Still makes mistakes.'],[1300,'Tactician','Rarely hangs material and punishes loose pieces.'],
   [1700,'Strategist','Solid, plans ahead and converts advantages.'],[2100,'Expert','Strong club player — precise in tactics and endgames.'],
   [2500,'Master','Master strength. Very few mistakes.'],[2800,'Grandmaster','Near the engine’s full strength.']];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const band=e=>BANDS.filter(b=>e>=b[0]).at(-1);
 if(!store.play||typeof store.play!=='object')store.play={elo:800,col:'w',games:[]};
-const PL={elo:store.play.elo||800,col:store.play.col||'w',w:null,sf:null,sfState:'idle',thinking:false,over:null,user:'w',bookName:''};
+const PL={elo:store.play.elo||800,col:store.play.col||'w',w:null,sf:null,sfState:'idle',thinking:false,over:null,user:'w',bookName:'',opp:''};
+const oppName=()=>PL.opp||band(PL.elo)[1];
 const SKILL=e=>Math.max(0,Math.min(20,Math.round((e-1500)/75)));
 const useSF=e=>e>=1500;
 function playHome(){tab='play';if(typeof stopReview==='function')stopReview();setTabs();genStop();for(const id of['study','home','pzhome','learnhome'])$(id).classList.add('hide');$('playhome').classList.remove('hide');
@@ -2185,7 +2234,7 @@ function playHome(){tab='play';if(typeof stopReview==='function')stopReview();se
   if(store.play.cur)$('presume').onclick=()=>startGame(store.play.cur);
   $('prange').value=PL.elo;$('pcol').innerHTML=[['w','White'],['r','Random'],['b','Black']].map(([k,t])=>`<button class="chip" data-pc="${k}" aria-pressed="${PL.col===k}">${t}</button>`).join('');
   pRender();
-  $('phist').innerHTML=g.length?'<div class="lines">'+g.slice(-12).reverse().map((x,k)=>`<div class="gh${x.sans?' rvable':''}" ${x.sans?`data-g="${g.length-1-k}"`:''}><span><b>${x.r===1?'Won':x.r===0?'Lost':'Draw'}</b> vs ${band(x.elo)[1]} ${x.elo} · as ${x.col==='w'?'White':'Black'}</span><span>${x.how}${x.op?' · '+x.op:''} · ${Math.ceil(x.n/2)} moves${x.sans?' · <u>Review</u>':''}</span></div>`).join('')+'</div>':'<p class="muted">No games yet — pick an opponent and press Play.</p>'}
+  $('phist').innerHTML=g.length?'<div class="lines">'+g.slice(-12).reverse().map((x,k)=>`<div class="gh${x.sans?' rvable':''}" ${x.sans?`data-g="${g.length-1-k}"`:''}><span><b>${x.r===1?'Won':x.r===0?'Lost':'Draw'}</b> vs ${x.opp?esc(x.opp)+' (online)':band(x.elo)[1]+' '+x.elo} · as ${x.col==='w'?'White':'Black'}</span><span>${esc(x.how)}${x.op?' · '+esc(x.op):''} · ${Math.ceil(x.n/2)} moves${x.sans?' · <u>Review</u>':''}</span></div>`).join('')+'</div>':'<p class="muted">No games yet — pick an opponent and press Play.</p>'}
 function pRender(){const e=PL.elo,b=band(e);$('pelo').textContent=e;$('pname').textContent=b[1];$('pdesc').textContent=b[2];
   $('prange').style.setProperty('--p',((e-100)/2900*100)+'%');
   $('peng').textContent=useSF(e)?(PL.sfState==='failed'?'Stockfish couldn’t load, so the built-in engine (about 1500–1700 at most) plays this level.':`Plays with Stockfish 10 at skill ${SKILL(e)}/20 (loaded on first use). Falls back to the built-in engine if it can’t load.`):'Plays with Chess Lab’s built-in engine.'}
@@ -2219,21 +2268,23 @@ function sfMove(P,cb,fallback){sfInit();
 // ---- game ----
 function startGame(resume){clearTimeout(S.timer);clearFx();endShuffle();stopReview();
   const g=resume||{elo:PL.elo,col:PL.col==='r'?(Math.random()<.5?'w':'b'):PL.col,sans:[]};
-  PL.elo=g.elo;PL.user=g.col;PL.over=null;PL.thinking=false;
+  PL.elo=g.elo;PL.user=g.col;PL.opp=g.opp||'';PL.over=null;PL.thinking=false;
   S.kind='play';S.mode='play';S.c={id:'play',name:'Game',side:PL.user,ord:[0],lines:[['Game','','',0]]};S.i=0;S.done=false;S.sel=-1;S.preview=null;S.showHint=false;
   let P=startPos();S.L={pos:[P],mv:[]};for(const s of g.sans){const m=parseSan(P,s);if(!m)break;S.L.mv.push({m,san:toSan(P,m)});P=make(P,m);S.L.pos.push(P)}S.ply=S.L.mv.length;S.view=S.ply;
   for(const id of['home','pzhome','learnhome','playhome'])$(id).classList.add('hide');$('study').classList.remove('hide');window.scrollTo(0,0);setStudy();
-  const b=band(PL.elo);$('cname').textContent=`${b[1]} · ${PL.elo}`;$('cdesc').textContent=b[2];
+  const b=band(PL.elo);$('cname').textContent=PL.opp?`You vs ${PL.opp}`:`${b[1]} · ${PL.elo}`;$('cdesc').textContent=PL.opp?'Online game':b[2];
   if(useSF(PL.elo))sfInit();
   if(g.review){PL.over=g.review;PL.bookName='';S.done=true;S.lock=false;opening();ui();return}
   saveCur();next()}
 function saveCur(){store.play.cur=PL.over?null:{elo:PL.elo,col:PL.user,sans:S.L.mv.map(x=>x.san)};save()}
-function gameOver(){const P=S.L.pos[S.ply],L=legal(P);
-  if(!L.length)return inCheck(P,P.t)?{r:P.t===PL.user?0:1,how:'Checkmate'}:{r:.5,how:'Stalemate'};
-  const k=x=>x.b.join()+x.t+x.c+x.ep,cur=k(P);if(S.L.pos.filter(x=>k(x)===cur).length>=3)return{r:.5,how:'Threefold repetition'};
-  let q=0;for(let i=S.L.mv.length-1;i>=0;i--){const m=S.L.mv[i].m;if(m.cap||m.p==='P')break;q++}if(q>=100)return{r:.5,how:'50-move rule'};
+// Result of a finished game as White's score (1, 0.5 or 0), or null while it's still going. Shared with online games.
+function resultOf(G){const P=G.pos.at(-1),L=legal(P);
+  if(!L.length)return inCheck(P,P.t)?{r:P.t==='w'?0:1,how:'Checkmate'}:{r:.5,how:'Stalemate'};
+  const k=x=>x.b.join()+x.t+x.c+x.ep,cur=k(P);if(G.pos.filter(x=>k(x)===cur).length>=3)return{r:.5,how:'Threefold repetition'};
+  let q=0;for(let i=G.mv.length-1;i>=0;i--){const m=G.mv[i].m;if(m.cap||m.p==='P')break;q++}if(q>=100)return{r:.5,how:'50-move rule'};
   const pcs=P.b.filter(p=>p&&p.toUpperCase()!=='K');if(!pcs.length||(pcs.length===1&&'NBnb'.includes(pcs[0])))return{r:.5,how:'Insufficient material'};
   return null}
+function gameOver(){const o=resultOf(S.L);return o&&{r:PL.user==='w'?o.r:1-o.r,how:o.how}}
 function finish(res){PL.over=res;S.done=true;S.lock=false;PL.thinking=false;
   store.play.games.push({elo:PL.elo,col:PL.user,r:res.r,how:res.how,n:S.L.mv.length,op:PL.bookName,at:Date.now(),sans:S.L.mv.map(x=>x.san).join(' ')});if(store.play.games.length>60)store.play.games.shift();
   store.play.cur=null;save();if(res.r===1)setTimeout(()=>confetti(90),250);playCoach();ui()}
@@ -2248,13 +2299,13 @@ function opening(){let best='',bl=3;const sans=S.L.mv.map(x=>x.san);
   for(const c of COURSES)for(const l of c.lines){const t=l[1].trim().split(/\s+/);let k=0;while(k<t.length&&k<sans.length&&t[k]===sans[k])k++;if(k>bl||(k===bl&&!best&&k>=4)){bl=k;best=c.name+(l[4]?'':': '+l[0])}}
   if(best)PL.bookName=best}
 function playMove(m,dragged){if(PL.over||PL.thinking||S.L.pos[S.ply].t!==PL.user)return;S.sel=-1;animMove(m,S.L.pos[S.ply],{noSlide:dragged});pushPly(m);next()}
-function playCoach(){if(S.kind!=='play')return;const b=band(PL.elo);
+function playCoach(){if(S.kind!=='play')return;const b=[0,oppName()];
   if(PL.over){const r=PL.over.r;coach(r===1?'You won!':r===0?`${b[1]} wins`:'Draw',`${PL.over.how} after ${Math.ceil(S.L.mv.length/2)} moves.${PL.bookName?' Opening: '+PL.bookName+'.':''} Tap Game review for accuracy, move ratings and the best moves you missed.`,r===1);return}
   if(PL.thinking){coach(`${b[1]} is thinking…`,PL.bookName?'Opening: '+PL.bookName+'.':(useSF(PL.elo)&&PL.sfState==='loading'?'Loading Stockfish…':'') );return}
   const k=S.ply-1;coach('Your move',k>=0&&S.L.pos[k].t!==PL.user?`${b[1]} played ${num(k)}${S.L.mv[k].san}: ${lc(explain(S.L.pos[k],S.L.mv[k].m,S.L.mv[k-1]))}${PL.bookName?' (Opening: '+PL.bookName+')':''}`:(PL.bookName?'Opening: '+PL.bookName+'.':'You have the first move.'))}
 function playHook(){if(S.kind!=='play')return;
   $('pl').textContent=PL.bookName||'';$('pr').textContent=`Move ${Math.max(1,Math.ceil(S.L.mv.length/2))}`;$('pbar').style.width='0';
-  if(S.mode==='explore'){$('acts').insertAdjacentHTML('afterbegin','<button class="btn pri" id="g-again">Rematch</button>'+(RV.on?'<button class="btn" id="g-kp">◀ Key moment</button><button class="btn" id="g-kn">Key moment ▶</button>':''));return}
+  if(S.mode==='explore'){$('acts').insertAdjacentHTML('afterbegin',(PL.opp?'':'<button class="btn pri" id="g-again">Rematch</button>')+(RV.on?'<button class="btn" id="g-kp">◀ Key moment</button><button class="btn" id="g-kn">Key moment ▶</button>':''));return}
   $('acts').innerHTML=PL.over?'<button class="btn pri" id="g-again">Rematch</button><button class="btn" id="g-an">Game review</button><button class="btn" id="g-new">New opponent</button>':
     `<button class="btn" id="g-hint" ${PL.thinking?'disabled':''}>Hint</button><button class="btn" id="g-undo" ${PL.thinking||S.L.mv.length<2?'disabled':''}>Takeback</button><button class="btn" id="g-resign" ${PL.thinking?'disabled':''}>Resign</button>`}
 $('acts').addEventListener('click',e=>{if(S.kind!=='play')return;const id=e.target.id;
@@ -2272,7 +2323,7 @@ ui=(f=>function(){f();if(S.kind==='play')playHook()})(ui);
 tryMove=(f=>function(m,d){if(S.kind==='play')return playMove(m,d);return f(m,d)})(tryMove);
 
 $('phist').addEventListener('click',e=>{const r=e.target.closest('[data-g]');if(!r)return;const x=store.play.games[+r.dataset.g];if(!x||!x.sans)return;
-  startGame({elo:x.elo,col:x.col,sans:x.sans.split(' '),review:{r:x.r,how:x.how}});startReview()});
+  startGame({elo:x.elo,col:x.col,sans:x.sans.split(' '),opp:x.opp,review:{r:x.r,how:x.how}});startReview()});
 
 // Chess Lab — Game Review (after a game in the Play tab, or from the recent-games list).
 // Every position is evaluated (Stockfish when it's loaded, otherwise the built-in engine), then each move gets
@@ -2326,12 +2377,12 @@ function evBar(){const el=$('evbar');if(!RV.on){el.classList.add('hide');return}
   el.querySelector('i').style.height=(flip()?w:100-w)+'%';el.classList.toggle('fl',flip());
   el.querySelector('span').textContent=v===undefined?'…':fmtEv(v);el.querySelector('span').className=(v||0)>=0?'wv':'bv'}
 function reviewPanel(){const el=$('review');if(!RV.on){el.classList.add('hide');return}el.classList.remove('hide');
-  const me=PL.user,op=me==='w'?'b':'w',mv=S.L.mv,bName=band(PL.elo)[1];
+  const me=PL.user,op=me==='w'?'b':'w',mv=S.L.mv,bName=oppName();
   const cnt=s=>{const o={};mv.forEach((x,i)=>{if(S.L.pos[i].t===s&&RV.cls[i])o[RV.cls[i]]=(o[RV.cls[i]]||0)+1});return o};
   const cm=cnt(me),co=cnt(op),prog=Math.min(RV.ev.length,RV.n);
   let h=`<div class="rvhead"><h3>Game Review</h3><span>${RV.done?(PL.sfState==='ready'?'Stockfish 10':'Built-in engine'):`Analysing ${prog}/${RV.n}…`}</span></div>`;
   if(!RV.done)h+=`<div class="bar"><s style="width:${prog/RV.n*100}%"></s></div>`;
-  h+=`<div class="rvacc"><div><small>You</small><b>${RV.acc[me]??'–'}</b><small>accuracy</small></div><div><small>${bName} ${PL.elo}</small><b>${RV.acc[op]??'–'}</b><small>accuracy</small></div></div>`;
+  h+=`<div class="rvacc"><div><small>You</small><b>${RV.acc[me]??'–'}</b><small>accuracy</small></div><div><small>${PL.opp?esc(PL.opp):bName+' '+PL.elo}</small><b>${RV.acc[op]??'–'}</b><small>accuracy</small></div></div>`;
   h+=`<svg id="rgraph" viewBox="0 0 400 90" preserveAspectRatio="none" role="img" aria-label="Evaluation graph"></svg>`;
   h+='<table class="rvt"><tbody>'+CORDER.map(k=>`<tr><td>${cm[k]||0}</td><td><span class="rvi" style="background:${CLS[k][2]}">${CLS[k][1]}</span>${CLS[k][0]}</td><td>${co[k]||0}</td></tr>`).join('')+'</tbody></table>';
   h+='<div class="rvmoves">'+mv.map((x,i)=>{const c=RV.cls[i];return `${i%2===0?`<span class="rn">${i/2+1}.</span>`:''}<button data-rv="${i+1}" class="${S.view===i+1?'cur':''}">${c?`<span class="rvi" style="background:${CLS[c][2]}">${CLS[c][1]}</span>`:''}${x.san}</button>`}).join('')+'</div>';
@@ -2345,8 +2396,8 @@ function graph(){const s=$('rgraph');if(!s)return;const n=S.L.pos.length,W=400,H
 $('review').addEventListener('click',e=>{const b=e.target.closest('[data-rv]');if(b){go(+b.dataset.rv);return}
   const g=e.target.closest('#rgraph');if(g){const r=g.getBoundingClientRect(),n=S.L.pos.length;go(Math.round((e.clientX-r.left)/r.width*(n-1)))}});
 function reviewCoach(){const v=S.view;evBar();badgeAndArrow();reviewPanel();
-  if(v===0){coach('Game Review',RV.done?`Accuracy — you: ${RV.acc[PL.user]}%, ${band(PL.elo)[1]}: ${RV.acc[PL.user==='w'?'b':'w']}%. Step through the moves or tap the graph. “Next key moment” jumps to the big swings.`:'Analysing the game… you can already step through the moves.');return}
-  const i=v-1,m=S.L.mv[i],c=RV.cls[i],who=S.L.pos[i].t===PL.user?'You':band(PL.elo)[1],b=RV.best[i],P=S.L.pos[i];
+  if(v===0){coach('Game Review',RV.done?`Accuracy — you: ${RV.acc[PL.user]}%, ${oppName()}: ${RV.acc[PL.user==='w'?'b':'w']}%. Step through the moves or tap the graph. “Next key moment” jumps to the big swings.`:'Analysing the game… you can already step through the moves.');return}
+  const i=v-1,m=S.L.mv[i],c=RV.cls[i],who=S.L.pos[i].t===PL.user?'You':oppName(),b=RV.best[i],P=S.L.pos[i];
   if(!c){coach(`${num(i)}${m.san}`,'Analysing this move…');return}
   const evTxt=RV.ev[v]!==undefined?` Evaluation: ${fmtEv(RV.ev[v])}.`:'';
   const head=c==='book'?`${num(i)}${m.san} is a book move`:c==='best'?`${num(i)}${m.san} is the best move`:`${num(i)}${m.san} is ${['a','e','i','o','u'].includes(CLS[c][0][0].toLowerCase())?'an':'a'} ${CLS[c][0].toLowerCase()}`;
@@ -2363,6 +2414,209 @@ function badgeAndArrow(){const el=$('rvbadge'),v=S.view;if(!RV.on||v===0||!RV.cl
 function nextKey(dir){const n=S.L.mv.length;for(let k=S.view+dir;k>=1&&k<=n;k+=dir){const c=RV.cls[k-1];if(['blunder','mistake','miss','brilliant'].includes(c)){go(k);return}}}
 exCoach=(f=>function(){if(S.kind==='play'&&RV.on)return reviewCoach();f()})(exCoach);
 whyPanel=(f=>function(){if(S.kind==='play'&&RV.on){$('why').classList.add('hide');return}f()})(whyPanel);
+
+// Firebase project settings for accounts and online games (see "Accounts & online play" in the README).
+// Leave FIREBASE_CONFIG as null to run Chess Lab without sign-in or online play.
+//
+// 1. Create a project at https://console.firebase.google.com and add a Web app.
+// 2. Paste the app's config object below. These values identify the project; they are not secrets.
+//    Access is controlled by database.rules.json.
+// 3. Authentication → Sign-in method: enable Google and Email/Password.
+//    Authentication → Settings → Authorized domains: add the domain you host Chess Lab on.
+// 4. Create a Realtime Database, then publish the rules: `npx firebase-tools deploy --only database`.
+// 5. Run `npm run build` and commit index.html.
+const FIREBASE_CONFIG = null;
+/* Example:
+const FIREBASE_CONFIG = {
+  apiKey: 'AIza…',
+  authDomain: 'your-project.firebaseapp.com',
+  databaseURL: 'https://your-project-default-rtdb.firebaseio.com',
+  projectId: 'your-project',
+  appId: '1:…:web:…',
+};
+*/
+
+// For local development with `npx firebase-tools emulators:start` set this to
+// { auth: 'http://127.0.0.1:9099', database: { host: '127.0.0.1', port: 9000 } }.
+const FIREBASE_EMULATORS = null;
+
+// Chess Lab — accounts and online games against friends (Firebase Auth + Realtime Database).
+// Settings live in src/firebase-config.js; access rules in database.rules.json.
+// Without a config the app runs as before and the Play tab explains how to set it up.
+// Game record (games/<CODE>): host, w, b, wName, bName, status (waiting|playing|over),
+// sans (moves in SAN, space separated), n (number of moves), res (White's score), how,
+// draw (colour offering a draw), next (rematch code), on/{w,b} (presence), created.
+const FB_BASE='https://www.gstatic.com/firebasejs/10.14.1/';
+const CODE_CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',CODE_RE=/^[A-HJ-NP-Z2-9]{6}$/;
+const ON={state:FIREBASE_CONFIG?'idle':'off',err:'',user:null,authReady:false,ref:null,pres:null,code:null,me:'w',g:null,col:'w',msg:'',pending:null,signup:false};
+const myName=()=>{const u=ON.user;return u?String(u.displayName||(u.email||'Player').split('@')[0]).slice(0,40):''};
+const oppCol=()=>ON.me==='w'?'b':'w';
+const oppNm=()=>(ON.g&&ON.g[oppCol()+'Name'])||'Your friend';
+const moves=n=>{const k=Math.max(1,Math.ceil(n/2));return k+(k===1?' move':' moves')};
+const COLN=c=>c==='w'?'White':'Black';
+
+// ---- Firebase loading ----
+function fbLoad(){if(ON.loading)return ON.loading;ON.state='loading';
+  const sc=f=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=FB_BASE+f;s.onload=ok;s.onerror=()=>no(new Error('couldn’t download '+f));document.head.appendChild(s)});
+  ON.loading=sc('firebase-app-compat.js').then(()=>Promise.all([sc('firebase-auth-compat.js'),sc('firebase-database-compat.js')])).then(()=>{
+    firebase.initializeApp(FIREBASE_CONFIG);ON.auth=firebase.auth();ON.db=firebase.database();
+    if(FIREBASE_EMULATORS){ON.auth.useEmulator(FIREBASE_EMULATORS.auth,{disableWarnings:true});ON.db.useEmulator(FIREBASE_EMULATORS.database.host,FIREBASE_EMULATORS.database.port)}
+    ON.state='ready';
+    ON.auth.onAuthStateChanged(u=>{ON.user=u;const first=!ON.authReady;ON.authReady=true;acctRender();onRender();
+      if(ON.busy)return;  // creating an account: wait until the display name is saved
+      if(u&&$('login').open)$('login').close();
+      if(first&&!u&&ON.pending){openLogin('Sign in to join game '+ON.pending+'.');return}
+      if(u&&ON.pending){const c=ON.pending;ON.pending=null;onJoin(c)}});
+  }).catch(e=>{ON.state='failed';ON.err=e.message;acctRender();onRender()});
+  return ON.loading}
+
+// ---- account button and sign-in dialog ----
+function acctRender(){const b=$('acct');b.classList.toggle('hide',ON.state==='off');
+  b.textContent=ON.user?myName():ON.state==='failed'?'Offline':'Sign in';b.title=ON.user?'Account':ON.state==='failed'?'Couldn’t reach Firebase: '+ON.err:'Sign in to play friends online'}
+function openLogin(note){const d=$('login'),u=ON.user;$('lgin').classList.toggle('hide',!!u);$('lout').classList.toggle('hide',!u);lmsg(note||'');
+  if(u){$('loname').textContent=myName();$('loemail').textContent=u.email||'';$('lrename').value=myName()}else lmode(ON.signup);
+  if(!d.open)d.showModal()}
+function lmsg(t,ok){const m=$('lmsg');m.textContent=t;m.classList.toggle('ok',!!ok);$('lomsg').textContent=''}
+function lmode(up){ON.signup=up;$('lname').classList.toggle('hide',!up);$('lname').required=up;$('lhd').textContent=up?'Create an account':'Sign in';
+  $('lsubmit').textContent=up?'Create account':'Sign in';$('lmode').textContent=up?'Have an account? Sign in':'New here? Create an account';$('lpw').autocomplete=up?'new-password':'current-password'}
+const AUTH_ERR={'auth/invalid-credential':'Wrong email or password.','auth/wrong-password':'Wrong email or password.','auth/user-not-found':'No account with that email — create one below.',
+  'auth/invalid-email':'That email address doesn’t look right.','auth/email-already-in-use':'There’s already an account with that email. Sign in instead.','auth/weak-password':'Use at least 6 characters for the password.',
+  'auth/too-many-requests':'Too many attempts. Wait a minute and try again.','auth/network-request-failed':'No connection to Firebase. Check your internet connection.',
+  'auth/operation-not-allowed':'This sign-in method isn’t enabled in the Firebase project (Authentication → Sign-in method).',
+  'auth/unauthorized-domain':'This site’s domain isn’t authorised in the Firebase project (Authentication → Settings → Authorized domains).',
+  'auth/operation-not-supported-in-this-environment':'Google sign-in needs the page to be served over http(s), not opened as a file.'};
+const authErr=e=>AUTH_ERR[e&&e.code]||(e&&e.message)||'Something went wrong.';
+async function lsubmit(e){e.preventDefault();const em=$('lemail').value.trim(),pw=$('lpw').value,nm=$('lname').value.trim().slice(0,40);
+  $('lsubmit').disabled=true;lmsg('');
+  try{if(ON.signup){ON.busy=true;const c=await ON.auth.createUserWithEmailAndPassword(em,pw);await c.user.updateProfile({displayName:nm||em.split('@')[0]});
+      ON.busy=false;ON.user=ON.auth.currentUser;acctRender();onRender();$('login').close();if(ON.pending){const p=ON.pending;ON.pending=null;onJoin(p)}}
+    else await ON.auth.signInWithEmailAndPassword(em,pw)}
+  catch(err){lmsg(authErr(err))}finally{ON.busy=false;$('lsubmit').disabled=false}}
+$('lform').addEventListener('submit',lsubmit);
+$('lmode').onclick=()=>{lmode(!ON.signup);lmsg('')};
+$('lgoogle').onclick=async()=>{lmsg('');try{await ON.auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())}catch(e){if(e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')lmsg(authErr(e))}};
+$('lreset').onclick=async()=>{const em=$('lemail').value.trim();if(!em){lmsg('Type your email above, then tap “Forgot password?” again.');return}
+  try{await ON.auth.sendPasswordResetEmail(em);lmsg('Check your inbox for a reset link.',true)}catch(e){lmsg(authErr(e))}};
+$('lsave').onclick=async()=>{const nm=$('lrename').value.trim().slice(0,40);if(!nm)return;
+  try{await ON.user.updateProfile({displayName:nm});acctRender();onRender();$('loname').textContent=nm;$('lomsg').textContent='Saved.'}catch(e){$('lomsg').textContent=authErr(e)}};
+$('lsignout').onclick=async()=>{if(S.kind==='online')onLeave();await ON.auth.signOut();$('login').close();if(tab==='play')playHome()};
+$('acct').onclick=()=>{if(ON.state==='failed'){ON.loading=null;fbLoad();return}if(ON.state==='ready')openLogin()};
+
+// ---- Play tab panel ----
+function onRender(){const el=$('online');if(!el)return;let h;
+  if(ON.state==='off')h=`<p class="eng">Online play isn’t set up for this copy of Chess Lab. Add a Firebase project in <code>src/firebase-config.js</code> and rebuild — the README explains how.</p>`;
+  else if(ON.state==='failed')h=`<p class="eng">Couldn’t connect to Firebase (${esc(ON.err)}).</p><button class="btn" id="oretry">Try again</button>`;
+  else if(ON.state!=='ready'||!ON.authReady)h='<p class="eng">Connecting…</p>';
+  else if(!ON.user)h=`<p class="eng">Host a game and send the code to a friend, or join theirs. Sign in so your friend can see who they’re playing.</p><button class="btn pri" id="osignin">Sign in to play online</button>`;
+  else{const cur=store.online&&store.online.code;
+    h=`<p class="eng">Signed in as <b>${esc(myName())}</b>. Host a game and send the code to a friend, or enter the code they sent you.</p>`+
+      (cur?`<div class="shuf"><p><b>Game ${esc(cur)} in progress</b><span>Pick up where you left off.</span></p><button class="btn pri" id="oresume">Resume</button></div>`:'')+
+      `<div class="ctl"><span>You play</span><div class="chips" id="ocol">${[['w','White'],['r','Random'],['b','Black']].map(([k,t])=>`<button class="chip" data-oc="${k}" aria-pressed="${ON.col===k}">${t}</button>`).join('')}</div></div>
+      <button class="btn pri" id="ohost">Host a game</button>
+      <form class="ojoin" id="ojoin"><input class="inp" id="ocode" placeholder="Friend’s code, e.g. K7QX2M" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Game code"><button class="btn">Join</button></form>`}
+  el.innerHTML=h+`<p class="omsg" id="omsg" role="status">${esc(ON.msg)}</p>`}
+function onMsg(t){ON.msg=t;const m=$('omsg');if(m)m.textContent=t;else coach('Online',t)}
+$('online').addEventListener('click',e=>{const t=e.target,c=t.closest('[data-oc]');
+  if(c){ON.col=c.dataset.oc;onRender();return}
+  if(t.id==='osignin')openLogin();
+  if(t.id==='oretry'){ON.loading=null;fbLoad();onRender()}
+  if(t.id==='ohost')onHost();
+  if(t.id==='oresume')onJoin(store.online.code)});
+$('online').addEventListener('submit',e=>{e.preventDefault();onJoin($('ocode').value)});
+
+// ---- hosting and joining ----
+const newCode=()=>Array.from(crypto.getRandomValues(new Uint32Array(6)),x=>CODE_CH[x%CODE_CH.length]).join('');
+async function onHost(){if(!ON.user)return openLogin();const me=ON.col==='r'?(Math.random()<.5?'w':'b'):ON.col;onMsg('Creating game…');
+  const g={host:ON.user.uid,status:'waiting',sans:'',n:0,created:firebase.database.ServerValue.TIMESTAMP,[me]:ON.user.uid,[me+'Name']:myName()};
+  for(let k=0;k<5;k++){const code=newCode();try{await ON.db.ref('games/'+code).set(g);ON.msg='';onEnter(code,me);return}catch(e){if(k===4)onMsg('Couldn’t create a game: '+e.message)}}}
+async function onJoin(raw){const code=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(!CODE_RE.test(code)){onMsg('Game codes are 6 letters and numbers, like K7QX2M.');return}
+  if(ON.state!=='ready'){ON.pending=code;return}
+  if(!ON.user){ON.pending=code;openLogin('Sign in to join game '+code+'.');return}
+  onMsg('Joining '+code+'…');const ref=ON.db.ref('games/'+code),uid=ON.user.uid;let g=null;
+  try{for(let k=0;k<6&&!g;k++){g=(await ref.get()).val();if(!g)await new Promise(r=>setTimeout(r,500))}}catch(e){onMsg('Couldn’t reach the game: '+e.message);return}
+  if(!g){if(store.online&&store.online.code===code){store.online=null;save()}onMsg(`There’s no game with the code ${code}. Check it with your friend.`);if(tab==='play'&&S.kind!=='online')playHome();return}
+  if(g.w===uid){onEnter(code,'w');return}if(g.b===uid){onEnter(code,'b');return}
+  if(g.status!=='waiting'){onMsg(`Game ${code} already has two players.`);return}
+  const seat=g.w?'b':'w';
+  try{await ref.update({[seat]:uid,[seat+'Name']:myName(),status:'playing'})}catch(e){onMsg(`Couldn’t join ${code} — someone else may have joined first.`);return}
+  ON.msg='';onEnter(code,seat)}
+
+// ---- the game ----
+function onEnter(code,me){onLeave();ON.code=code;ON.me=me;ON.g=null;store.online={code};save();
+  clearTimeout(S.timer);clearFx();endShuffle();stopReview();genStop();PL.opp='';PL.bookName='';
+  S.kind='online';S.mode='play';S.c={id:'online',name:'Online game',side:me,ord:[0],lines:[['Game','','',0]]};S.i=0;S.done=false;S.sel=-1;S.preview=null;S.showHint=false;S.lock=true;
+  S.L={pos:[startPos()],mv:[]};S.ply=0;S.view=0;
+  tab='play';setTabs();for(const id of['home','pzhome','learnhome','playhome'])$(id).classList.add('hide');$('study').classList.remove('hide');window.scrollTo(0,0);setStudy();
+  $('cname').textContent='Online game';$('cdesc').textContent='Code '+code;coach('Connecting…','Loading the game.');
+  const ref=ON.ref=ON.db.ref('games/'+code);
+  ON.pres=ref.child('on/'+me);ON.pres.onDisconnect().remove();ON.pres.set(true).catch(()=>{});
+  ref.on('value',s=>{if(ON.ref===ref)onSync(s.val())},e=>{if(ON.ref===ref)coach('Disconnected',e.message)});
+  ui()}
+function onLeave(){if(!ON.ref)return;ON.ref.off();if(ON.pres){ON.pres.onDisconnect().cancel();ON.pres.remove().catch(()=>{})}ON.ref=ON.pres=null}
+function pushOnline(m){const P=S.L.pos[S.ply];S.L.pos.push(make(P,m));S.L.mv.push({m,san:toSan(P,m)});S.ply++;S.view=S.ply;S.L.ex=null}
+function onSync(g){if(S.kind!=='online')return;
+  if(!g){ON.g=null;S.lock=true;S.done=true;store.online=null;save();coach('Game closed','The host cancelled this game.');ui();return}
+  const first=!ON.g;ON.g=g;const sans=g.sans?g.sans.split(' '):[],cur=S.L.mv.map(x=>x.san);
+  if(cur.length>sans.length||cur.some((s,i)=>s!==sans[i])){clearFx();S.L={pos:[startPos()],mv:[]};S.ply=0}
+  for(let i=S.L.mv.length;i<sans.length;i++){const P=S.L.pos[S.ply],m=parseSan(P,sans[i]);if(!m)break;if(!first&&i===sans.length-1)animMove(m,P);pushOnline(m)}
+  opening();
+  const P=S.L.pos[S.ply];S.done=g.status==='over';S.lock=g.status!=='playing'||P.t!==ON.me;
+  if(g.status==='playing'&&P.t===ON.me&&!S.done){const o=resultOf(S.L);if(o)ON.ref.update({status:'over',res:o.r,how:o.how}).catch(()=>{})}
+  if(S.done)onRecord(first);
+  $('cname').textContent=g.status==='waiting'?'Online game':`You vs ${oppNm()}`;$('cdesc').textContent=g.status==='waiting'?'Waiting for your friend · code '+ON.code:`Online · you play ${COLN(ON.me)} · code ${ON.code}`;
+  onCoach();ui()}
+function onRecord(quiet){const g=ON.g,code=ON.code;if(store.online&&store.online.code===code){store.online=null;save()}
+  if(store.play.games.some(x=>x.oc===code))return;const r=ON.me==='w'?g.res:1-g.res;
+  store.play.games.push({elo:PL.elo,col:ON.me,r,how:g.how||'',n:S.L.mv.length,op:PL.bookName,at:Date.now(),sans:S.L.mv.map(x=>x.san).join(' '),opp:oppNm(),oc:code});
+  if(store.play.games.length>60)store.play.games.shift();save();if(r===1&&!quiet)setTimeout(()=>confetti(90),250)}
+function onCoach(){const g=ON.g;if(!g)return;const op=oppNm(),away=g.status==='playing'&&!(g.on&&g.on[oppCol()])?` ${op} seems to be offline — the game will continue when they come back.`:'';
+  if(g.status==='waiting'){coach('Waiting for your friend',`Send them the code ${ON.code} or the invite link. The game starts as soon as they join. You play ${COLN(ON.me)}.`);return}
+  if(g.status==='over'){const r=ON.me==='w'?g.res:1-g.res;
+    coach(r===1?'You won!':r===0?`${op} wins`:'Draw',`${g.how||'Game over'} after ${moves(S.L.mv.length)}.${PL.bookName?' Opening: '+PL.bookName+'.':''}${g.next?` ${op} wants a rematch.`:' Tap Game review to see the best moves.'}`,r===1);return}
+  const k=S.ply-1,mine=S.L.pos[S.ply].t===ON.me,offer=g.draw&&g.draw!==ON.me?` ${op} offers a draw.`:'';
+  if(!mine){coach(`${op} to move`,(g.draw===ON.me?'You offered a draw. ':'')+(PL.bookName?'Opening: '+PL.bookName+'.':'')+away);return}
+  coach('Your move',(k>=0?`${op} played ${num(k)}${S.L.mv[k].san}: ${lc(explain(S.L.pos[k],S.L.mv[k].m,S.L.mv[k-1]))}`:`You have the first move against ${op}.`)+offer+away)}
+function onHook(){const g=ON.g;$('pl').textContent=PL.bookName||'';$('pr').textContent=`Move ${Math.max(1,Math.ceil(S.L.mv.length/2))}`;$('pbar').style.width='0';
+  if(!g){$('acts').innerHTML='<button class="btn" id="o-back">Back to Play</button>';return}
+  if(g.status==='waiting')$('acts').innerHTML=`<button class="btn pri" id="o-link">Copy invite link</button><button class="btn" id="o-code">Copy code ${esc(ON.code)}</button><button class="btn" id="o-cancel">Cancel game</button>`;
+  else if(g.status==='over')$('acts').innerHTML=`<button class="btn pri" id="o-again">${g.next?'Join rematch':'Rematch'}</button><button class="btn" id="o-review">Game review</button><button class="btn" id="o-back">Back to Play</button>`;
+  else $('acts').innerHTML=(g.draw&&g.draw!==ON.me?'<button class="btn pri" id="o-dyes">Accept draw</button><button class="btn" id="o-dno">Decline</button>':`<button class="btn" id="o-draw" ${g.draw===ON.me?'disabled':''}>${g.draw===ON.me?'Draw offered':'Offer draw'}</button>`)+'<button class="btn" id="o-resign">Resign</button>'}
+const inviteLink=()=>location.href.split('#')[0]+'#join='+ON.code;
+async function copy(t,label){try{await navigator.clipboard.writeText(t);coach('Copied',`${label} copied — send it to your friend.`)}catch(e){prompt('Copy this and send it to your friend:',t)}}
+$('acts').addEventListener('click',async e=>{if(S.kind!=='online')return;const id=e.target.id,g=ON.g,ref=ON.ref,fail=err=>coach('Couldn’t update the game',err.message);
+  if(id==='o-link')copy(inviteLink(),'Invite link');
+  if(id==='o-code')copy(ON.code,'Code');
+  if(id==='o-cancel'){store.online=null;save();const r=ref;onLeave();r.remove().catch(()=>{});playHome()}
+  if(id==='o-back'){onLeave();playHome()}
+  if(!g||!ref)return;
+  if(id==='o-resign'&&g.status==='playing'&&confirm('Resign this game?'))ref.update({status:'over',res:ON.me==='w'?0:1,how:`${COLN(ON.me)} resigned`,draw:null}).catch(fail);
+  if(id==='o-draw')ref.update({draw:ON.me}).catch(fail);
+  if(id==='o-dno')ref.update({draw:null}).catch(fail);
+  if(id==='o-dyes')ref.update({status:'over',res:.5,how:'Draw agreed',draw:null}).catch(fail);
+  if(id==='o-review')onReview();
+  if(id==='o-again')onRematch()});
+async function onRematch(){const g=ON.g;if(g.next){onJoin(g.next);return}
+  const code=newCode(),res=await ON.ref.child('next').transaction(c=>c||code).catch(e=>{coach('Couldn’t start a rematch',e.message);return null});
+  if(!res)return;const next=res.snapshot.val();if(next!==code){onJoin(next);return}
+  const me=oppCol(),uid=ON.user.uid;  // swap colours
+  try{await ON.db.ref('games/'+code).set({host:uid,status:'playing',sans:'',n:0,created:firebase.database.ServerValue.TIMESTAMP,[me]:uid,[me+'Name']:myName(),[ON.me]:g[oppCol()],[ON.me+'Name']:oppNm()})}
+  catch(e){coach('Couldn’t start a rematch',e.message);return}
+  onEnter(code,me)}
+function onReview(){const g=ON.g,sans=S.L.mv.map(x=>x.san),opp=oppNm();onLeave();
+  startGame({elo:PL.elo,col:ON.me,sans,opp,review:{r:ON.me==='w'?g.res:1-g.res,how:g.how||''}});startReview()}
+function onMove(m,dragged){const g=ON.g,P=S.L.pos[S.ply];if(!g||g.status!=='playing'||P.t!==ON.me||S.lock)return;
+  S.sel=-1;animMove(m,P,{noSlide:dragged});pushOnline(m);opening();S.lock=true;
+  const up={sans:S.L.mv.map(x=>x.san).join(' '),n:S.L.mv.length,draw:null},o=resultOf(S.L);if(o){up.status='over';up.res=o.r;up.how=o.how}
+  ui();ON.ref.update(up).catch(e=>{coach('Move not sent',e.message+' — reloading the game.');ON.ref.once('value').then(s=>{S.L={pos:[startPos()],mv:[]};S.ply=0;ON.g=null;onSync(s.val())})})}
+ui=(f=>function(){f();if(S.kind==='online')onHook()})(ui);
+tryMove=(f=>function(m,d){if(S.kind==='online')return onMove(m,d);return f(m,d)})(tryMove);
+$('back').onclick=(f=>function(){if(S.kind==='online'){onLeave();playHome();return}f()})($('back').onclick);
+playHome=(f=>function(){f();onRender()})(playHome);
+$('login').addEventListener('close',()=>{if(!ON.user&&ON.pending){ON.pending=null}});
+{const m=location.hash.match(/join=([A-Za-z0-9]{6})/);if(m){ON.pending=m[1].toUpperCase();history.replaceState(null,'',location.pathname+location.search)}}
+if(ON.state!=='off'){fbLoad();if(ON.pending)setTimeout(()=>playHome(),0)}
+acctRender();
 
 
 // ---- master-game popularity at each course's branch point ----

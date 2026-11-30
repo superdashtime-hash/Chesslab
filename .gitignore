@@ -6,3 +6,6 @@ Thumbs.db
 *.log
 .vscode/
 .idea/
+firebase-debug.log
+database-debug.log
+.firebase/

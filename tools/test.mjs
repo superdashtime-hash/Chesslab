@@ -170,3 +170,17 @@ test('build output is up to date and self-contained', () => {
     assert.ok(html.includes(firstLine), `index.html is stale — re-run \`npm run build\` (${src})`);
   }
 });
+
+test('online play: database rules parse and match the app’s game codes', () => {
+  const rules = JSON.parse(readFileSync(join(ROOT, 'database.rules.json'), 'utf8'));
+  const game = rules.rules.games.$code;
+  for (const k of ['host', 'w', 'b', 'status', 'n', 'sans', 'res', 'how', 'draw', 'next', 'on']) assert.ok(game[k], `rules for ${k}`);
+  const src = readFileSync(join(ROOT, 'src/online.js'), 'utf8');
+  const alphabet = src.match(/CODE_CH='([A-Z0-9]+)'/)[1];
+  const re = new RegExp(game['.validate'].match(/\$code\.matches\(\/(.+?)\/\)/)[1]);
+  assert.equal(alphabet.length, 32);
+  for (const ch of alphabet) assert.ok(re.test(ch.repeat(6)), `code character ${ch} rejected by rules`);
+  for (const ch of 'IO01') assert.ok(!re.test(ch.repeat(6)), `ambiguous character ${ch} allowed`);
+  const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
+  assert.ok(html.includes('function onHost') && html.includes('const FIREBASE_CONFIG'), 'online module is built into index.html');
+});

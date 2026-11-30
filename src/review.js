@@ -50,12 +50,12 @@ function evBar(){const el=$('evbar');if(!RV.on){el.classList.add('hide');return}
   el.querySelector('i').style.height=(flip()?w:100-w)+'%';el.classList.toggle('fl',flip());
   el.querySelector('span').textContent=v===undefined?'…':fmtEv(v);el.querySelector('span').className=(v||0)>=0?'wv':'bv'}
 function reviewPanel(){const el=$('review');if(!RV.on){el.classList.add('hide');return}el.classList.remove('hide');
-  const me=PL.user,op=me==='w'?'b':'w',mv=S.L.mv,bName=band(PL.elo)[1];
+  const me=PL.user,op=me==='w'?'b':'w',mv=S.L.mv,bName=oppName();
   const cnt=s=>{const o={};mv.forEach((x,i)=>{if(S.L.pos[i].t===s&&RV.cls[i])o[RV.cls[i]]=(o[RV.cls[i]]||0)+1});return o};
   const cm=cnt(me),co=cnt(op),prog=Math.min(RV.ev.length,RV.n);
   let h=`<div class="rvhead"><h3>Game Review</h3><span>${RV.done?(PL.sfState==='ready'?'Stockfish 10':'Built-in engine'):`Analysing ${prog}/${RV.n}…`}</span></div>`;
   if(!RV.done)h+=`<div class="bar"><s style="width:${prog/RV.n*100}%"></s></div>`;
-  h+=`<div class="rvacc"><div><small>You</small><b>${RV.acc[me]??'–'}</b><small>accuracy</small></div><div><small>${bName} ${PL.elo}</small><b>${RV.acc[op]??'–'}</b><small>accuracy</small></div></div>`;
+  h+=`<div class="rvacc"><div><small>You</small><b>${RV.acc[me]??'–'}</b><small>accuracy</small></div><div><small>${PL.opp?esc(PL.opp):bName+' '+PL.elo}</small><b>${RV.acc[op]??'–'}</b><small>accuracy</small></div></div>`;
   h+=`<svg id="rgraph" viewBox="0 0 400 90" preserveAspectRatio="none" role="img" aria-label="Evaluation graph"></svg>`;
   h+='<table class="rvt"><tbody>'+CORDER.map(k=>`<tr><td>${cm[k]||0}</td><td><span class="rvi" style="background:${CLS[k][2]}">${CLS[k][1]}</span>${CLS[k][0]}</td><td>${co[k]||0}</td></tr>`).join('')+'</tbody></table>';
   h+='<div class="rvmoves">'+mv.map((x,i)=>{const c=RV.cls[i];return `${i%2===0?`<span class="rn">${i/2+1}.</span>`:''}<button data-rv="${i+1}" class="${S.view===i+1?'cur':''}">${c?`<span class="rvi" style="background:${CLS[c][2]}">${CLS[c][1]}</span>`:''}${x.san}</button>`}).join('')+'</div>';
@@ -69,8 +69,8 @@ function graph(){const s=$('rgraph');if(!s)return;const n=S.L.pos.length,W=400,H
 $('review').addEventListener('click',e=>{const b=e.target.closest('[data-rv]');if(b){go(+b.dataset.rv);return}
   const g=e.target.closest('#rgraph');if(g){const r=g.getBoundingClientRect(),n=S.L.pos.length;go(Math.round((e.clientX-r.left)/r.width*(n-1)))}});
 function reviewCoach(){const v=S.view;evBar();badgeAndArrow();reviewPanel();
-  if(v===0){coach('Game Review',RV.done?`Accuracy — you: ${RV.acc[PL.user]}%, ${band(PL.elo)[1]}: ${RV.acc[PL.user==='w'?'b':'w']}%. Step through the moves or tap the graph. “Next key moment” jumps to the big swings.`:'Analysing the game… you can already step through the moves.');return}
-  const i=v-1,m=S.L.mv[i],c=RV.cls[i],who=S.L.pos[i].t===PL.user?'You':band(PL.elo)[1],b=RV.best[i],P=S.L.pos[i];
+  if(v===0){coach('Game Review',RV.done?`Accuracy — you: ${RV.acc[PL.user]}%, ${oppName()}: ${RV.acc[PL.user==='w'?'b':'w']}%. Step through the moves or tap the graph. “Next key moment” jumps to the big swings.`:'Analysing the game… you can already step through the moves.');return}
+  const i=v-1,m=S.L.mv[i],c=RV.cls[i],who=S.L.pos[i].t===PL.user?'You':oppName(),b=RV.best[i],P=S.L.pos[i];
   if(!c){coach(`${num(i)}${m.san}`,'Analysing this move…');return}
   const evTxt=RV.ev[v]!==undefined?` Evaluation: ${fmtEv(RV.ev[v])}.`:'';
   const head=c==='book'?`${num(i)}${m.san} is a book move`:c==='best'?`${num(i)}${m.san} is the best move`:`${num(i)}${m.san} is ${['a','e','i','o','u'].includes(CLS[c][0][0].toLowerCase())?'an':'a'} ${CLS[c][0].toLowerCase()}`;

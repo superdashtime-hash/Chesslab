@@ -186,9 +186,29 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .rvmoves .rn{opacity:.6;align-self:center}
 .rvmoves button{all:unset;cursor:pointer;padding:3px 6px;border-radius:6px;display:flex;align-items:center}
 .rvmoves button:hover{background:#fff1}.rvmoves button.cur{background:#ff5a3c33;outline:1px solid #ff5a3c}
+.hdrr{display:flex;gap:10px;align-items:center}.hdrr .tabs{min-width:340px}
+@media(max-width:620px){.hdrr{width:100%}.hdrr .tabs{flex:1;min-width:0}}
+.acct{max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inp{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font:16px Inter,sans-serif;background:var(--bg);color:var(--ink)}
+.ojoin{display:flex;gap:10px}.ojoin .inp{flex:1}#ojoin .btn{background:var(--ink);color:var(--bg)}#ocode{text-transform:uppercase;letter-spacing:.12em;font-weight:600}#ocode::placeholder{text-transform:none;letter-spacing:0;font-weight:400}
+.omsg{margin:0;font-size:14px;color:var(--acc);min-height:0}.omsg:empty{display:none}
+#online code{font-size:13px;background:var(--bg);padding:1px 5px;border-radius:5px}
+.dlg{border:0;border-radius:20px;padding:24px;width:min(420px,calc(100vw - 32px));background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.dlg::backdrop{background:rgba(10,12,16,.55)}
+.dlg h2{font-size:26px;margin-right:48px}.dlg .muted{margin:6px 0 16px}
+.dlgx{position:absolute;right:14px;top:14px;margin:0}
+.dlg #lgin>.btn,.dlg #lout>.btn{width:100%}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;border:1px solid var(--line);background:var(--bg)}.gbtn b{font:800 18px Archivo,sans-serif;color:#4285f4}
+.or{display:flex;align-items:center;gap:10px;margin:16px 0;color:var(--mut);font-size:13px}.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
+.lform{display:flex;flex-direction:column;gap:10px}
+.lalt{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0 0}
+.lnk{background:none;border:0;padding:4px 0;color:var(--acc);font-weight:600;font-size:14px}
+.lmsg{margin:0 0 12px;color:var(--acc);font-size:14px}.lmsg.ok{color:var(--ok)}.lmsg:empty{display:none}
+.lbl{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:4px 0 6px}
+#lout .ojoin{margin-bottom:12px}
 </style></head><body>
 <main class="wrap">
-<header class="hdr"><div class="brand"><i aria-hidden="true"></i>Chess Lab</div><div class="seg tabs" id="tabs"><button data-t="learn" aria-pressed="false">Learn</button><button data-t="open" aria-pressed="true">Openings</button><button data-t="pz" aria-pressed="false">Puzzles</button><button data-t="play" aria-pressed="false">Play</button></div></header>
+<header class="hdr"><div class="brand"><i aria-hidden="true"></i>Chess Lab</div><div class="hdrr"><div class="seg tabs" id="tabs"><button data-t="learn" aria-pressed="false">Learn</button><button data-t="open" aria-pressed="true">Openings</button><button data-t="pz" aria-pressed="false">Puzzles</button><button data-t="play" aria-pressed="false">Play</button></div><button class="chip acct hide" id="acct">Sign in</button></div></header>
 <section id="playhome" class="hide">
   <div class="top">
     <div><h1>Play</h1><p>Play full games against bots rated from 100 to 3000. Bots open with real lines from the opening courses; you can take back moves, ask for a hint, and analyse the game with explanations afterwards.</p></div>
@@ -202,6 +222,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <button class="btn pri" id="pgo">Play</button>
     <p class="eng" id="peng"></p>
   </div>
+  <h2 class="grp">Play a friend online</h2>
+  <div class="pset" id="online"></div>
   <h2 class="grp">Recent games</h2><div id="phist"></div>
 </section>
 <section id="learnhome" class="hide">
@@ -265,6 +287,31 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   </div>
 </section>
 </main>
+<dialog id="login" class="dlg" aria-labelledby="lhd">
+  <form method="dialog" class="dlgx"><button class="ib" aria-label="Close">×</button></form>
+  <div id="lgin">
+    <h2 id="lhd">Sign in</h2>
+    <p class="muted">Sign in to host games and play friends online.</p>
+    <p class="lmsg" id="lmsg" role="alert"></p>
+    <button class="btn gbtn" id="lgoogle"><b aria-hidden="true">G</b>Continue with Google</button>
+    <div class="or"><span>or with email</span></div>
+    <form id="lform" class="lform">
+      <input class="inp hide" id="lname" placeholder="Display name" maxlength="40" autocomplete="nickname" aria-label="Display name">
+      <input class="inp" id="lemail" type="email" placeholder="Email" autocomplete="email" required aria-label="Email">
+      <input class="inp" id="lpw" type="password" placeholder="Password" minlength="6" autocomplete="current-password" required aria-label="Password">
+      <button class="btn pri" id="lsubmit">Sign in</button>
+    </form>
+    <p class="lalt"><button class="lnk" id="lmode">New here? Create an account</button><button class="lnk" id="lreset">Forgot password?</button></p>
+  </div>
+  <div id="lout" class="hide">
+    <h2 id="loname"></h2>
+    <p class="muted" id="loemail"></p>
+    <label class="lbl" for="lrename">Name your opponents see</label>
+    <div class="ojoin"><input class="inp" id="lrename" maxlength="40" autocomplete="nickname"><button class="btn" id="lsave">Save</button></div>
+    <p class="lmsg ok" id="lomsg" role="status"></p>
+    <button class="btn" id="lsignout">Sign out</button>
+  </div>
+</dialog>
 <script type="text/plain" id="playsrc">/*@include src/play-worker.js*/</script>
 <script type="text/plain" id="gensrc">/*@include src/generator-worker.js*/</script>
 <div id="ghost" class="pc"></div>
@@ -509,7 +556,7 @@ board.addEventListener('pointerup',endDrag);board.addEventListener('pointercance
 // ---- puzzles ----
 let tab='open',pzLvl='all',pzTh='all';
 function setTabs(){for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.t===tab)}
-function setStudy(){const pz=S.kind!=='open',le=S.kind==='lesson';for(const e of document.querySelectorAll('.oc'))e.classList.toggle('hide',pz);$('moves').classList.toggle('hide',le);$('learnhome').classList.add('hide');$('playhome').classList.add('hide');$('back').textContent=S.kind==='play'?'← Play':le?'← All lessons':S.kind==='pz'?'← All puzzles':'← All openings'}
+function setStudy(){const pz=S.kind!=='open',le=S.kind==='lesson';for(const e of document.querySelectorAll('.oc'))e.classList.toggle('hide',pz);$('moves').classList.toggle('hide',le);$('learnhome').classList.add('hide');$('playhome').classList.add('hide');$('back').textContent=S.kind==='play'||S.kind==='online'?'← Play':le?'← All lessons':S.kind==='pz'?'← All puzzles':'← All openings'}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;clearTimeout(S.timer);endShuffle();if(b.dataset.t!=='pz')genStop();if(b.dataset.t==='learn'){learnHome();return}if(b.dataset.t==='play'){playHome();return}if(b.dataset.t==='pz')pzHome();else home()});
 const PZ=PUZZLES.map((z,k)=>{const P0=fromFen(z.fen);const side=z.u?P0.t:(P0.t==='w'?'b':'w');return Object.assign(z,{k,side,id:'p'+k})});
 if(!store.pz)store.pz={r:800,n:0,att:{},ok:{},streak:0,best:0};const PS=store.pz;
@@ -667,6 +714,8 @@ function tryAgain(silent){if(!S.preview)return;clearTimeout(S.timer);const PV=S.
 /*@include src/learn.js*/
 /*@include src/play.js*/
 /*@include src/review.js*/
+/*@include src/firebase-config.js*/
+/*@include src/online.js*/
 
 // ---- master-game popularity at each course's branch point ----
 const pct=(r,t)=>Math.round((r[1]+r[2]+r[3])/t*1000)/10;

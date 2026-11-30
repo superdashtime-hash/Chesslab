@@ -1,6 +1,6 @@
 # ♞ Chess Lab
 
-A Chessly-style chess trainer that runs entirely in the browser. **Learn the game from scratch, drill 300+ opening lines with spaced repetition, and solve engine-verified puzzles** — all in one static HTML file with no build step required to use it and no server.
+A Chessly-style chess trainer that runs entirely in the browser. **Learn the game from scratch, drill 500+ opening lines with spaced repetition, and solve engine-verified puzzles** — all in one static HTML file with no build step required to use it and no server.
 
 ![Openings](docs/screenshots/openings.png)
 
@@ -10,7 +10,9 @@ A Chessly-style chess trainer that runs entirely in the browser. **Learn the gam
 21 interactive lessons in 6 chapters for complete beginners: how every piece moves (collect-the-stars levels), capturing and piece values, check / checkmate / stalemate, castling, promotion and en passant, basic checkmates against a defending computer (K+Q, K+R, two rooks), opening principles and first tactics.
 
 ### 📖 Openings
-- **82 openings, 302 lines** — White repertoires, Black vs 1.e4, Black vs 1.d4 and flank openings, plus traps.
+- **82 openings, 302 main lines + 210 deviation lines** — White repertoires, Black vs 1.e4, Black vs 1.d4 and flank openings, plus traps.
+- **When they deviate:** every major course includes the common sidelines and inferior moves real opponents play, with the best way to respond or punish them. The coach flags the moment the opponent leaves the main line.
+- **Top 5 replies from real games:** each course shows the opponent's five most played moves at its key branch point, with percentages and White/draw/Black results from the **Lichess masters database**, and every reply played in at least 1% of games has a line answering it.
 - Every line and course is **ranked by difficulty** (suggested Elo, Beginner → Expert) and lines are ordered easiest first.
 - **Learn** (guided with arrows), **Drill** (from memory) and **Explore** (step through) modes.
 - **Spaced repetition** — perfect drills push a line further into the future (1 → 3 → 7 → 16 → 35 → 80 days); mistakes bring it back within minutes. One-tap "Review due".
@@ -27,6 +29,25 @@ A Chessly-style chess trainer that runs entirely in the browser. **Learn the gam
 - **Experimental puzzle generator** — creates brand-new puzzles on your device in Web Workers (Easy / Medium / Hard, choose side and opening).
 
 ![Puzzle](docs/screenshots/puzzle.png)
+
+### ♟️ Play
+- Full games against **bots rated 100–3000**, picked with a slider. Weak bots play shallow and noisy and blunder like real beginners; stronger bots search deeper.
+- **Stockfish 10** (loaded from cdnjs as a Web Worker) plays the levels from 1500 up, mapped to its *Skill Level* 0–20 and a think-time limit. If it can't load, the built-in engine takes over automatically, though it tops out at around 1500–1700.
+- Bots open with real lines from the opening database. You get takebacks, hints, resign, resume an unfinished game and opening names. Records and recent games are saved.
+
+### 🌐 Play friends online
+- **Sign in** with Google or email and password (Firebase Authentication). Your display name is what opponents see.
+- **Host a game** (choose White, Black or random) and send your friend the 6-character code or the invite link; they **join** from the Play tab or by opening the link.
+- Moves sync live through the Firebase Realtime Database. Draw offers, resigning, rematches (colours swap) and an "opponent offline" notice are built in. Leave a game and pick it up later with **Resume**.
+- Finished online games go into *Recent games*, and **Game review** works on them as well.
+- Online play needs a Firebase project: see [Accounts & online play](#accounts--online-play). Without one, everything else works as before.
+
+### 📈 Game Review
+After a game (or from any game in *Recent games*), **Game review** works like Chess.com's and Lichess's:
+- every position is evaluated (Stockfish when it loads, otherwise the built-in engine), shown as an **evaluation bar** beside the board and an **evaluation graph** you can tap to jump to a move;
+- **accuracy %** for you and the bot, using Lichess's published win-chance and accuracy formulas;
+- each move is rated **Brilliant, Best, Excellent, Good, Book, Inaccuracy, Mistake, Miss or Blunder**, with a badge on the board, the engine's better move drawn as a green arrow and an explanation of both;
+- **◀ Key moment / Key moment ▶** jumps between blunders, mistakes, misses and brilliancies.
 
 ### 🖊️ Board
 Lichess-style annotations: **right-click and drag for arrows, right-click a square for a circle** (Shift/Alt/Ctrl change colour). On touch devices use the **Draw** toggle. Smooth piece animations, tap-or-drag moves, light/dark theme, works great on phones.
@@ -48,6 +69,31 @@ npm run serve     # optional: serve the folder locally
 
 Edit files in `src/` or `data/`, then run `npm run build` (or `npm test`) to regenerate `index.html`. **Commit the rebuilt `index.html`** — CI checks that it's up to date.
 
+## Accounts & online play
+
+Sign-in and online games use [Firebase](https://firebase.google.com) (the free Spark plan is enough). The Firebase SDK loads from `www.gstatic.com` only when a config is present.
+
+1. Create a project in the [Firebase console](https://console.firebase.google.com) and add a **Web app**. Copy its config object into `src/firebase-config.js`. The config identifies the project and isn't a secret; access is controlled by the database rules.
+2. **Authentication → Sign-in method:** enable **Google** and **Email/Password**.
+3. **Authentication → Settings → Authorized domains:** add the domain that serves Chess Lab, such as `<you>.github.io`. `localhost` is already there. Google sign-in needs the page served over http(s); it won't work when `index.html` is opened as a file.
+4. **Realtime Database:** create a database, then publish the rules from this repo:
+   ```bash
+   npx firebase-tools login
+   npx firebase-tools deploy --only database --project <your-project-id>
+   ```
+   Or paste `database.rules.json` into the console's **Rules** tab.
+5. Run `npm run build` and commit `index.html`.
+
+**Local development with the emulators** (needs Java 11+):
+
+```bash
+npx firebase-tools emulators:start --project demo-chesslab
+```
+
+Set `FIREBASE_EMULATORS` in `src/firebase-config.js` as described there, use `apiKey: 'demo-key'`, `projectId: 'demo-chesslab'` and `databaseURL: 'http://127.0.0.1:9000?ns=demo-chesslab-default-rtdb'`, then serve the folder (`npm run serve`). Don't commit emulator settings.
+
+**How games are stored:** each game is `games/<CODE>` in the Realtime Database. The rules only let signed-in players read games. Only the host can create or cancel a game, and a free seat can be claimed only while the game is waiting. Each move must come from the player whose turn it is and must extend the move list. Both apps check every move with the same rules engine and ignore illegal ones.
+
 ## Deploy to GitHub Pages
 
 The included workflow (`.github/workflows/ci.yml`) runs the tests on every push and pull request, and deploys `index.html` to GitHub Pages on pushes to `main`.
@@ -65,13 +111,21 @@ src/
   rules.js                 ← board, legal move generation, SAN, FEN
   openings-1.js            ← opening database (core repertoire)
   openings-2.js            ← difficulty ratings + more courses
-  openings-3.js            ← expansion courses; computes course ratings/order
+  openings-3.js            ← expansion courses
+  openings-4.js            ← "When they deviate" lines
+  openings-5.js            ← answers to the top-5 master replies; computes course ratings/order
   engine.js                ← alpha-beta search, quiescence, puzzle analysis & rating
   explain.js               ← rule-based move explanations and puzzle refutations
   learn.js                 ← Learn tab lessons and UI
   generator-worker.js      ← Web Worker body for the in-browser puzzle generator
+  play.js                  ← Play tab: game flow, bots, Stockfish bridge
+  play-worker.js           ← built-in engine for the Play tab (iterative deepening, TT, PST eval)
+  review.js                ← Game Review: eval bar, graph, accuracy, move classification
+  firebase-config.js       ← your Firebase project config (null = online play off)
+  online.js                ← sign-in dialog, host/join, live online games via Firebase
 data/
   puzzles.js               ← the puzzle set
+  master-stats.js          ← top replies at each course's branch point (Lichess masters database)
 tools/
   build.mjs                ← resolves includes → index.html
   test.mjs                 ← test suite (node:test)
@@ -79,6 +133,8 @@ tools/
   add-puzzles.mjs          ← merge mined puzzles into data/puzzles.js
   lib/load.mjs             ← loads the browser sources into Node for tools/tests
 docs/screenshots/          ← README images
+database.rules.json        ← Realtime Database security rules for online games
+firebase.json              ← Firebase CLI config (rules deploy + local emulators)
 ```
 
 ## How it works
@@ -100,15 +156,24 @@ npm test
 
 Add `['Line name', 'e4 e5 Nf3 …', 'One-sentence idea.', 1400]` to a course in `src/openings-*.js` (or a new course object), then run `npm test` — illegal or ambiguous moves fail the build.
 
+For a line where the opponent leaves the main line, add it to `DEVIATIONS` in `src/openings-4.js` instead. The deviation move is detected automatically, and the tests check that it's the opponent (not you) who deviates.
+
 ## Contributing
 
 Issues and pull requests are welcome — especially opening-theory corrections, new lessons, and better explanations. Please run `npm test` before opening a PR.
 
 ## Notes & limitations
 
+- Bot ratings are approximate. Levels below ~1400 come from the built-in engine with tuned noise and blunder rates. Above that, the Elo → Stockfish skill mapping is an estimate, not calibrated against rated players. Stockfish is © the Stockfish authors (GPL-3.0); it's loaded at runtime from cdnjs and not bundled in this repo.
+
+- Game Review classifications use win-chance thresholds similar to Chess.com's but aren't identical to them; a quick engine search per position (about 0.35–0.45 s) can disagree with a deep one. Without Stockfish, the built-in engine's evaluations are noticeably weaker.
+
+- Popularity stats come from the Lichess **masters** database (strong over-the-board games), fetched on 2026-11-30. Percentages are of the games covered by the eight most played replies. Club-level popularity can differ.
+
 - Opening coverage is broad but not exhaustive: each course contains the important main lines, not every sideline.
 - Difficulty ratings and puzzle ratings are heuristic estimates, not calibrated against player data.
 - Explanations describe what a move *does* on the board; they don't capture long-term strategy.
+- Online play trusts the players' apps to report checkmate, resignation and draws honestly. The database rules enforce turn order and seats, but a modified client could still write an illegal move (which the other app ignores, stalling the game) or claim a false result. There are no clocks and no rating for online games. Finished games stay in the database until you delete them.
 - Fonts load from Google Fonts; the app works offline with system fallbacks.
 
 ## License
