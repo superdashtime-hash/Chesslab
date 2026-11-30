@@ -145,6 +145,21 @@ test('play engine: finds tactics and plays legal moves at every level', () => {
   assert.ok(['e4', 'd4', 'c4', 'Nf3', 'f4', 'b3', 'b4', 'g4'].includes(first), `unexpected book move ${first}`);
 });
 
+test('game review: win-chance and accuracy formulas, engine evals', () => {
+  const src = readFileSync(join(ROOT, 'src/review.js'), 'utf8');
+  const grab = (n) => new Function(`${src.match(new RegExp(`const ${n}=[^\\n]*?;(?= *//|$)`, "m"))[0]};return ${n}`)();
+  const WP = grab('WP'), MACC = grab('MACC');
+  assert.equal(WP(0), 50);
+  assert.ok(WP(300) > 70 && WP(300) < 80, 'a 3-pawn edge is roughly 75% to win');
+  assert.ok(Math.abs(WP(200) + WP(-200) - 100) < 1e-9, 'symmetric');
+  assert.ok(MACC(0) > 99.9 && MACC(5) > 75 && MACC(30) < 25, 'accuracy falls with the drop');
+  const E = load({ play: true });
+  const ev = (fen) => { const P = E.fromFen(fen); const r = E.think(P, 9, 400); return P.t === 'w' ? r.v : -r.v; };
+  assert.ok(ev('4k3/8/8/8/8/8/PPPPPPPP/RNBQKBNR w KQ -') > 2000, 'White is completely winning');
+  assert.ok(ev('rnbqkbnr/pppppppp/8/8/8/8/8/4K3 b kq -') < -2000, 'Black is completely winning');
+  assert.ok(Math.abs(ev('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -')) < 120, 'start position is roughly level');
+});
+
 test('build output is up to date and self-contained', () => {
   const f = join(ROOT, 'index.html');
   assert.ok(existsSync(f), 'run `npm run build` first');
