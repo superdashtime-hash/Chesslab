@@ -91,7 +91,7 @@ const LFLAT=[];LESSONS.forEach((c,ci)=>c.items.forEach(l=>{l.ch=ci;LFLAT.push(l)
 if(!store.learn||typeof store.learn!=='object')store.learn={};
 const LS={l:null,si:0,stars:null,moves:0,done:false,fails:0};
 const lfen=f=>fromFen(f);
-function learnHome(){tab='learn';setTabs();for(const id of['study','home','pzhome'])$(id).classList.add('hide');$('learnhome').classList.remove('hide');
+function learnHome(){tab='learn';setTabs();for(const id of['study','home','pzhome','playhome'])$(id).classList.add('hide');$('learnhome').classList.remove('hide');
   const done=LFLAT.filter(l=>store.learn[l.id]).length,next=LFLAT.find(l=>!store.learn[l.id]);
   $('lstats').innerHTML=`<div class="stat"><b>${done}/${LFLAT.length}</b><span>lessons done</span></div>`+(next?`<button class="btn pri" id="lgo">${done?'Continue':'Start'}: ${next.title}</button>`:'<button class="btn pri" id="lgo">Review from the start</button>');
   $('lgo').onclick=()=>openLesson(next||LFLAT[0]);

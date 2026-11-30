@@ -118,7 +118,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .hdr{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
 .brand{font:800 22px Archivo,sans-serif;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
 .brand i{width:28px;height:28px;border-radius:7px;background:conic-gradient(var(--dk) 0 25%,var(--lt) 0 50%,var(--dk) 0 75%,var(--lt) 0);background-size:14px 14px;box-shadow:inset 0 0 0 2px var(--ink)}
-.tabs{display:inline-grid;grid-template-columns:1fr 1fr 1fr;width:auto;min-width:300px}
+.tabs{display:inline-grid;grid-template-columns:repeat(4,1fr);width:auto;min-width:min(100%,380px)}.tabs button{padding:0 10px}
 .star{position:absolute;z-index:2;font:normal 7.4cqw/1 sans-serif;color:#ffb800;text-shadow:0 .3cqw .6cqw rgba(0,0,0,.35);animation:twinkle 1.6s ease-in-out infinite alternate;pointer-events:none}@keyframes twinkle{to{transform:scale(1.12) rotate(8deg)}}
 .pzst b.up{color:var(--ok)}.pzst b.dn{color:var(--acc)}
 .card .res{font-size:12px;font-weight:700}.res.ok{color:var(--ok)}.res.no{color:var(--acc)}
@@ -148,11 +148,36 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .annhint{font-size:13px;color:var(--mut);flex:1 1 220px}
 #drawbtn[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 .board.drawing{cursor:crosshair}
+
+.pset{background:var(--panel);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px;max-width:620px}
+.pbot{display:flex;gap:16px;align-items:center}.pelo{font:800 clamp(38px,8vw,54px)/1 Archivo,sans-serif;min-width:3.2ch;color:var(--acc);font-variant-numeric:tabular-nums}
+.pbot b{font:700 21px Archivo,sans-serif}.pbot p{margin:2px 0 0;color:var(--mut);font-size:15px}
+#prange{-webkit-appearance:none;appearance:none;width:100%;height:10px;border-radius:9px;background:linear-gradient(90deg,var(--acc) var(--p,25%),var(--line) var(--p,25%));outline-offset:6px}
+#prange::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:var(--bg);border:3px solid var(--acc);box-shadow:0 2px 6px rgba(0,0,0,.2);cursor:grab}
+#prange::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--bg);border:3px solid var(--acc)}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:-6px}
+.eng{margin:0;font-size:13.5px;color:var(--mut)}.muted{color:var(--mut)}
+.gh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--panel);border-radius:12px;padding:10px 14px;font-size:14px}.gh span:last-child{color:var(--mut)}
 @media(max-width:900px){.study{grid-template-columns:minmax(0,1fr)}.bwrap{width:min(100%,600px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <main class="wrap">
-<header class="hdr"><div class="brand"><i aria-hidden="true"></i>Chess Lab</div><div class="seg tabs" id="tabs"><button data-t="learn" aria-pressed="false">Learn</button><button data-t="open" aria-pressed="true">Openings</button><button data-t="pz" aria-pressed="false">Puzzles</button></div></header>
+<header class="hdr"><div class="brand"><i aria-hidden="true"></i>Chess Lab</div><div class="seg tabs" id="tabs"><button data-t="learn" aria-pressed="false">Learn</button><button data-t="open" aria-pressed="true">Openings</button><button data-t="pz" aria-pressed="false">Puzzles</button><button data-t="play" aria-pressed="false">Play</button></div></header>
+<section id="playhome" class="hide">
+  <div class="top">
+    <div><h1>Play</h1><p>Play full games against bots rated from 100 to 3000. Bots open with real lines from the opening courses; you can take back moves, ask for a hint, and analyse the game with explanations afterwards.</p></div>
+    <div class="stats" id="pstats"></div>
+  </div>
+  <div class="pset">
+    <div class="pbot"><div class="pelo" id="pelo">800</div><div><b id="pname"></b><p id="pdesc"></p></div></div>
+    <input type="range" id="prange" min="100" max="3000" step="100" value="800" aria-label="Opponent rating">
+    <div class="ticks"><span>100</span><span>1000</span><span>2000</span><span>3000</span></div>
+    <div class="ctl"><span>You play</span><div class="chips" id="pcol"></div></div>
+    <button class="btn pri" id="pgo">Play</button>
+    <p class="eng" id="peng"></p>
+  </div>
+  <h2 class="grp">Recent games</h2><div id="phist"></div>
+</section>
 <section id="learnhome" class="hide">
   <div class="top">
     <div><h1>Learn chess</h1><p>Never played? Start here. Short interactive lessons take you from how the pieces move to checkmating and your first tactics — all on the board.</p></div>
@@ -214,6 +239,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   </div>
 </section>
 </main>
+<script type="text/plain" id="playsrc">/*@include src/play-worker.js*/</script>
 <script type="text/plain" id="gensrc">/*@include src/generator-worker.js*/</script>
 <div id="ghost" class="pc"></div>
 <script id="core">
@@ -257,7 +283,7 @@ function deal(list,avoid){const d=list.slice();for(let k=d.length-1;k>0;k--){con
 function startShuffle(list,label){if(!list.length)return;S.queue=[];S.shuffle={all:list,deck:deal(list),label,done:0,perfect:0,last:null};nextShuffle()}
 function nextShuffle(){const sh=S.shuffle;if(!sh.deck.length)sh.deck=deal(sh.all,sh.last);const[c,i]=sh.deck.pop();sh.last=[c,i];open(c,i,stat(c,i)==='new'?'learn':'drill')}
 function endShuffle(){S.shuffle=null}
-function home(){tab='open';setTabs();$('learnhome').classList.add('hide');
+function home(){tab='open';setTabs();$('learnhome').classList.add('hide');$('playhome').classList.add('hide');
   $('study').classList.add('hide');$('pzhome').classList.add('hide');$('home').classList.remove('hide');
   let tot=0,lr=0,du=0;for(const c of COURSES)c.lines.forEach((l,i)=>{tot++;const s=stat(c,i);if(s!=='new')lr++;if(s==='due')du++});
   $('stats').innerHTML=`<div class="stat"><b>${COURSES.length}</b><span>openings</span></div><div class="stat"><b>${lr}/${tot}</b><span>lines learned</span></div><button class="btn pri" id="rev" ${du?'':'disabled'}>Review ${du} due</button>`;
@@ -425,7 +451,7 @@ $('modes').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(
 $('lines').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b){endShuffle();open(S.c,+b.dataset.l,S.mode)}});
 $('lsel').addEventListener('change',e=>{endShuffle();open(S.c,+e.target.value,S.mode)});
 $('lprev').onclick=()=>{endShuffle();const o=S.c.ord.indexOf(S.i);if(o>0)open(S.c,S.c.ord[o-1],S.mode)};$('lnext').onclick=()=>{endShuffle();const o=S.c.ord.indexOf(S.i);if(o<S.c.ord.length-1)open(S.c,S.c.ord[o+1],S.mode)};
-$('back').onclick=()=>{clearTimeout(S.timer);S.queue=[];endShuffle();if(S.kind==='lesson')learnHome();else if(S.kind==='pz')pzHome();else home()};
+$('back').onclick=()=>{clearTimeout(S.timer);S.queue=[];endShuffle();if(S.kind==='play'){saveCur();playHome()}else if(S.kind==='lesson')learnHome();else if(S.kind==='pz')pzHome();else home()};
 $('sstop').onclick=()=>{endShuffle();ui()};
 $('cshuf').onclick=()=>startShuffle(S.c.lines.map((l,i)=>[S.c,i]),S.c.name);
 document.addEventListener('keydown',e=>{if($('study').classList.contains('hide')||S.mode!=='explore'||e.target.tagName==='SELECT')return;if(e.key==='ArrowLeft')go(S.view-1);if(e.key==='ArrowRight')go(S.view+1)});
@@ -457,13 +483,13 @@ board.addEventListener('pointerup',endDrag);board.addEventListener('pointercance
 // ---- puzzles ----
 let tab='open',pzLvl='all',pzTh='all';
 function setTabs(){for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.t===tab)}
-function setStudy(){const pz=S.kind!=='open',le=S.kind==='lesson';for(const e of document.querySelectorAll('.oc'))e.classList.toggle('hide',pz);$('moves').classList.toggle('hide',le);$('learnhome').classList.add('hide');$('back').textContent=le?'← All lessons':S.kind==='pz'?'← All puzzles':'← All openings'}
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;clearTimeout(S.timer);endShuffle();if(b.dataset.t!=='pz')genStop();if(b.dataset.t==='learn'){learnHome();return}if(b.dataset.t==='pz')pzHome();else home()});
+function setStudy(){const pz=S.kind!=='open',le=S.kind==='lesson';for(const e of document.querySelectorAll('.oc'))e.classList.toggle('hide',pz);$('moves').classList.toggle('hide',le);$('learnhome').classList.add('hide');$('playhome').classList.add('hide');$('back').textContent=S.kind==='play'?'← Play':le?'← All lessons':S.kind==='pz'?'← All puzzles':'← All openings'}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;clearTimeout(S.timer);endShuffle();if(b.dataset.t!=='pz')genStop();if(b.dataset.t==='learn'){learnHome();return}if(b.dataset.t==='play'){playHome();return}if(b.dataset.t==='pz')pzHome();else home()});
 const PZ=PUZZLES.map((z,k)=>{const P0=fromFen(z.fen);const side=z.u?P0.t:(P0.t==='w'?'b':'w');return Object.assign(z,{k,side,id:'p'+k})});
 if(!store.pz)store.pz={r:800,n:0,att:{},ok:{},streak:0,best:0};const PS=store.pz;
 const thList=[...new Set(PZ.map(z=>z.th))].sort((a,b)=>(a.startsWith('Mate')?0:1)-(b.startsWith('Mate')?0:1)||a.localeCompare(b));
 const pzPool=()=>PZ.filter(z=>!z.gen&&(pzLvl==='all'||tier(z.r)===+pzLvl)&&(pzTh==='all'||z.th===pzTh));
-function pzHome(){tab='pz';setTabs();$('learnhome').classList.add('hide');$('study').classList.add('hide');$('home').classList.add('hide');$('pzhome').classList.remove('hide');
+function pzHome(){tab='pz';setTabs();$('learnhome').classList.add('hide');$('playhome').classList.add('hide');$('study').classList.add('hide');$('home').classList.add('hide');$('pzhome').classList.remove('hide');
   const base=PZ.filter(z=>!z.gen),solved=base.filter(z=>PS.ok[z.id]).length;
   $('pzstats').innerHTML=`<div class="stat"><b>${Math.round(PS.r)}</b><span>puzzle rating</span></div><div class="stat"><b>${solved}/${base.length}</b><span>solved</span></div><div class="stat"><b>${PS.streak}</b><span>streak (best ${PS.best})</span></div>`;
   $('pzlvl').innerHTML=[['all','All levels'],...TIERS.map((t,k)=>[String(k),t[2]])].map(([k,t])=>`<button class="chip" data-v="${k}" aria-pressed="${pzLvl===k}">${t}</button>`).join('');
@@ -613,6 +639,7 @@ function tryAgain(silent){if(!S.preview)return;clearTimeout(S.timer);const PV=S.
   if(!silent){const r=S.ref&&S.ref.r;coach('Try again',(r?`${S.ref.mine} runs into ${r.san}. `:'')+(S.wrong>=2?'Follow the arrow.':'Look for a more forcing move — checks, captures and threats.'))}
   ui()}
 /*@include src/learn.js*/
+/*@include src/play.js*/
 
 // ---- master-game popularity at each course's branch point ----
 const pct=(r,t)=>Math.round((r[1]+r[2]+r[3])/t*1000)/10;
