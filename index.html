@@ -2287,10 +2287,10 @@ function resultOf(G){const P=G.pos.at(-1),L=legal(P);
   const pcs=P.b.filter(p=>p&&p.toUpperCase()!=='K');if(!pcs.length||(pcs.length===1&&'NBnb'.includes(pcs[0])))return{r:.5,how:'Insufficient material'};
   return null}
 function gameOver(){const o=resultOf(S.L);return o&&{r:PL.user==='w'?o.r:1-o.r,how:o.how}}
-function finish(res){PL.over=res;S.done=true;S.lock=false;PL.thinking=false;
+function playFinish(res){PL.over=res;S.done=true;S.lock=false;PL.thinking=false;
   store.play.games.push({elo:PL.elo,col:PL.user,r:res.r,how:res.how,n:S.L.mv.length,op:PL.bookName,at:Date.now(),sans:S.L.mv.map(x=>x.san).join(' ')});if(store.play.games.length>60)store.play.games.shift();
   store.play.cur=null;save();if(res.r===1)setTimeout(()=>confetti(90),250);playCoach();ui()}
-function next(){const o=gameOver();if(o){finish(o);return}
+function next(){const o=gameOver();if(o){playFinish(o);return}
   const P=S.L.pos[S.ply];
   if(P.t===PL.user){S.lock=false;PL.thinking=false;playCoach();ui();return}
   S.lock=true;PL.thinking=true;playCoach();ui();const t0=Date.now(),gid=S.L;
@@ -2316,7 +2316,7 @@ $('acts').addEventListener('click',e=>{if(S.kind!=='play')return;const id=e.targ
   if(id==='g-an')startReview();
   if(id==='g-kp')nextKey(-1);
   if(id==='g-kn')nextKey(1);
-  if(id==='g-resign'){finish({r:0,how:'Resigned'})}
+  if(id==='g-resign'){playFinish({r:0,how:'Resigned'})}
   if(id==='g-undo'&&!PL.thinking){clearFx();let n=S.L.pos[S.ply].t===PL.user?2:1;while(n--&&S.L.mv.length){S.L.mv.pop();S.L.pos.pop();S.ply--}S.view=S.ply;S.L.ex=null;opening();saveCur();playCoach();ui()}
   if(id==='g-hint'&&!PL.thinking){PL.thinking=true;ui();coach('Thinking…','Looking for the best move for you.');
     engineMove(S.L.pos[S.ply],m=>{PL.thinking=false;if(!m)return;ANN.arrows.clear();ANN.circles.clear();ANN.key=annKey();ANN.arrows.set(m.from+'-'+m.to,'b');annDraw();

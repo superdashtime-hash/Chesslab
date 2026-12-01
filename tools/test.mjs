@@ -219,3 +219,17 @@ test('progress sync: merging two devices keeps everything earned on either', asy
   assert.deepEqual(m.online, { code: 'ABCDEF' });
   assert.deepEqual(JSON.parse(JSON.stringify(ctx.mergeProgress(here, null))), JSON.parse(JSON.stringify(here)));
 });
+
+test('app script: no two top-level functions share a name (a later one would silently replace the first)', () => {
+  const html = readFileSync(join(ROOT, 'src/app.html'), 'utf8');
+  const main = html.slice(html.lastIndexOf('<script>'));
+  const files = [...main.matchAll(/\/\*@include ([\w./-]+)\*\//g)].map((m) => m[1]);
+  const seen = new Map();
+  for (const [name, src] of [['src/app.html', main], ...files.map((f) => [f, readFileSync(join(ROOT, f), 'utf8')])]) {
+    for (const m of src.matchAll(/^function\s+([\w$]+)\s*\(/gm)) {
+      assert.ok(!seen.has(m[1]), `function ${m[1]} is declared in both ${seen.get(m[1])} and ${name}`);
+      seen.set(m[1], name);
+    }
+  }
+  assert.ok(seen.size > 50, 'found the app functions');
+});
