@@ -37,6 +37,7 @@ A Chessly-style chess trainer that runs entirely in the browser. **Learn the gam
 
 ### 🌐 Play friends online
 - **Sign in** with Google or email and password (Firebase Authentication). Your display name is what opponents see.
+- **Your progress follows your account.** While you're signed in, learned lines, lessons, puzzle rating and played games are saved to Firebase and merged with each device's own progress, so nothing earned on either side is lost.
 - **Host a game** (choose White, Black or random) and send your friend the 6-character code or the invite link; they **join** from the Play tab or by opening the link.
 - Moves sync live through the Firebase Realtime Database. Draw offers, resigning, rematches (colours swap) and an "opponent offline" notice are built in. Leave a game and pick it up later with **Resume**.
 - Finished online games go into *Recent games*, and **Game review** works on them as well.
@@ -56,7 +57,7 @@ Lichess-style annotations: **right-click and drag for arrows, right-click a squa
 
 ## Quick start
 
-**Just use it:** open `index.html` in any modern browser. That's it — progress is saved in the browser's `localStorage`.
+**Just use it:** open `index.html` in any modern browser. That's it — progress is saved in the browser's `localStorage`, and to your account when you sign in.
 
 **Develop:**
 
@@ -92,6 +93,8 @@ npx firebase-tools emulators:start --project demo-chesslab
 
 Set `FIREBASE_EMULATORS` in `src/firebase-config.js` as described there, use `apiKey: 'demo-key'`, `projectId: 'demo-chesslab'` and `databaseURL: 'http://127.0.0.1:9000?ns=demo-chesslab-default-rtdb'`, then serve the folder (`npm run serve`). Don't commit emulator settings.
 
+**How progress is stored:** signed-in progress lives in `users/<uid>/progress`, readable and writable only by that user. Signed out, progress stays in this browser only, as before.
+
 **How games are stored:** each game is `games/<CODE>` in the Realtime Database. The rules only let signed-in players read games. Only the host can create or cancel a game, and a free seat can be claimed only while the game is waiting. Each move must come from the player whose turn it is and must extend the move list. Both apps check every move with the same rules engine and ignore illegal ones.
 
 ## Deploy to GitHub Pages
@@ -122,7 +125,8 @@ src/
   play-worker.js           ← built-in engine for the Play tab (iterative deepening, TT, PST eval)
   review.js                ← Game Review: eval bar, graph, accuracy, move classification
   firebase-config.js       ← your Firebase project config (null = online play off)
-  online.js                ← sign-in dialog, host/join, live online games via Firebase
+  progress.js              ← merges this browser's progress with the account's copy
+  online.js                ← sign-in dialog, host/join, live online games and progress sync via Firebase
 data/
   puzzles.js               ← the puzzle set
   master-stats.js          ← top replies at each course's branch point (Lichess masters database)
@@ -133,7 +137,7 @@ tools/
   add-puzzles.mjs          ← merge mined puzzles into data/puzzles.js
   lib/load.mjs             ← loads the browser sources into Node for tools/tests
 docs/screenshots/          ← README images
-database.rules.json        ← Realtime Database security rules for online games
+database.rules.json        ← Realtime Database security rules for online games and synced progress
 firebase.json              ← Firebase CLI config (rules deploy + local emulators)
 ```
 

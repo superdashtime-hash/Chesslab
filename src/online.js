@@ -20,7 +20,8 @@ function fbLoad(){if(ON.loading)return ON.loading;ON.state='loading';
     firebase.initializeApp(FIREBASE_CONFIG);ON.auth=firebase.auth();ON.db=firebase.database();
     if(FIREBASE_EMULATORS){ON.auth.useEmulator(FIREBASE_EMULATORS.auth,{disableWarnings:true});ON.db.useEmulator(FIREBASE_EMULATORS.database.host,FIREBASE_EMULATORS.database.port)}
     ON.state='ready';
-    ON.auth.onAuthStateChanged(u=>{ON.user=u;const first=!ON.authReady;ON.authReady=true;acctRender();onRender();
+    ON.auth.onAuthStateChanged(u=>{const was=ON.user&&ON.user.uid;ON.user=u;const first=!ON.authReady;ON.authReady=true;acctRender();onRender();
+      if(u&&u.uid!==was)syncPull(true);if(!u)syncReset();
       if(ON.busy)return;  // creating an account: wait until the display name is saved
       if(u&&$('login').open)$('login').close();
       if(first&&!u&&ON.pending){openLogin('Sign in to join game '+ON.pending+'.');return}
@@ -31,7 +32,7 @@ function fbLoad(){if(ON.loading)return ON.loading;ON.state='loading';
 // ---- account button and sign-in dialog ----
 function acctRender(){const b=$('acct');b.classList.toggle('hide',ON.state==='off');
   b.textContent=ON.user?myName():ON.state==='failed'?'Offline':'Sign in';b.title=ON.user?'Account':ON.state==='failed'?'Couldn’t reach Firebase: '+ON.err:'Sign in to play friends online'}
-function openLogin(note){const d=$('login'),u=ON.user;$('lgin').classList.toggle('hide',!!u);$('lout').classList.toggle('hide',!u);lmsg(note||'');
+function openLogin(note){const d=$('login'),u=ON.user;syncStatus();$('lgin').classList.toggle('hide',!!u);$('lout').classList.toggle('hide',!u);lmsg(note||'');
   if(u){$('loname').textContent=myName();$('loemail').textContent=u.email||'';$('lrename').value=myName()}else lmode(ON.signup);
   if(!d.open)d.showModal()}
 function lmsg(t,ok){const m=$('lmsg');m.textContent=t;m.classList.toggle('ok',!!ok);$('lomsg').textContent=''}
@@ -57,7 +58,7 @@ $('lreset').onclick=async()=>{const em=$('lemail').value.trim();if(!em){lmsg('Ty
   try{await ON.auth.sendPasswordResetEmail(em);lmsg('Check your inbox for a reset link.',true)}catch(e){lmsg(authErr(e))}};
 $('lsave').onclick=async()=>{const nm=$('lrename').value.trim().slice(0,40);if(!nm)return;
   try{await ON.user.updateProfile({displayName:nm});acctRender();onRender();$('loname').textContent=nm;$('lomsg').textContent='Saved.'}catch(e){$('lomsg').textContent=authErr(e)}};
-$('lsignout').onclick=async()=>{if(S.kind==='online')onLeave();await ON.auth.signOut();$('login').close();if(tab==='play')playHome()};
+$('lsignout').onclick=async()=>{if(S.kind==='online')onLeave();await syncPush();await ON.auth.signOut();$('login').close();if(tab==='play')playHome()};
 $('acct').onclick=()=>{if(ON.state==='failed'){ON.loading=null;fbLoad();return}if(ON.state==='ready')openLogin()};
 
 // ---- Play tab panel ----
@@ -175,3 +176,33 @@ $('login').addEventListener('close',()=>{if(!ON.user&&ON.pending){ON.pending=nul
 {const m=location.hash.match(/join=([A-Za-z0-9]{6})/);if(m){ON.pending=m[1].toUpperCase();history.replaceState(null,'',location.pathname+location.search)}}
 if(ON.state!=='off'){fbLoad();if(ON.pending)setTimeout(()=>playHome(),0)}
 acctRender();
+
+// ---- progress sync: while signed in, progress is also kept in users/<uid>/progress ----
+// On sign-in (and when the tab comes back into view) the account's copy is merged with this
+// browser's (mergeProgress in src/progress.js) and the result is saved to both. After that,
+// every save() is sent to the account a moment later.
+const SY={ok:false,busy:false,timer:0,last:'',err:'',at:0};
+const progressJSON=()=>{const o=Object.assign({},store);delete o.online;return JSON.stringify(o)};
+function syncReset(){clearTimeout(SY.timer);SY.ok=false;SY.last='';SY.err='';syncStatus()}
+// Update store in place: other parts of the app keep references to its objects (e.g. puzzle stats).
+function syncApply(m){for(const k of Object.keys(m)){const v=m[k],cur=store[k];
+  if(['pz','learn','play'].includes(k)&&cur&&typeof cur==='object'&&v&&typeof v==='object'){for(const f of Object.keys(cur))if(!(f in v))delete cur[f];Object.assign(cur,v)}
+  else if(k==='gen'&&Array.isArray(cur)&&Array.isArray(v)){const have=new Set(cur.map(g=>g.id));for(const g of v)if(g&&!have.has(g.id)){cur.push(g);try{addPZ(Object.assign({},g))}catch(e){}}}
+  else store[k]=v}}
+function syncRefresh(){if(!$('study').classList.contains('hide'))return;
+  if(tab==='open')home();else if(tab==='pz')pzHome();else if(tab==='learn')learnHome();else if(tab==='play')playHome()}
+async function syncPull(force){if(!ON.user||SY.busy||(!force&&Date.now()-SY.at<30000))return;SY.busy=true;SY.at=Date.now();const uid=ON.user.uid;syncStatus();
+  try{const v=(await ON.db.ref('users/'+uid+'/progress').get()).val();if(!ON.user||ON.user.uid!==uid)return;
+    let remote=null;try{remote=v&&v.data?JSON.parse(v.data):null}catch(e){}
+    if(remote){const before=progressJSON();syncApply(mergeProgress(store,remote));save(true);if(progressJSON()!==before)syncRefresh()}
+    SY.ok=true;SY.err='';SY.busy=false;await syncPush()}
+  catch(e){SY.err=e.code==='PERMISSION_DENIED'||/permission/i.test(e.message)?'the database rules need updating (see README)':e.message}
+  finally{SY.busy=false;syncStatus()}}
+async function syncPush(){clearTimeout(SY.timer);if(!ON.user||!SY.ok)return;const data=progressJSON();if(data===SY.last)return;
+  try{await ON.db.ref('users/'+ON.user.uid+'/progress').set({data,t:firebase.database.ServerValue.TIMESTAMP});SY.last=data;SY.err=''}
+  catch(e){SY.err=e.message}syncStatus()}
+function syncStatus(){const el=$('losync');if(!el)return;
+  el.textContent=SY.err?'Couldn’t save progress to your account: '+SY.err:SY.ok?'Your progress is saved to this account and syncs across your devices.':'Syncing your progress…';
+  el.classList.toggle('ok',!SY.err)}
+onSave=()=>{if(!SY.ok)return;clearTimeout(SY.timer);SY.timer=setTimeout(syncPush,1500)};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')syncPush();else syncPull()});

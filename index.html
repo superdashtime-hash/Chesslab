@@ -265,7 +265,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <div class="ctl"><span>Group by</span><div class="chips" id="grpby"></div></div>
   <div class="shuf"><p><b>Shuffle practice</b><span id="shufinfo"></span></p><div class="chips" id="shufpool"></div><button class="btn pri" id="shufgo">Shuffle</button></div>
   <div id="shelf"></div>
-  <p class="foot">Progress is saved in this browser. Lines are main-line theory chosen for practical play; “Learn” shows each move, “Drill” tests you from memory, “Explore” lets you step through freely.</p>
+  <p class="foot">Progress is saved in this browser — sign in to keep it across devices. Lines are main-line theory chosen for practical play; “Learn” shows each move, “Drill” tests you from memory, “Explore” lets you step through freely.</p>
 </section>
 <section id="study" class="study hide">
   <div class="bwrap" id="bwrap"><div class="evbar hide" id="evbar"><i></i><span></span></div><div class="board" id="board"><div id="rvbadge" class="hide"></div><svg id="arrows" viewBox="0 0 8 8"></svg><svg id="ann" viewBox="0 0 8 8"></svg></div>
@@ -291,7 +291,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <form method="dialog" class="dlgx"><button class="ib" aria-label="Close">×</button></form>
   <div id="lgin">
     <h2 id="lhd">Sign in</h2>
-    <p class="muted">Sign in to host games and play friends online.</p>
+    <p class="muted">Sign in to save your progress across devices and play friends online.</p>
     <p class="lmsg" id="lmsg" role="alert"></p>
     <button class="btn gbtn" id="lgoogle"><b aria-hidden="true">G</b>Continue with Google</button>
     <div class="or"><span>or with email</span></div>
@@ -306,6 +306,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <div id="lout" class="hide">
     <h2 id="loname"></h2>
     <p class="muted" id="loemail"></p>
+    <p class="lmsg ok" id="losync" role="status"></p>
     <label class="lbl" for="lrename">Name your opponents see</label>
     <div class="ojoin"><input class="inp" id="lrename" maxlength="40" autocomplete="nickname"><button class="btn" id="lsave">Save</button></div>
     <p class="lmsg ok" id="lomsg" role="status"></p>
@@ -1671,7 +1672,8 @@ const meter=e=>{const k=tier(e);return `<span class="mt" aria-hidden="true">${[0
 const lvTag=e=>`<span class="lv">${meter(e)}${TIERS[tier(e)][2]} <b>~${e}</b></span>`;
 let level='all',groupBy='level';
 let store={};try{store=JSON.parse(localStorage.getItem('olab1')||'{}')||{}}catch(e){}
-const save=()=>{try{localStorage.setItem('olab1',JSON.stringify(store))}catch(e){}};
+let onSave=null;  // set by src/online.js to sync progress to the signed-in account
+const save=quiet=>{try{localStorage.setItem('olab1',JSON.stringify(store))}catch(e){}if(onSave&&!quiet)onSave()};
 const DAY=864e5,IV=[0,1,3,7,16,35,80];
 const key=(c,i)=>c.id+':'+i;
 const stat=(c,i)=>{const r=store[key(c,i)];return !r?'new':r.due<=Date.now()?'due':'ok'};
@@ -1816,7 +1818,7 @@ function finish(){if(S.kind==='pz'){pzFinish();return}S.done=true;S.showHint=fal
   if(S.mode==='learn'){r.s=Math.max(r.s,1);r.due=Date.now()+DAY;coach('Line learned!','Next step: drill it from memory. It will come up for review tomorrow.',1)}
   else{if(S.mist===0){r.s=Math.min((r.s||0)+1,IV.length-1);r.due=Date.now()+IV[r.s]*DAY;coach('Perfect recall!',`Next review in ${IV[r.s]} day${IV[r.s]>1?'s':''}.`,1)}
     else{r.s=1;r.due=Date.now()+6e5;coach('Line complete',`${S.mist} mistake${S.mist>1?'s':''}. It’s back in your review queue — try again soon.`,1)}}
-  store[k]=r;save();ui()}
+  r.t=Date.now();store[k]=r;save();ui()}
 function coach(h,p,ok){const c=$('coach'),ch=$('ch').textContent!==h||$('cp').textContent!==p;$('ch').textContent=h;$('cp').textContent=p;c.classList.toggle('ok',!!ok);if(ch){c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop')}}
 function ui(){if(S.kind==='lesson'){lessonUI();return}
   drawBoard();const n=S.L.mv.length,at=S.mode==='explore'?S.view:S.ply;
@@ -2448,6 +2450,33 @@ const FIREBASE_CONFIG = {
 // { auth: 'http://127.0.0.1:9099', database: { host: '127.0.0.1', port: 9000 } }.
 const FIREBASE_EMULATORS = null;
 
+// Chess Lab — merging saved progress from two places (this browser and the signed-in account).
+// Nothing earned on either side is lost: learned lines, finished lessons, puzzle attempts,
+// generated puzzles and played games are combined. Settings come from this browser.
+function mergeProgress(a,b){a=a||{};b=b||{};const out={};
+  const isObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+  for(const k of new Set([...Object.keys(a),...Object.keys(b)])){const x=a[k],y=b[k];
+    if(x===undefined||x===null){out[k]=y;continue}if(y===undefined||y===null){out[k]=x;continue}
+    if(k==='learn'&&isObj(x)&&isObj(y))out[k]=Object.assign({},y,x);
+    else if(k==='pz'&&isObj(x)&&isObj(y))out[k]=mergePz(x,y);
+    else if(k==='play'&&isObj(x)&&isObj(y))out[k]=mergePlay(x,y);
+    else if(k==='gen'&&Array.isArray(x)&&Array.isArray(y))out[k]=uniqBy([...y,...x],g=>g&&g.id,40);
+    else if(k.includes(':')&&isObj(x)&&isObj(y))out[k]=newerLine(x,y);
+    else out[k]=x}
+  return out}
+// An opening line's review record {s: stage, due, t: when last studied}: keep the most recent one.
+function newerLine(x,y){
+  if((x.t||0)!==(y.t||0))return(x.t||0)>(y.t||0)?x:y;
+  if((x.s||0)!==(y.s||0))return(x.s||0)>(y.s||0)?x:y;
+  return(x.due||0)>=(y.due||0)?x:y}
+// Puzzle stats: rating and streak from whichever side has solved more; attempts and solves combined.
+function mergePz(x,y){const[m,o]=(x.n||0)>=(y.n||0)?[x,y]:[y,x];
+  return Object.assign({},o,m,{att:Object.assign({},o.att,m.att),ok:Object.assign({},o.ok,m.ok),best:Math.max(x.best||0,y.best||0)})}
+function mergePlay(x,y){
+  const games=uniqBy([...(y.games||[]),...(x.games||[])],g=>g&&(g.oc||g.at+'|'+(g.sans||'')),1e9).sort((p,q)=>(p.at||0)-(q.at||0)).slice(-60);
+  return Object.assign({},y,x,{games,cur:'cur' in x?x.cur:(y.cur||null)})}
+function uniqBy(list,id,cap){const seen=new Map();for(const v of list){const k=id(v);if(k!=null&&!seen.has(k))seen.set(k,v)}return[...seen.values()].slice(-cap)}
+
 // Chess Lab — accounts and online games against friends (Firebase Auth + Realtime Database).
 // Settings live in src/firebase-config.js; access rules in database.rules.json.
 // Without a config the app runs as before and the Play tab explains how to set it up.
@@ -2470,7 +2499,8 @@ function fbLoad(){if(ON.loading)return ON.loading;ON.state='loading';
     firebase.initializeApp(FIREBASE_CONFIG);ON.auth=firebase.auth();ON.db=firebase.database();
     if(FIREBASE_EMULATORS){ON.auth.useEmulator(FIREBASE_EMULATORS.auth,{disableWarnings:true});ON.db.useEmulator(FIREBASE_EMULATORS.database.host,FIREBASE_EMULATORS.database.port)}
     ON.state='ready';
-    ON.auth.onAuthStateChanged(u=>{ON.user=u;const first=!ON.authReady;ON.authReady=true;acctRender();onRender();
+    ON.auth.onAuthStateChanged(u=>{const was=ON.user&&ON.user.uid;ON.user=u;const first=!ON.authReady;ON.authReady=true;acctRender();onRender();
+      if(u&&u.uid!==was)syncPull(true);if(!u)syncReset();
       if(ON.busy)return;  // creating an account: wait until the display name is saved
       if(u&&$('login').open)$('login').close();
       if(first&&!u&&ON.pending){openLogin('Sign in to join game '+ON.pending+'.');return}
@@ -2481,7 +2511,7 @@ function fbLoad(){if(ON.loading)return ON.loading;ON.state='loading';
 // ---- account button and sign-in dialog ----
 function acctRender(){const b=$('acct');b.classList.toggle('hide',ON.state==='off');
   b.textContent=ON.user?myName():ON.state==='failed'?'Offline':'Sign in';b.title=ON.user?'Account':ON.state==='failed'?'Couldn’t reach Firebase: '+ON.err:'Sign in to play friends online'}
-function openLogin(note){const d=$('login'),u=ON.user;$('lgin').classList.toggle('hide',!!u);$('lout').classList.toggle('hide',!u);lmsg(note||'');
+function openLogin(note){const d=$('login'),u=ON.user;syncStatus();$('lgin').classList.toggle('hide',!!u);$('lout').classList.toggle('hide',!u);lmsg(note||'');
   if(u){$('loname').textContent=myName();$('loemail').textContent=u.email||'';$('lrename').value=myName()}else lmode(ON.signup);
   if(!d.open)d.showModal()}
 function lmsg(t,ok){const m=$('lmsg');m.textContent=t;m.classList.toggle('ok',!!ok);$('lomsg').textContent=''}
@@ -2507,7 +2537,7 @@ $('lreset').onclick=async()=>{const em=$('lemail').value.trim();if(!em){lmsg('Ty
   try{await ON.auth.sendPasswordResetEmail(em);lmsg('Check your inbox for a reset link.',true)}catch(e){lmsg(authErr(e))}};
 $('lsave').onclick=async()=>{const nm=$('lrename').value.trim().slice(0,40);if(!nm)return;
   try{await ON.user.updateProfile({displayName:nm});acctRender();onRender();$('loname').textContent=nm;$('lomsg').textContent='Saved.'}catch(e){$('lomsg').textContent=authErr(e)}};
-$('lsignout').onclick=async()=>{if(S.kind==='online')onLeave();await ON.auth.signOut();$('login').close();if(tab==='play')playHome()};
+$('lsignout').onclick=async()=>{if(S.kind==='online')onLeave();await syncPush();await ON.auth.signOut();$('login').close();if(tab==='play')playHome()};
 $('acct').onclick=()=>{if(ON.state==='failed'){ON.loading=null;fbLoad();return}if(ON.state==='ready')openLogin()};
 
 // ---- Play tab panel ----
@@ -2625,6 +2655,36 @@ $('login').addEventListener('close',()=>{if(!ON.user&&ON.pending){ON.pending=nul
 {const m=location.hash.match(/join=([A-Za-z0-9]{6})/);if(m){ON.pending=m[1].toUpperCase();history.replaceState(null,'',location.pathname+location.search)}}
 if(ON.state!=='off'){fbLoad();if(ON.pending)setTimeout(()=>playHome(),0)}
 acctRender();
+
+// ---- progress sync: while signed in, progress is also kept in users/<uid>/progress ----
+// On sign-in (and when the tab comes back into view) the account's copy is merged with this
+// browser's (mergeProgress in src/progress.js) and the result is saved to both. After that,
+// every save() is sent to the account a moment later.
+const SY={ok:false,busy:false,timer:0,last:'',err:'',at:0};
+const progressJSON=()=>{const o=Object.assign({},store);delete o.online;return JSON.stringify(o)};
+function syncReset(){clearTimeout(SY.timer);SY.ok=false;SY.last='';SY.err='';syncStatus()}
+// Update store in place: other parts of the app keep references to its objects (e.g. puzzle stats).
+function syncApply(m){for(const k of Object.keys(m)){const v=m[k],cur=store[k];
+  if(['pz','learn','play'].includes(k)&&cur&&typeof cur==='object'&&v&&typeof v==='object'){for(const f of Object.keys(cur))if(!(f in v))delete cur[f];Object.assign(cur,v)}
+  else if(k==='gen'&&Array.isArray(cur)&&Array.isArray(v)){const have=new Set(cur.map(g=>g.id));for(const g of v)if(g&&!have.has(g.id)){cur.push(g);try{addPZ(Object.assign({},g))}catch(e){}}}
+  else store[k]=v}}
+function syncRefresh(){if(!$('study').classList.contains('hide'))return;
+  if(tab==='open')home();else if(tab==='pz')pzHome();else if(tab==='learn')learnHome();else if(tab==='play')playHome()}
+async function syncPull(force){if(!ON.user||SY.busy||(!force&&Date.now()-SY.at<30000))return;SY.busy=true;SY.at=Date.now();const uid=ON.user.uid;syncStatus();
+  try{const v=(await ON.db.ref('users/'+uid+'/progress').get()).val();if(!ON.user||ON.user.uid!==uid)return;
+    let remote=null;try{remote=v&&v.data?JSON.parse(v.data):null}catch(e){}
+    if(remote){const before=progressJSON();syncApply(mergeProgress(store,remote));save(true);if(progressJSON()!==before)syncRefresh()}
+    SY.ok=true;SY.err='';SY.busy=false;await syncPush()}
+  catch(e){SY.err=e.code==='PERMISSION_DENIED'||/permission/i.test(e.message)?'the database rules need updating (see README)':e.message}
+  finally{SY.busy=false;syncStatus()}}
+async function syncPush(){clearTimeout(SY.timer);if(!ON.user||!SY.ok)return;const data=progressJSON();if(data===SY.last)return;
+  try{await ON.db.ref('users/'+ON.user.uid+'/progress').set({data,t:firebase.database.ServerValue.TIMESTAMP});SY.last=data;SY.err=''}
+  catch(e){SY.err=e.message}syncStatus()}
+function syncStatus(){const el=$('losync');if(!el)return;
+  el.textContent=SY.err?'Couldn’t save progress to your account: '+SY.err:SY.ok?'Your progress is saved to this account and syncs across your devices.':'Syncing your progress…';
+  el.classList.toggle('ok',!SY.err)}
+onSave=()=>{if(!SY.ok)return;clearTimeout(SY.timer);SY.timer=setTimeout(syncPush,1500)};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')syncPush();else syncPull()});
 
 
 // ---- master-game popularity at each course's branch point ----

@@ -175,6 +175,7 @@ test('online play: database rules parse and match the app’s game codes', () =>
   const rules = JSON.parse(readFileSync(join(ROOT, 'database.rules.json'), 'utf8'));
   const game = rules.rules.games.$code;
   for (const k of ['host', 'w', 'b', 'status', 'n', 'sans', 'res', 'how', 'draw', 'next', 'on']) assert.ok(game[k], `rules for ${k}`);
+  assert.ok(rules.rules.users.$uid.progress, 'rules for synced progress');
   const src = readFileSync(join(ROOT, 'src/online.js'), 'utf8');
   const alphabet = src.match(/CODE_CH='([A-Z0-9]+)'/)[1];
   const re = new RegExp(game['.validate'].match(/\$code\.matches\(\/(.+?)\/\)/)[1]);
@@ -183,4 +184,38 @@ test('online play: database rules parse and match the app’s game codes', () =>
   for (const ch of 'IO01') assert.ok(!re.test(ch.repeat(6)), `ambiguous character ${ch} allowed`);
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
   assert.ok(html.includes('function onHost') && html.includes('const FIREBASE_CONFIG'), 'online module is built into index.html');
+});
+
+test('progress sync: merging two devices keeps everything earned on either', async () => {
+  const vm = await import('node:vm');
+  const ctx = {};
+  vm.createContext(ctx);
+  vm.runInContext(readFileSync(join(ROOT, 'src/progress.js'), 'utf8') + ';this.mergeProgress=mergeProgress;', ctx);
+  const here = {
+    'ruy:0': { s: 2, due: 5, t: 200 }, 'ruy:1': { s: 1, due: 1, t: 100 },
+    learn: { pawn: 1 }, pz: { r: 900, n: 10, att: { p1: 1 }, ok: { p1: 1 }, streak: 3, best: 4 },
+    play: { elo: 1200, col: 'b', games: [{ at: 1, sans: 'e4', r: 1 }, { at: 3, sans: 'd4', r: 0 }] },
+    gen: [{ id: 'g1' }], online: { code: 'ABCDEF' },
+  };
+  const account = {
+    'ruy:0': { s: 1, due: 9, t: 150 }, 'ruy:1': { s: 3, due: 9, t: 300 }, 'sic:0': { s: 1, due: 2 },
+    learn: { rook: 1 }, pz: { r: 1100, n: 25, att: { p2: 1 }, ok: {}, streak: 0, best: 7 },
+    play: { elo: 800, col: 'w', games: [{ at: 1, sans: 'e4', r: 1 }, { at: 2, sans: 'c4', r: 0.5 }], cur: { sans: ['e4'] } },
+    gen: [{ id: 'g2' }, { id: 'g1' }],
+  };
+  const m = JSON.parse(JSON.stringify(ctx.mergeProgress(here, account)));
+  assert.deepEqual(m['ruy:0'], here['ruy:0'], 'newer line record wins');
+  assert.deepEqual(m['ruy:1'], account['ruy:1'], 'newer line record wins (account)');
+  assert.deepEqual(m['sic:0'], account['sic:0'], 'lines only on the account are kept');
+  assert.deepEqual(m.learn, { pawn: 1, rook: 1 });
+  assert.equal(m.pz.r, 1100, 'rating from the side with more puzzles');
+  assert.deepEqual(Object.keys(m.pz.att).sort(), ['p1', 'p2']);
+  assert.deepEqual(m.pz.ok, { p1: 1 });
+  assert.equal(m.pz.best, 7);
+  assert.deepEqual(m.play.games.map((g) => g.at), [1, 2, 3], 'games combined, deduplicated, in order');
+  assert.equal(m.play.elo, 1200, 'settings from this browser');
+  assert.deepEqual(m.play.cur, { sans: ['e4'] }, 'unfinished game from the account is kept');
+  assert.deepEqual(m.gen.map((g) => g.id).sort(), ['g1', 'g2']);
+  assert.deepEqual(m.online, { code: 'ABCDEF' });
+  assert.deepEqual(JSON.parse(JSON.stringify(ctx.mergeProgress(here, null))), JSON.parse(JSON.stringify(here)));
 });
