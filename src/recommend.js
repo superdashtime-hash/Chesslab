@@ -64,6 +64,12 @@ function recEnding(G,user,r,how){const P=G.pos.at(-1),opp=user==='w'?'b':'w',out
     else out.push({pz:'Mate in 1',why:'You were checkmated. Mate-in-one puzzles train you to see mating patterns — for both sides.'});
     if(!lessonDone('escape'))out.push({lesson:'escape',why:'Review the three ways to get out of check.'})}
   if(how==='Checkmate'&&r===1&&hasTheme('Mate in 2'))out.push({pz:'Mate in 2',why:'Nice mate! Mate-in-two puzzles help you find the next one faster.',low:1});
+  // pawn and rook endings: point to the 1600+ endgame lessons
+  const kinds=s=>P.b.filter(p=>p&&(p<'a'?'w':'b')===s&&!'Kk'.includes(p)).map(p=>p.toUpperCase()).sort().join('').replace(/P/g,'');
+  const mine=kinds(user),theirs=kinds(opp),pawnEnd=!mine&&!theirs,rookEnd=mine==='R'&&theirs==='R';
+  if(pawnEnd&&r!==1&&ahead>=100)out.push({lesson:'opposition',why:'You had an extra pawn in a king-and-pawn ending but didn’t win. Opposition and key squares decide these endings.'});
+  if(rookEnd&&r!==1&&ahead>=100)out.push({lesson:'lucena',why:'You were a pawn up in a rook ending and didn’t win. Learn the Lucena method for converting it.'});
+  if(rookEnd&&r===0&&ahead<=-100)out.push({lesson:'philidor',why:'You lost a rook ending a pawn down. The Philidor defence draws many of them.'});
   if(r===.5&&ahead>=300){
     if(how==='Stalemate')out.push({lesson:'stalemate',why:'You were ahead but stalemated your opponent, so it ended as a draw. Learn how to avoid stalemate when winning.'});
     const rooks=P.b.filter(p=>p===(user==='w'?'R':'r')).length,l=has('Q')?'kqk':rooks>=2?'ladder':rooks?'krk':'promo';

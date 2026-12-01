@@ -213,6 +213,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .rec>div{width:100%}.rec small{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--acc)}
 .rec b{display:block;font:700 16px Archivo,sans-serif;margin:2px 0}.rec p{margin:0;font-size:14px;color:var(--mut)}
 .rec .btn{flex:none;min-height:40px}
+.lvb{display:inline-block;vertical-align:middle;font:700 12px Inter,sans-serif;padding:3px 9px;border-radius:99px;background:var(--acc);color:#fff;margin-left:6px}
 </style></head><body>
 <main class="wrap">
 <header class="hdr"><div class="brand"><i aria-hidden="true"></i>Chess Lab</div><div class="hdrr"><div class="seg tabs" id="tabs"><button data-t="learn" aria-pressed="false">Learn</button><button data-t="open" aria-pressed="true">Openings</button><button data-t="pz" aria-pressed="false">Puzzles</button><button data-t="play" aria-pressed="false">Play</button></div><button class="chip acct hide" id="acct">Sign in</button></div></header>
@@ -235,7 +236,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 </section>
 <section id="learnhome" class="hide">
   <div class="top">
-    <div><h1>Learn chess</h1><p>Never played? Start here. Short interactive lessons take you from how the pieces move to checkmating and your first tactics — all on the board.</p></div>
+    <div><h1>Learn chess</h1><p>Never played? Start here. Short interactive lessons take you from how the pieces move to checkmating and your first tactics — then on to 1600+ tactics, endgame technique and strategy. All on the board.</p></div>
     <div class="stats" id="lstats"></div>
   </div>
   <div id="lshelf"></div>
@@ -2139,7 +2140,55 @@ const LESSONS=[
   {t:'task',fen:'r3k3/8/8/1N6/8/8/8/4K3 w - -',goal:'san',san:['Nc7+'],text:'Fork the king and the rook.',hint:'Find the square where the knight attacks both e8 and a8.',ok:'Fork! The king must move and you take the rook.'},
   {t:'task',fen:'4k3/8/2n5/8/8/8/8/4KB2 w - -',goal:'san',san:['Bb5'],text:'Pin the knight to the king — it won’t be allowed to move.',hint:'Line your bishop up with the knight and the king behind it.',ok:'Pinned! Moving the knight would expose the king.'},
   {t:'task',fen:'4q3/8/8/4k3/8/8/7K/R7 w - -',goal:'san',san:['Re1+'],text:'Skewer: check the king so that the queen behind it is exposed.',hint:'Use the e-file.',ok:'Skewer! The king moves and you capture the queen.'},
-  {t:'info',fen:'r3k3/8/8/1N6/8/8/8/4K3 w - -',text:'You know the basics! Practise tactics in Puzzles and learn real openings in the Openings tab.',link:'pz'}]}]}
+  {t:'info',fen:'r3k3/8/8/1N6/8/8/8/4K3 w - -',text:'You know the basics! Practise tactics in Puzzles and learn real openings in the Openings tab.',link:'pz'}]}]},
+// ---- 1600+ chapters. Every position and line was checked with Stockfish 16 (see tools/test.mjs for the legality checks). ----
+// Step type 'line': you play your side of a forcing sequence; the other side's moves are played for you.
+//   line: all moves in SAN, starting with yours · hints: one per move of yours · notes: {ply: text shown after that ply}
+{ch:'Advanced tactics',lv:1600,items:[
+ {id:'doublecheck',title:'Discovered & double check',desc:'Uncover an attack — or two at once.',steps:[
+  {t:'info',fen:'4k3/8/8/8/q7/8/4B3/4R1K1 w - -',text:'A discovered attack happens when one piece moves out of the way and uncovers an attack by the piece behind it. Here your bishop blocks the rook’s check on the e-file. Wherever the bishop goes, Black is in check — so the bishop is free to attack something at the same time.',marks:[['a','e1','e8','r'],['c','a4','r']]},
+  {t:'task',fen:'4k3/8/8/8/q7/8/4B3/4R1K1 w - -',goal:'san',san:['Bb5+','Bd1+'],text:'Move the bishop with check and win the black queen.',hint:'The bishop can uncover the rook’s check and attack a4 in the same move.',ok:'Black must answer the check, and the queen falls next move. Bb5+ is the strongest: a double check.'},
+  {t:'info',fen:'4k3/8/8/1B6/q7/8/8/4R1K1 b - -',text:'After Bb5+ both the rook and the bishop give check. You can’t block two lines or capture two pieces in one move, so against a double check the king must move. That makes it the most forcing move in chess — worth even a queen to set up.',marks:[['a','e1','e8','r'],['a','b5','e8','r']]},
+  {t:'line',fen:'rnb1kb1r/pp3ppp/2p5/4q3/4n3/3Q4/PPPB1PPP/2KR1BNR w kq -',line:'Qd8+ Kxd8 Bg5+ Kc7 Bd8#',text:'Réti–Tartakower, Vienna 1910. Black has just grabbed your knight on e4. Your queen and the rook on d1 share the d-file. Find the famous mate in three.',
+   hints:['Sacrifice your queen to drag the king onto the d-file.','Move the bishop: it gives check, and the rook behind it does too.','One escape square is left — cover it with a bishop check.'],
+   notes:{1:'The king had to take. Now it stands on the d-file, in line with your rook.',3:'After 2…Ke8, Rd8 would also be mate.'},ok:'Checkmate! 1.Qd8+ Kxd8 2.Bg5++ Kc7 3.Bd8#. The queen sacrifice set up a double check the king couldn’t survive.'}]},
+ {id:'removedef',title:'Removing the defender',desc:'Take away the piece that guards the key square.',steps:[
+  {t:'info',fen:'r1bq1rk1/pp2bppp/2n2n2/3p2B1/3P4/2PQ1N2/PPB2PPP/R4RK1 w - -',text:'Your queen and bishop are lined up on h7 — a battery. Only one black piece defends h7: the knight on f6. Take it away, and Qxh7 is checkmate.',marks:[['a','c2','h7','g'],['a','f6','h7','r'],['c','h7','r']]},
+  {t:'task',fen:'r1bq1rk1/pp2bppp/2n2n2/3p2B1/3P4/2PQ1N2/PPB2PPP/R4RK1 w - -',goal:'san',san:['Bxf6'],text:'Remove the defender.',hint:'Capture the knight that protects h7.',ok:'The knight is gone and h7 is undefended.'},
+  {t:'task',fen:'r1bq1rk1/pp3ppp/2n2b2/3p4/3P4/2PQ1N2/PPB2PPP/R4RK1 w - -',goal:'mate',text:'Black recaptured with the bishop. Finish the game.',hint:'Nothing defends h7 any more.',ok:'Checkmate! Black’s best was 1…g6, blocking the diagonal — but after 2.Bxe7 Nxe7 you are a piece up.'}]},
+ {id:'decoy',title:'Decoys: Anastasia & smothered mate',desc:'Lure a piece onto a fatal square.',steps:[
+  {t:'info',fen:'5r1k/4Nppp/8/7Q/8/5R2/5PPP/6K1 w - -',text:'A decoy sacrifice lures a piece — often the king — onto a square where it can be mated. Your knight on e7 covers g8 and g6. If the black king stood on h7, a rook check on the h-file would be mate.',marks:[['c','g8','g'],['c','g6','g'],['a','f3','h3','g']]},
+  {t:'line',fen:'5r1k/4Nppp/8/7Q/8/5R2/5PPP/6K1 w - -',line:'Qxh7+ Kxh7 Rh3#',text:'White to play and mate in two.',hints:['Sacrifice your queen to drag the king onto h7.','Now check on the h-file.'],notes:{1:'The king had to take.'},ok:'Checkmate — this pattern is called Anastasia’s mate.'},
+  {t:'info',fen:'5rk1/5Npp/8/q7/2Q5/8/5PPP/6K1 w - -',text:'The smothered mate: a knight checks a king that is boxed in by its own pieces. To get there, you first lure a black piece onto the king’s last free square.',marks:[['a','c4','g8','b']]},
+  {t:'line',fen:'5rk1/5Npp/8/q7/2Q5/8/5PPP/6K1 w - -',line:'Nh6+ Kh8 Qg8+ Rxg8 Nf7#',text:'White to play and mate in three.',hints:['Move the knight with double check — your queen on c4 checks too.','Sacrifice the queen on g8: the rook has to take.','Smother the king.'],notes:{1:'Kf8 was impossible — the rook stands there.',3:'The rook now blocks g8, the king’s last square.'},ok:'Smothered mate! This combination is known as Philidor’s legacy.'}]},
+ {id:'greek',title:'The Greek gift',desc:'The classic bishop sacrifice on h7.',steps:[
+  {t:'info',fen:'r1bq1rk1/pppn1ppp/2n1p3/3pP3/1b1P4/2NB1N2/PPP2PPP/R1BQK2R w KQ -',text:'The Greek gift: Bxh7+, Kxh7, Ng5+ and Qh5. Check the conditions first: a bishop aimed at h7, a knight ready for g5, a clear path for the queen to h5, and no black knight on f6 to defend — your e5 pawn keeps it away. Also make sure Black can’t simply capture your knight on g5.',marks:[['a','d3','h7','r'],['a','f3','g5','g'],['a','d1','h5','b']]},
+  {t:'line',fen:'r1bq1rk1/pppn1ppp/2n1p3/3pP3/1b1P4/2NB1N2/PPP2PPP/R1BQK2R w KQ -',line:'Bxh7+ Kxh7 Ng5+ Kg8 Qh5 Qxg5 Bxg5',text:'Play the Greek gift.',hints:['Sacrifice the bishop on h7 with check.','Bring the knight in with check.','Queen to h5 — threatening Qh7 mate.','Take back the queen.'],notes:{1:'The king takes the bishop.',3:'The king goes back.',5:'Black had to give up the queen to stop Qh7#.'},ok:'You’ve won the queen for a bishop and a knight — a winning advantage.'}]},
+ {id:'overload',title:'Overloaded defenders',desc:'One piece can’t guard two things.',steps:[
+  {t:'info',fen:'3r2k1/3q1ppp/8/8/8/8/3Q1PPP/4R1K1 w - -',text:'Black’s rook on d8 has two jobs: it protects the queen on d7 and it guards the back rank against Re8#. A piece with two jobs is overloaded — make it choose.',marks:[['a','d8','d7','b'],['a','e1','e8','r']]},
+  {t:'line',fen:'3r2k1/3q1ppp/8/8/8/8/3Q1PPP/4R1K1 w - -',line:'Qxd7 Rxd7 Re8#',text:'Exploit the overloaded rook.',hints:['Take the queen — the rook must choose a job.','The rook has left the back rank.'],notes:{1:'The rook recaptured and abandoned the back rank.'},ok:'Checkmate! Had Black not recaptured, you would simply be a queen up.'}]}]},
+{ch:'Endgame technique',lv:1600,items:[
+ {id:'opposition',title:'Opposition & key squares',desc:'How kings win pawn endings.',steps:[
+  {t:'info',fen:'8/8/3k4/8/8/3K4/3P4/8 w - -',text:'In king-and-pawn endings the attacking king belongs in front of its pawn. For a pawn on d2 the key squares are c4, d4 and e4: once White’s king reaches one of them, the pawn queens whatever Black does.',marks:[['c','c4','g'],['c','d4','g'],['c','e4','g']]},
+  {t:'task',fen:'8/8/3k4/8/8/3K4/3P4/8 w - -',goal:'san',san:['Kc4','Kd4','Ke4'],text:'White to move. Step onto a key square.',hint:'Move your king up to the 4th rank, in front of the pawn.',ok:'You’re on a key square — this is a win. Any other move lets Black draw.'},
+  {t:'info',fen:'8/8/3k4/8/3K4/8/3P4/8 b - -',text:'Kings facing each other with one square between them are in opposition. Whoever does not have to move holds it: here Black must step aside and let White’s king forward.',marks:[['c','d5','y']]},
+  {t:'line',fen:'8/8/4k3/8/3K4/8/3P4/8 w - -',line:'Kc5 Ke5 d3',text:'Black stepped aside with …Ke6. Outflank: go forward on the other side.',hints:['Advance your king on the side away from the black king.','Now the pawn can move — your king guards its path.'],notes:{1:'Black attacks from the other side, but your king controls the squares in front of the pawn.'},ok:'Your king leads the pawn home. Remember: king in front, take the opposition, outflank.'}]},
+ {id:'breakthrough',title:'Pawn breakthrough',desc:'Three pawns against three — one gets through.',steps:[
+  {t:'info',fen:'8/ppp5/8/PPP5/8/7k/8/7K w - -',text:'Both kings are far away, so this is a pure pawn race. It looks blocked, but White has a famous breakthrough: give up two pawns to create a passed pawn nobody can catch.'},
+  {t:'line',fen:'8/ppp5/8/PPP5/8/7k/8/7K w - -',line:'b6 axb6 c6 bxc6 a6',text:'Find the breakthrough.',hints:['Push the middle pawn.','Push the c-pawn.','The a-pawn is free — run!'],notes:{1:'After 1…cxb6 instead, 2.a6! bxa6 3.c6 wins the same way.'},ok:'Nothing can stop the a-pawn from queening.'}]},
+ {id:'lucena',title:'Lucena: building a bridge',desc:'The key winning rook ending.',steps:[
+  {t:'info',fen:'1K1k4/1P6/8/8/8/8/r7/2R5 w - -',text:'The Lucena position: your pawn is on the 7th rank, your king is in front of it, and the enemy king is cut off. The winning method is “building a bridge”: rook to the 4th rank, walk the king out, then block the checks with the rook.',marks:[['a','c1','c8','b']]},
+  {t:'line',fen:'1K1k4/1P6/8/8/8/8/r7/2R5 w - -',line:'Rd1+ Ke7 Rd4 Ra1 Kc7 Rc1+ Kb6 Rb1+ Kc6 Rc1+ Kb5 Rb1+ Rb4',text:'Build the bridge.',hints:['First drive the black king one more file away with a check.','Rook to the 4th rank — this is the bridge.','Now step out of the corner.','Walk towards your rook.','Keep approaching your rook.','One more step.','Block the check: the bridge is complete.'],notes:{1:'The king is now cut off two files away.',3:'Black waits.',5:'Black starts checking from the side.'},ok:'No more checks — the pawn queens. Every rook-ending player needs the Lucena.'}]},
+ {id:'philidor',title:'Philidor: the defence',desc:'Draw a rook ending a pawn down.',side:'b',steps:[
+  {t:'info',fen:'4k3/1R6/8/3KP3/8/8/8/r7 b - -',text:'Now you defend with Black, a pawn down. The Philidor method: keep your king in front of the pawn and your rook on the 6th rank, so the white king can’t come forward. Once the pawn advances to e6, the white king has nowhere to hide — so your rook goes to the back and checks from behind.',marks:[['c','e8','g'],['a','a1','a6','g']]},
+  {t:'line',fen:'4k3/1R6/8/3KP3/8/8/8/r7 b - -',line:'Ra6 e6 Ra1 Kd6 Rd1+',text:'Hold the draw with the Philidor method.',hints:['Put your rook on the 6th rank.','The pawn is on e6: drop your rook to the back.','Check from behind.'],notes:{1:'The pawn advanced, so the white king no longer has shelter in front of it.'},ok:'Draw: the white king can’t escape the checks from behind. Remember: 6th rank first, then checks from behind.'}]}]},
+{ch:'Strategy',lv:1600,items:[
+ {id:'outpost',title:'Knight outposts',desc:'A square enemy pawns can never attack.',steps:[
+  {t:'info',fen:'r4rk1/pp2bppp/3p4/4p3/4P3/2N5/PPP2PPP/R4RK1 w - -',text:'An outpost is a square in the enemy half that enemy pawns can no longer attack. Black has no c-pawn and the e-pawn has moved to e5, so no black pawn can ever attack d5. A knight there is a monster.',marks:[['c','d5','g'],['a','c3','d5','g']]},
+  {t:'task',fen:'r4rk1/pp2bppp/3p4/4p3/4P3/2N5/PPP2PPP/R4RK1 w - -',goal:'san',san:['Nd5'],text:'Occupy the outpost.',hint:'Your knight can jump to the square we just marked.',ok:'From d5 the knight hits e7 and c7, and no pawn can chase it away. Black’s only way to remove it is to trade a piece for it.'}]},
+ {id:'seventh',title:'Rooks: open files & the 7th rank',desc:'Take the open file, then invade.',steps:[
+  {t:'info',fen:'2r3k1/pp3ppp/4p3/8/8/7P/PP3PP1/3R2K1 w - -',text:'Rooks need open files. Yours already holds the open d-file, and the 7th rank is the target: there it attacks pawns still on their starting squares and hems in the enemy king. Notice h3 — a little “luft”, so your own king can never be mated on the back rank.',marks:[['a','d1','d7','g'],['c','b7','r'],['c','a7','r'],['c','f7','r']]},
+  {t:'task',fen:'2r3k1/pp3ppp/4p3/8/8/7P/PP3PP1/3R2K1 w - -',goal:'san',san:['Rd7'],text:'Invade the 7th rank.',hint:'Your rook can go all the way up the d-file.',ok:'The rook on d7 attacks b7 and ties Black’s pieces to defence — the most active square on the board.'}]}]}
 ];
 const LFLAT=[];LESSONS.forEach((c,ci)=>c.items.forEach(l=>{l.ch=ci;LFLAT.push(l)}));
 if(!store.learn||typeof store.learn!=='object')store.learn={};
@@ -2149,19 +2198,20 @@ function learnHome(){tab='learn';setTabs();for(const id of['study','home','pzhom
   const done=LFLAT.filter(l=>store.learn[l.id]).length,next=LFLAT.find(l=>!store.learn[l.id]);
   $('lstats').innerHTML=`<div class="stat"><b>${done}/${LFLAT.length}</b><span>lessons done</span></div>`+(next?`<button class="btn pri" id="lgo">${done?'Continue':'Start'}: ${next.title}</button>`:'<button class="btn pri" id="lgo">Review from the start</button>');
   $('lgo').onclick=()=>openLesson(next||LFLAT[0]);
+  const adv=LESSONS.findIndex(c=>c.lv);if(adv>=0){$('lstats').insertAdjacentHTML('beforeend','<button class="btn" id="ladv">Advanced lessons (1600+)</button>');$('ladv').onclick=()=>document.getElementById('lch'+adv).scrollIntoView({behavior:'smooth',block:'start'})}
   let h='',ci=0;
-  LESSONS.forEach((c,k)=>{h+=`<h2 class="grp">${k+1}. ${c.ch}</h2><div class="grid">`+c.items.map(l=>{const P=lfen(l.steps.find(s=>s.t!=='info')?.fen||l.steps[0].fen);
+  LESSONS.forEach((c,k)=>{h+=`<h2 class="grp" id="lch${k}">${k+1}. ${c.ch}${c.lv?` <span class="lvb">${c.lv}+</span>`:''}</h2><div class="grid">`+c.items.map(l=>{const P=lfen(l.steps.find(s=>s.t!=='info')?.fen||l.steps[0].fen);
       const sqs=Array.from({length:64},(_,q)=>{const dk=((q>>3)+(q&7))%2;return `<i class="${dk?'d':''}">${P.b[q]?glyph(P.b[q]).replace('pc ',''):''}</i>`}).join('');
       return `<button class="card" data-ls="${l.id}" style="animation-delay:${Math.min(ci++,16)*30}ms"><div class="mini">${sqs}</div><div><h3>${l.title}</h3><small>${l.desc}</small>${store.learn[l.id]?'<span class="res ok">✓ Done</span>':`<span class="tag">${l.steps.length} step${l.steps.length>1?'s':''}</span>`}</div></button>`}).join('')+'</div>'});
   $('lshelf').innerHTML=h}
 $('lshelf').addEventListener('click',e=>{const b=e.target.closest('[data-ls]');if(b)openLesson(LFLAT.find(l=>l.id===b.dataset.ls))});
 function openLesson(l){genStop&&genStop();endShuffle();clearTimeout(S.timer);S.kind='lesson';S.mode='lesson';LS.l=l;
-  S.c={id:'lesson',name:l.title,side:'w',ord:[0],lines:[[l.title,'','',0]]};S.i=0;
+  S.c={id:'lesson',name:l.title,side:l.side||'w',ord:[0],lines:[[l.title,'','',0]]};S.i=0;
   for(const id of['home','pzhome','learnhome'])$(id).classList.add('hide');$('study').classList.remove('hide');window.scrollTo(0,0);setStudy();
-  $('cname').textContent=l.title;$('cdesc').textContent=`${LESSONS[l.ch].ch} · ${l.desc}`;startStep(0)}
+  $('cname').textContent=l.title;$('cdesc').textContent=`${LESSONS[l.ch].ch}${LESSONS[l.ch].lv?' ('+LESSONS[l.ch].lv+'+)':''} · ${l.desc}`;startStep(0)}
 function startStep(i){clearTimeout(S.timer);clearFx();const st=LS.l.steps[i];LS.si=i;LS.done=false;LS.fails=0;LS.moves=0;
   S.L={pos:[lfen(st.fen)],mv:[]};S.ply=0;S.view=0;S.sel=-1;S.done=st.t==='info';S.lock=false;S.preview=null;S.showHint=false;
-  LS.stars=st.t==='stars'?new Set(st.stars.map(sqIdx)):null;
+  LS.stars=st.t==='stars'?new Set(st.stars.map(sqIdx)):null;LS.seq=st.t==='line'?st.line.split(' '):null;
   coach(st.t==='info'?LS.l.title:'Your task',st.text);ui();setMarks(st.marks);
   const r=board.getBoundingClientRect();if(r.top<0||r.top>innerHeight*.5)board.scrollIntoView({block:'start'})}
 function setMarks(marks){annSync();ANN.arrows.clear();ANN.circles.clear();
@@ -2189,6 +2239,7 @@ function lessonMove(m,dragged){const st=LS.l.steps[LS.si];if(LS.done||S.lock)ret
   if(st.t==='task'){const err=goalOk(st,P,m);
     if(err){LS.fails++;flash(m.from,'bad');badge(m.from,0);board.classList.remove('shake');void board.offsetWidth;board.classList.add('shake');coach('Try again',err+(LS.fails>=2&&st.hint?' Hint: '+st.hint:''));ui();return}
     pushMove(m,false,dragged);flash(m.to,'good');badge(m.to,1);stepDone(st.ok||'Correct!');return}
+  if(st.t==='line'){lineMove(st,P,m,dragged);return}
   if(st.t==='play'){const Q=pushMove(m,false,dragged);LS.moves++;
     if(!legal(Q).length){if(inCheck(Q,Q.t)){badge(m.to,1);stepDone(`Checkmate in ${LS.moves} moves!`)}else{coach('Stalemate — it’s a draw','The king had no legal moves but wasn’t in check. Restart and leave the king a square to move to.');S.lock=true;ui()}return}
     S.lock=true;coach('Your task',`${st.text} Moves: ${LS.moves}.`);ui();
@@ -2197,6 +2248,19 @@ function lessonMove(m,dragged){const st=LS.l.steps[LS.si];if(LS.done||S.lock)ret
       if(lost){coach('Oops — piece lost','The king captured an undefended piece. Restart and keep your pieces protected or far away.');S.lock=true}
       else if(!legal(T).length){coach('Stalemate','No legal moves for you? Restart.');S.lock=true}
       ui()},420)}}
+// 'line' steps: you play your side of a scripted sequence; the other side's moves are played for you
+const lkey=s=>s.replace(/[+#!?]/g,'');
+const lnum=k=>{const b=S.L.pos[0].t==='b',p=k+(b?1:0);return Math.floor(p/2)+1+(p%2?'… ':'. ')};
+const lineHint=st=>(st.hints&&st.hints[Math.floor(S.ply/2)])||st.hint||'Look for the most forcing move: checks, captures and threats.';
+function lineMove(st,P,m,dragged){const k=S.ply,want=LS.seq[k];
+  if(lkey(toSan(P,m))!==lkey(want)){LS.fails++;flash(m.from,'bad');badge(m.from,0);board.classList.remove('shake');void board.offsetWidth;board.classList.add('shake');
+    coach('Try again',(LS.fails>=2?'Hint: '+lineHint(st):'That’s not the move here.')+(LS.fails===1?' Tap Hint if you’re stuck.':''));ui();return}
+  pushMove(m,false,dragged);flash(m.to,'good');badge(m.to,1);LS.fails=0;
+  if(k+1>=LS.seq.length){stepDone(st.ok||'Correct!');return}
+  S.lock=true;coach('Good move!',(st.notes&&st.notes[k])||'Now watch the reply…');ui();
+  S.timer=setTimeout(()=>{const R=S.L.pos[S.ply],r=parseSan(R,LS.seq[k+1]);if(!r)return;pushMove(r,false);S.lock=false;
+    if(k+2>=LS.seq.length){stepDone(st.ok||'Correct!');return}
+    coach('Your move',`${COL(R.t)} played ${lnum(k+1)}${toSan(R,r)}. ${(st.notes&&st.notes[k+1])||''}`);ui()},650)}
 // lone-king defender: grab free pieces, avoid mate-in-1, stay central and mobile
 function defend(P){const L=legal(P);let best=null,bs=-1e9;
   for(const m of L){const Q=make(P,m);let s=Math.random()*.5;
@@ -2207,7 +2271,7 @@ function stepDone(msg){LS.done=true;S.done=true;const last=LS.si===LS.l.steps.le
   if(last){store.learn[LS.l.id]=1;save();setTimeout(()=>confetti(70),200)}else setTimeout(()=>confetti(24),150);
   coach(last?'Lesson complete!':'Nice!',msg+(last?' ':''),1);ui()}
 function lessonUI(){drawBoard();const st=LS.l.steps[LS.si],n=LS.l.steps.length;
-  $('pl').textContent=`Step ${LS.si+1} of ${n}`;$('pr').textContent=st.t==='stars'?`Moves: ${LS.moves}`:st.t==='play'?`Moves: ${LS.moves}`:'';
+  $('pl').textContent=`Step ${LS.si+1} of ${n}`;$('pr').textContent=st.t==='stars'?`Moves: ${LS.moves}`:st.t==='play'?`Moves: ${LS.moves}`:st.t==='line'?`Move ${Math.floor(S.ply/2)+1} of ${Math.ceil(LS.seq.length/2)}`:'';
   $('pbar').style.width=((LS.si+(LS.done||st.t==='info'?1:0))/n*100)+'%';
   const last=LS.si===n-1,nextL=LFLAT[LFLAT.indexOf(LS.l)+1];let a='';
   if(st.t==='info'){a=last?(st.link?`<button class="btn pri" id="l-link">${st.link==='pz'?'Go to Puzzles':'Go to Openings'}</button>`:'')+(nextL?`<button class="btn${st.link?'':' pri'}" id="l-nextl">Next lesson →</button>`:'')+'<button class="btn" id="l-home">All lessons</button>':(st.link?`<button class="btn" id="l-link">${st.link==='pz'?'Go to Puzzles':'Go to Openings'}</button>`:'')+'<button class="btn pri" id="l-next">Next →</button>';
@@ -2220,7 +2284,7 @@ $('acts').addEventListener('click',e=>{if(S.kind!=='lesson')return;const id=e.ta
   if(id==='l-next')startStep(LS.si+1);if(id==='l-prev')startStep(LS.si-1);if(id==='l-redo')startStep(LS.si);
   if(id==='l-home')learnHome();if(id==='l-nextl')openLesson(LFLAT[LFLAT.indexOf(LS.l)+1]);
   if(id==='l-link'){if(st.link==='pz')pzHome();else home()}
-  if(id==='l-hint'){coach('Hint',st.hint||(st.t==='stars'?'Plan a route: which star can you reach in one move?':'Look carefully at every piece.'))}});
+  if(id==='l-hint'){coach('Hint',st.t==='line'?lineHint(st):st.hint||(st.t==='stars'?'Plan a route: which star can you reach in one move?':'Look carefully at every piece.'))}});
 
 // Chess Lab — Play tab: games against bots rated 100–3000.
 // Built-in engine (src/play-worker.js) for every level; Stockfish 10 (loaded from cdnjs) takes over
@@ -2759,6 +2823,12 @@ function recEnding(G,user,r,how){const P=G.pos.at(-1),opp=user==='w'?'b':'w',out
     else out.push({pz:'Mate in 1',why:'You were checkmated. Mate-in-one puzzles train you to see mating patterns — for both sides.'});
     if(!lessonDone('escape'))out.push({lesson:'escape',why:'Review the three ways to get out of check.'})}
   if(how==='Checkmate'&&r===1&&hasTheme('Mate in 2'))out.push({pz:'Mate in 2',why:'Nice mate! Mate-in-two puzzles help you find the next one faster.',low:1});
+  // pawn and rook endings: point to the 1600+ endgame lessons
+  const kinds=s=>P.b.filter(p=>p&&(p<'a'?'w':'b')===s&&!'Kk'.includes(p)).map(p=>p.toUpperCase()).sort().join('').replace(/P/g,'');
+  const mine=kinds(user),theirs=kinds(opp),pawnEnd=!mine&&!theirs,rookEnd=mine==='R'&&theirs==='R';
+  if(pawnEnd&&r!==1&&ahead>=100)out.push({lesson:'opposition',why:'You had an extra pawn in a king-and-pawn ending but didn’t win. Opposition and key squares decide these endings.'});
+  if(rookEnd&&r!==1&&ahead>=100)out.push({lesson:'lucena',why:'You were a pawn up in a rook ending and didn’t win. Learn the Lucena method for converting it.'});
+  if(rookEnd&&r===0&&ahead<=-100)out.push({lesson:'philidor',why:'You lost a rook ending a pawn down. The Philidor defence draws many of them.'});
   if(r===.5&&ahead>=300){
     if(how==='Stalemate')out.push({lesson:'stalemate',why:'You were ahead but stalemated your opponent, so it ended as a draw. Learn how to avoid stalemate when winning.'});
     const rooks=P.b.filter(p=>p===(user==='w'?'R':'r')).length,l=has('Q')?'kqk':rooks>=2?'ladder':rooks?'krk':'promo';

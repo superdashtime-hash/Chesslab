@@ -264,4 +264,33 @@ test('after-game recommendations: opening, tactics and endings', async () => {
   // Stalemated a lone king while a queen up (and Qf8# was available)
   r = ctx.rec('Qf7', 'w', 0.5, 'Stalemate', '7k/8/6K1/8/8/8/8/5Q2 w - -');
   assert.deepEqual(r.map((x) => x.pz || x.lesson), ['Mate in 1', 'stalemate', 'kqk']);
+  // Drew a king-and-pawn ending a pawn up / a rook ending a pawn up
+  r = ctx.rec('Kd3', 'w', 0.5, 'Draw agreed', '8/8/3k4/8/8/4K3/3P4/8 w - -');
+  assert.ok(r.some((x) => x.lesson === 'opposition'));
+  r = ctx.rec('Rc2', 'w', 0.5, 'Draw agreed', '4k3/8/8/4K3/4P3/8/8/r1R5 w - -');
+  assert.ok(r.some((x) => x.lesson === 'lucena'));
+});
+
+test('lessons: every scripted line and task is legal, with a hint for each of your moves', () => {
+  const L = load({ learn: true });
+  let lines = 0, advanced = 0;
+  for (const ch of L.LESSONS) for (const l of ch.items) {
+    if (ch.lv) advanced++;
+    for (const [k, st] of l.steps.entries()) {
+      const where = `${l.id} step ${k + 1}`, P = L.fromFen(st.fen);
+      if (ch.lv) assert.ok(P.b.filter((p) => p === 'K').length === 1 && P.b.filter((p) => p === 'k').length === 1, `${where}: one king each`);
+      if (st.t === 'line') {
+        lines++;
+        const G = L.parseFrom(P, st.line); // throws on an illegal move
+        const mine = Math.ceil(G.mv.length / 2);
+        assert.equal(st.hints.length, mine, `${where}: one hint per move of yours`);
+        assert.equal(P.t, l.side || 'w', `${where}: you move first, from your side of the board`);
+        for (const n of Object.keys(st.notes || {})) assert.ok(+n < G.mv.length, `${where}: note after ply ${n}`);
+        if (st.line.endsWith('#')) { const Q = G.pos.at(-1); assert.ok(L.inCheck(Q, Q.t) && !L.legal(Q).length, `${where}: ends in mate`); }
+      }
+      if (st.t === 'task' && st.goal === 'san') for (const s of st.san) assert.ok(L.parseSan(P, s), `${where}: ${s} is legal`);
+      if (st.t === 'task' && st.goal === 'mate') assert.ok(L.legal(P).some((m) => { const Q = L.make(P, m); return L.inCheck(Q, Q.t) && !L.legal(Q).length; }), `${where}: has a mate`);
+    }
+  }
+  assert.ok(lines >= 9 && advanced >= 11, `advanced lessons present (${advanced} lessons, ${lines} lines)`);
 });

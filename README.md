@@ -7,7 +7,13 @@ A Chessly-style chess trainer that runs entirely in the browser. **Learn the gam
 ## Features
 
 ### 🎓 Learn
-21 interactive lessons in 6 chapters for complete beginners: how every piece moves (collect-the-stars levels), capturing and piece values, check / checkmate / stalemate, castling, promotion and en passant, basic checkmates against a defending computer (K+Q, K+R, two rooks), opening principles and first tactics.
+32 interactive lessons in 9 chapters.
+- **Beginners (21 lessons):** how every piece moves (collect-the-stars levels), capturing and piece values, check / checkmate / stalemate, castling, promotion and en passant, basic checkmates against a defending computer (K+Q, K+R, two rooks), opening principles and first tactics.
+- **Advanced, 1600+ (11 lessons):**
+  - *Advanced tactics:* discovered and double check (Réti–Tartakower 1910), removing the defender, decoys (Anastasia's mate, Philidor's legacy smothered mate), the Greek gift, overloaded defenders.
+  - *Endgame technique:* opposition and key squares, the pawn breakthrough, the Lucena bridge, the Philidor defence (played from Black's side).
+  - *Strategy:* knight outposts, rooks on open files and the 7th rank.
+- In advanced lessons you play out whole forcing lines: you make your moves, the opponent's replies are played back, and each move has its own hint. Every position and line was checked with Stockfish 16.
 
 ### 📖 Openings
 - **82 openings, 302 main lines + 210 deviation lines** — White repertoires, Black vs 1.e4, Black vs 1.d4 and flank openings, plus traps.
