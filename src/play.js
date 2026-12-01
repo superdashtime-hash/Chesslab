@@ -90,7 +90,7 @@ function playCoach(){if(S.kind!=='play')return;const b=[0,oppName()];
   const k=S.ply-1;coach('Your move',k>=0&&S.L.pos[k].t!==PL.user?`${b[1]} played ${num(k)}${S.L.mv[k].san}: ${lc(explain(S.L.pos[k],S.L.mv[k].m,S.L.mv[k-1]))}${PL.bookName?' (Opening: '+PL.bookName+')':''}`:(PL.bookName?'Opening: '+PL.bookName+'.':'You have the first move.'))}
 function playHook(){if(S.kind!=='play')return;
   $('pl').textContent=PL.bookName||'';$('pr').textContent=`Move ${Math.max(1,Math.ceil(S.L.mv.length/2))}`;$('pbar').style.width='0';
-  if(S.mode==='explore'){$('acts').insertAdjacentHTML('afterbegin',(PL.opp?'':'<button class="btn pri" id="g-again">Rematch</button>')+(RV.on?'<button class="btn" id="g-kp">◀ Key moment</button><button class="btn" id="g-kn">Key moment ▶</button>':''));return}
+  if(S.mode==='explore'){$('acts').insertAdjacentHTML('afterbegin',(PL.opp?'':'<button class="btn pri" id="g-again">Rematch</button>')+(RV.on?'<div class="kmg"><button class="btn" id="g-kp">◀ Key moment</button><button class="btn" id="g-kn">Key moment ▶</button></div>':''));return}
   $('acts').innerHTML=PL.over?'<button class="btn pri" id="g-again">Rematch</button><button class="btn" id="g-an">Game review</button><button class="btn" id="g-new">New opponent</button>':
     `<button class="btn" id="g-hint" ${PL.thinking?'disabled':''}>Hint</button><button class="btn" id="g-undo" ${PL.thinking||S.L.mv.length<2?'disabled':''}>Takeback</button><button class="btn" id="g-resign" ${PL.thinking?'disabled':''}>Resign</button>`}
 $('acts').addEventListener('click',e=>{if(S.kind!=='play')return;const id=e.target.id;
