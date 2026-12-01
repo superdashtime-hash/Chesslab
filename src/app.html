@@ -206,6 +206,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .lmsg{margin:0 0 12px;color:var(--acc);font-size:14px}.lmsg.ok{color:var(--ok)}.lmsg:empty{display:none}
 .lbl{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:4px 0 6px}
 #lout .ojoin{margin-bottom:12px}
+.recs{background:var(--panel);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.recs h3{font-size:17px}
+.rec{display:flex;flex-direction:column;gap:10px;align-items:flex-start;background:var(--bg);border-radius:12px;padding:12px 14px}
+.rec>div{width:100%}.rec small{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--acc)}
+.rec b{display:block;font:700 16px Archivo,sans-serif;margin:2px 0}.rec p{margin:0;font-size:14px;color:var(--mut)}
+.rec .btn{flex:none;min-height:40px}
 </style></head><body>
 <main class="wrap">
 <header class="hdr"><div class="brand"><i aria-hidden="true"></i>Chess Lab</div><div class="hdrr"><div class="seg tabs" id="tabs"><button data-t="learn" aria-pressed="false">Learn</button><button data-t="open" aria-pressed="true">Openings</button><button data-t="pz" aria-pressed="false">Puzzles</button><button data-t="play" aria-pressed="false">Play</button></div><button class="chip acct hide" id="acct">Sign in</button></div></header>
@@ -276,7 +282,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <div class="ptitle"><h2 id="cname"></h2><p id="cdesc"></p></div>
     <div class="lnav oc"><button class="ib" id="lprev" aria-label="Previous line">‹</button><select id="lsel" aria-label="Choose line"></select><button class="ib" id="lnext" aria-label="Next line">›</button></div>
     <div class="seg oc" id="modes"><button data-m="learn">Learn</button><button data-m="drill">Drill</button><button data-m="explore">Explore</button></div>
-    <div class="coach" id="coach"><b id="ch"></b><p id="cp"></p></div><div id="review" class="hide"></div>
+    <div class="coach" id="coach"><b id="ch"></b><p id="cp"></p></div><div id="review" class="hide"></div><div id="recs" class="recs hide"></div>
     <div class="why hide" id="why"></div>
     <div class="prog"><span id="pl"></span><span id="pr"></span></div>
     <div class="bar"><s id="pbar" style="width:0"></s></div>
@@ -719,6 +725,7 @@ function tryAgain(silent){if(!S.preview)return;clearTimeout(S.timer);const PV=S.
 /*@include src/firebase-config.js*/
 /*@include src/progress.js*/
 /*@include src/online.js*/
+/*@include src/recommend.js*/
 
 // ---- master-game popularity at each course's branch point ----
 const pct=(r,t)=>Math.round((r[1]+r[2]+r[3])/t*1000)/10;

@@ -43,6 +43,12 @@ A Chessly-style chess trainer that runs entirely in the browser. **Learn the gam
 - Finished online games go into *Recent games*, and **Game review** works on them as well.
 - Online play needs a Firebase project: see [Accounts & online play](#accounts--online-play). Without one, everything else works as before.
 
+### 🎯 What to work on next
+After every game against a bot or a friend, a **What to work on next** panel suggests up to three things to practise, each one tap away:
+- **Opening:** if you left the opening courses, it shows where and which course line plays the main move instead. If your opponent left the book while you were following one of your lines, it suggests locking that line in.
+- **Tactics:** it flags moves that allowed checkmate, left a piece hanging, or missed free material or a mate in one, and sends you to matching puzzles (Mate in 1, Hanging piece, Win material…). After **Game review**, the puzzle theme comes from the better moves you missed (forks, hanging pieces, mates).
+- **Lessons:** for example *Getting out of check* after being mated, *Stalemate* or *Queen and king* after drawing a won ending, or *Piece values* after losing material.
+
 ### 📈 Game Review
 After a game (or from any game in *Recent games*), **Game review** works like Chess.com's and Lichess's:
 - every position is evaluated (Stockfish when it loads, otherwise the built-in engine), shown as an **evaluation bar** beside the board and an **evaluation graph** you can tap to jump to a move;
@@ -127,6 +133,7 @@ src/
   firebase-config.js       ← your Firebase project config (null = online play off)
   progress.js              ← merges this browser's progress with the account's copy
   online.js                ← sign-in dialog, host/join, live online games and progress sync via Firebase
+  recommend.js             ← after-game "What to work on next" suggestions
 data/
   puzzles.js               ← the puzzle set
   master-stats.js          ← top replies at each course's branch point (Lichess masters database)

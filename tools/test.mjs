@@ -233,3 +233,35 @@ test('app script: no two top-level functions share a name (a later one would sil
   }
   assert.ok(seen.size > 50, 'found the app functions');
 });
+
+test('after-game recommendations: opening, tactics and endings', async () => {
+  const vm = await import('node:vm');
+  const { CORE_FILES } = await import('./lib/load.mjs');
+  const stub = new Proxy(function () {}, { get: () => stub, apply: () => stub, set: () => true });
+  const ctx = { console, Math, Date, JSON, Object, Array, Map, Set, String, Number, Error, store: { learn: {} }, $: () => stub, save() {}, glyph: () => '',
+    RV: { done: false }, ui() {}, num: (p) => Math.floor(p / 2) + 1 + (p % 2 ? '… ' : '. ') };
+  vm.createContext(ctx);
+  const src = [...CORE_FILES, 'src/learn.js', 'src/recommend.js'].map((f) => readFileSync(join(ROOT, f), 'utf8')).join('\n;\n');
+  vm.runInContext(src + `
+    ;const PZ=PUZZLES.map(z=>Object.assign({},z));const stat=(c,i)=>'new';
+    const game=(s,fen)=>{let P=fen?fromFen(fen):startPos();const G={pos:[P],mv:[]};for(const t of s.split(' ')){const m=parseSan(P,t);if(!m)throw new Error('bad '+t);G.mv.push({m,san:toSan(P,m)});P=make(P,m);G.pos.push(P)}return G};
+    this.rec=(s,user,r,how,fen)=>JSON.parse(JSON.stringify(recCompute(game(s,fen),user,r,how).map(x=>({line:x.line&&x.line.c.id+':'+x.line.c.lines[x.line.i][1].split(' ')[x.line.k??0],lesson:x.lesson,pz:x.pz,why:x.why}))));`, ctx);
+  // Black walks into Scholar's mate: 2…Nc6 is theory (no opening complaint), 3…Nf6 allowed mate
+  let r = ctx.rec('e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7#', 'b', 0, 'Checkmate');
+  assert.equal(r[0].pz, 'Mate in 1');
+  assert.match(r[0].why, /3… Nf6 allowed checkmate in one \(Qxf7#\)/);
+  assert.ok(!r.some((x) => x.line), 'no opening recommendation for a theory move');
+  // White leaves theory with 3.Na3: point to the course move
+  r = ctx.rec('e4 e5 Nf3 Nc6 Na3 Nf6', 'w', 0.5, 'Draw agreed');
+  assert.ok(r[0].line, 'opening recommendation first');
+  assert.match(r[0].why, /3\. Na3, which isn’t in the opening courses\. The .+ course plays 3\. B[bc][45] here/);
+  // White misses mate in one
+  r = ctx.rec('e4 e5 Bc4 Nc6 Qh5 Nf6 Qf3', 'w', 0, 'Resigned');
+  assert.ok(r.some((x) => x.pz === 'Mate in 1' && /checkmate in one on move 4/.test(x.why)));
+  // Mated on the back rank
+  r = ctx.rec('Re8#', 'b', 0, 'Checkmate', '6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - -');
+  assert.equal(r[0].pz, 'Back rank');
+  // Stalemated a lone king while a queen up (and Qf8# was available)
+  r = ctx.rec('Qf7', 'w', 0.5, 'Stalemate', '7k/8/6K1/8/8/8/8/5Q2 w - -');
+  assert.deepEqual(r.map((x) => x.pz || x.lesson), ['Mate in 1', 'stalemate', 'kqk']);
+});
