@@ -18,6 +18,7 @@ for (const f of process.argv.slice(2)) {
     try { C.parseFrom(C.fromFen(z.fen), z.moves); } catch { console.warn('skipped (illegal):', z.fen); continue; }
     const o = { fen: z.fen, moves: z.moves, r: z.r, th: z.th, src: z.src };
     if (z.kd) o.kd = z.kd;
+    for (const k of ['line', 'ph', 'mv']) if (z[k] !== undefined) o[k] = z[k]; // "After the opening" puzzles
     list.push(o); have.add(z.fen); added++;
   }
 }

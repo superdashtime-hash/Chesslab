@@ -7,8 +7,9 @@ A Chessly-style chess trainer that runs entirely in the browser. **Learn the gam
 ## Features
 
 ### 🎓 Learn
-32 interactive lessons in 9 chapters.
+38 interactive lessons in 10 chapters.
 - **Beginners (21 lessons):** how every piece moves (collect-the-stars levels), capturing and piece values, check / checkmate / stalemate, castling, promotion and en passant, basic checkmates against a defending computer (K+Q, K+R, two rooks), opening principles and first tactics.
+- **After the opening, 1200+ (6 lessons):** what to do once your opening line ends, starting from positions the opening courses actually reach: the slow Italian (neutralise the c4 bishop), the Carlsbad structure (central break vs minority attack), playing around the French Advance chain, the King's Indian race on opposite wings, opposite-side castling in the English Attack, and the isolated queen pawn. Each plan move is one of Stockfish's top choices.
 - **Advanced, 1600+ (11 lessons):**
   - *Advanced tactics:* discovered and double check (Réti–Tartakower 1910), removing the defender, decoys (Anastasia's mate, Philidor's legacy smothered mate), the Greek gift, overloaded defenders.
   - *Endgame technique:* opposition and key squares, the pawn breakthrough, the Lucena bridge, the Philidor defence (played from Black's side).
@@ -28,7 +29,8 @@ A Chessly-style chess trainer that runs entirely in the browser. **Learn the gam
 ![Study](docs/screenshots/study.png)
 
 ### 🧩 Puzzles
-- **284 puzzles** mined from games played out of the app's own opening lines, plus classic mating patterns. Each one is verified by search to have a **single winning first move**.
+- **324 puzzles** mined from games played out of the app's own opening lines, plus classic mating patterns. Each one is verified by search to have a **single winning first move**.
+- **After the opening (40 puzzles, ~1250–1650):** a phase filter for early-middlegame tactics (moves 9–30) that arose right after real course lines. Each card names the line it came from. They were mined with Stockfish 16 (`tools/mine-middlegame.mjs`) and kept only when every solving move is the only winning one at depth 22.
 - Puzzle rating (Elo-style), streaks, level and theme filters (mate in 1–5, forks, skewers, back rank, win material…).
 - Wrong move? The board **plays the opponent's best reply with an arrow and explains why it works**, then lets you try again.
 - "Why it works" summary after each puzzle, with material count and mating-pattern names.
@@ -147,6 +149,7 @@ tools/
   build.mjs                ← resolves includes → index.html
   test.mjs                 ← test suite (node:test)
   mine-puzzles.mjs         ← mine new puzzles from the opening lines
+  mine-middlegame.mjs      ← mine "After the opening" puzzles with Stockfish (dev only)
   add-puzzles.mjs          ← merge mined puzzles into data/puzzles.js
   lib/load.mjs             ← loads the browser sources into Node for tools/tests
 docs/screenshots/          ← README images
@@ -166,6 +169,14 @@ firebase.json              ← Firebase CLI config (rules deploy + local emulato
 ```bash
 node tools/mine-puzzles.mjs --mode hard --count 20 --out mined.json   # easy | medium | hard
 node tools/add-puzzles.mjs mined.json
+npm test
+```
+
+### Add "After the opening" puzzles (needs a Stockfish binary)
+
+```bash
+node tools/mine-middlegame.mjs --stockfish /usr/games/stockfish --count 40 --workers 3 --out mined-mg.json
+node tools/add-puzzles.mjs mined-mg.json
 npm test
 ```
 

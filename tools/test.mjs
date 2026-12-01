@@ -294,3 +294,15 @@ test('lessons: every scripted line and task is legal, with a hint for each of yo
   }
   assert.ok(lines >= 9 && advanced >= 11, `advanced lessons present (${advanced} lessons, ${lines} lines)`);
 });
+
+test('puzzles: "After the opening" set comes from real course lines, early in the middlegame', () => {
+  const mid = C.PUZZLES.filter((z) => z.ph === 'mid');
+  assert.ok(mid.length >= 40, `${mid.length} middlegame puzzles`);
+  const names = new Set(C.COURSES.flatMap((c) => c.lines.map((l) => c.name + '|' + l[0])));
+  for (const z of mid) {
+    assert.ok(names.has(z.src + '|' + z.line), `${z.src}: ${z.line} is a course line`);
+    assert.ok(z.mv >= 5 && z.mv <= 30, `${z.fen}: move ${z.mv}`);
+    assert.ok(z.r >= 1200 && z.r <= 2300, `${z.fen}: rating ${z.r}`);
+    assert.equal(z.moves.split(' ').length % 2, 0, `${z.fen}: ends on your move`);
+  }
+});
