@@ -19,13 +19,14 @@ jobs:
           node-version: 20
       - name: Build and test
         run: npm test
-      - name: Check that the committed index.html is up to date
-        run: git diff --exit-code -- index.html || (echo "::error::index.html is stale — run 'npm run build' and commit it" && exit 1)
+      - name: Check that the committed index.html and sw.js are up to date
+        run: git diff --exit-code -- index.html sw.js || (echo "::error::index.html or sw.js is stale — run 'npm run build' and commit them" && exit 1)
       - name: Prepare site
         if: github.event_name != 'pull_request'
         run: |
           mkdir -p _site/docs
-          cp index.html _site/
+          cp index.html sw.js manifest.webmanifest privacy.html _site/
+          cp -r icons vendor _site/
           cp -r docs/screenshots _site/docs/
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3

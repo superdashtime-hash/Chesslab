@@ -1,5 +1,5 @@
 // Chess Lab — Play tab: games against bots rated 100–3000.
-// Built-in engine (src/play-worker.js) for every level; Stockfish 10 (loaded from cdnjs) takes over
+// Built-in engine (src/play-worker.js) for every level; Stockfish 10 (bundled in vendor/stockfish) takes over
 // from 1500 up when it's available, with automatic fallback to the built-in engine.
 const SF_URL='https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js';
 const BANDS=[[100,'Sprout','Still learning how the pieces move. Hangs pieces often.'],[500,'Scout','Knows the rules and the basics, but blunders regularly.'],
@@ -28,12 +28,20 @@ $('pcol').addEventListener('click',e=>{const b=e.target.closest('[data-pc]');if(
 $('pgo').onclick=()=>startGame(null);
 // ---- engines ----
 function worker(){if(PL.w)return PL.w;const url=URL.createObjectURL(new Blob([$('core').textContent+'\n'+$('playsrc').textContent],{type:'text/javascript'}));PL.w=new Worker(url);return PL.w}
-function sfInit(){if(PL.sfState!=='idle')return;PL.sfState='loading';
-  try{const url=URL.createObjectURL(new Blob([`try{importScripts('${SF_URL}')}catch(e){postMessage('sf-load-failed')}`],{type:'text/javascript'}));PL.sf=new Worker(url)}catch(e){PL.sfState='failed';return}
-  const t=setTimeout(()=>{if(PL.sfState==='loading'){PL.sfState='failed';try{PL.sf.terminate()}catch(_){}}},15000);
-  PL.sf.onmessage=e=>{const s=String(e.data);if(s==='sf-load-failed'){PL.sfState='failed';clearTimeout(t);if(PL.sfCb){const cb=PL.sfCb;PL.sfCb=null;cb(null)}return}if(s==='uciok'){PL.sfState='ready';clearTimeout(t)}if(PL.sfCb&&s.startsWith('bestmove')){const cb=PL.sfCb;PL.sfCb=null;cb(s.split(' ')[1])}};
-  PL.sf.onerror=()=>{PL.sfState='failed';clearTimeout(t);if(PL.sfCb){const cb=PL.sfCb;PL.sfCb=null;cb(null)}};
-  PL.sf.postMessage('uci')}
+// Stockfish sources, in order: bundled WebAssembly build, bundled asm.js build (vendor/stockfish, GPL-3.0),
+// the same asm.js file on cdnjs (e.g. when index.html is opened as a file), then the built-in engine.
+function sfSources(){const s=[];if(location.protocol!=='file:'){if(typeof WebAssembly==='object')s.push('vendor/stockfish/stockfish.wasm.js');s.push('vendor/stockfish/stockfish.js')}s.push('cdn');return s}
+function sfInit(){if(PL.sfState!=='idle')return;PL.sfState='loading';const srcs=sfSources();let t=0;
+  const drop=()=>{if(PL.sfCb){const cb=PL.sfCb;PL.sfCb=null;cb(null)}};
+  const next=()=>{clearTimeout(t);if(PL.sf)try{PL.sf.terminate()}catch(_){}PL.sf=null;const src=srcs.shift();
+    if(!src){PL.sfState='failed';drop();return}
+    try{PL.sf=new Worker(src==='cdn'?URL.createObjectURL(new Blob([`try{importScripts('${SF_URL}')}catch(e){postMessage('sf-load-failed')}`],{type:'text/javascript'})):src)}catch(e){next();return}
+    PL.sfSrc=src;t=setTimeout(()=>{if(PL.sfState==='loading')next()},src==='cdn'?15000:8000);
+    PL.sf.onmessage=e=>{const s=String(e.data);if(s==='sf-load-failed'){next();return}if(s==='uciok'){PL.sfState='ready';clearTimeout(t)}
+      if(PL.sfCb&&s.startsWith('bestmove')){const cb=PL.sfCb;PL.sfCb=null;cb(s.split(' ')[1])}};
+    PL.sf.onerror=e=>{if(e&&e.preventDefault)e.preventDefault();if(PL.sfState==='loading')next();else{PL.sfState='failed';clearTimeout(t);drop()}};
+    PL.sf.postMessage('uci')};
+  next()}
 const uci=m=>sqName(m.from)+sqName(m.to)+(m.promo?m.promo.toLowerCase():'');
 function engineMove(P,cb,hint){
   const viaBuiltin=()=>{const w=worker();w.onmessage=e=>{const d=e.data;cb(legal(P).find(m=>m.from===d.from&&m.to===d.to&&(m.promo||null)===d.promo))};

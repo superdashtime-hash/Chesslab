@@ -306,3 +306,34 @@ test('puzzles: "After the opening" set comes from real course lines, early in th
     assert.equal(z.moves.split(' ').length % 2, 0, `${z.fen}: ends on your move`);
   }
 });
+
+test('app packaging: PWA manifest, icons, service worker, privacy policy, bundled Stockfish, Capacitor', () => {
+  const read = (f) => readFileSync(join(ROOT, f));
+  const png = (f) => { const b = read(f); return [b.readUInt32BE(16), b.readUInt32BE(20), b[25]]; }; // width, height, colour type
+  const m = JSON.parse(read('manifest.webmanifest'));
+  assert.equal(m.display, 'standalone');
+  assert.equal(m.start_url, './');
+  for (const i of [...m.icons, ...m.screenshots]) { const [w, h] = png(i.src); assert.equal(`${w}x${h}`, i.sizes, `${i.src} size`); }
+  assert.ok(m.icons.some((i) => i.purpose === 'maskable') && m.icons.some((i) => i.sizes === '512x512'));
+  const [aw, ah, act] = png('icons/apple-touch-icon.png'); assert.ok(aw === 180 && ah === 180 && act === 2, 'apple-touch-icon 180px, no alpha');
+  const [iw, , ict] = png('resources/icon.png'); assert.ok(iw === 1024 && ict === 2, 'store icon 1024px, no alpha (App Store rule)');
+  // service worker: built from src/sw.js, caches files that exist
+  const sw = read('sw.js').toString();
+  assert.match(sw, /const VERSION = '[0-9a-f]{12}'/, 'sw.js is built (run npm run build)');
+  for (const f of JSON.parse(sw.match(/const CORE = (\[[^\]]+\])/)[1].replace(/'/g, '"'))) if (f !== './') assert.ok(existsSync(join(ROOT, f)), `sw caches missing file ${f}`);
+  const html = read('index.html').toString();
+  for (const s of ['rel="manifest"', 'apple-touch-icon', "register('sw.js')", 'privacy.html']) assert.ok(html.includes(s), `index.html: ${s}`);
+  // privacy policy and account deletion
+  const pp = read('privacy.html').toString();
+  for (const s of ['Delete account', 'Firebase', 'no analytics']) assert.ok(pp.includes(s), `privacy.html mentions ${s}`);
+  for (const id of ['ldelopen', 'ldelyes', 'lapple', 'lgoogle']) assert.ok(html.includes(`id="${id}"`), `account dialog has #${id}`);
+  // bundled Stockfish (GPL-3.0) with its license and source note
+  for (const f of ['stockfish.js', 'stockfish.wasm.js', 'stockfish.wasm', 'Copying.txt', 'README.md']) assert.ok(existsSync(join(ROOT, 'vendor/stockfish', f)), f);
+  assert.match(read('vendor/stockfish/Copying.txt').toString(), /GNU GENERAL PUBLIC LICENSE\s+Version 3/);
+  // Capacitor + modular Firebase SDK
+  const cap = JSON.parse(read('capacitor.config.json'));
+  assert.equal(cap.webDir, 'www');
+  assert.deepEqual(cap.plugins.FirebaseAuthentication.providers.sort(), ['apple.com', 'google.com']);
+  const on = read('src/online.js').toString();
+  assert.ok(!/firebase\.(auth|database|initializeApp)\b|compat\.js/.test(on), 'online.js uses the modular SDK only');
+});

@@ -1,7 +1,7 @@
 {
   "name": "chess-lab",
   "version": "1.0.0",
-  "description": "A Chessly-style chess trainer: learn the game, drill 300+ opening lines with spaced repetition, and solve engine-verified puzzles. One static HTML file.",
+  "description": "A Chessly-style chess trainer: learn the game, drill 500+ opening lines with spaced repetition, solve engine-verified puzzles, and play bots or friends. A static website, an installable PWA, and iOS/Android apps via Capacitor.",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,8 +9,24 @@
     "test": "node tools/build.mjs && node --test tools/test.mjs",
     "mine": "node tools/mine-puzzles.mjs",
     "add-puzzles": "node tools/add-puzzles.mjs",
-    "serve": "npx --yes serve ."
+    "serve": "npx --yes serve .",
+    "build:app": "node tools/build.mjs && node tools/build-app.mjs",
+    "cap:sync": "npm run build:app && cap sync",
+    "cap:ios": "npm run cap:sync && cap open ios",
+    "cap:android": "npm run cap:sync && cap open android",
+    "app:assets": "capacitor-assets generate --ios --android --assetPath resources --iconBackgroundColor '#111318' --iconBackgroundColorDark '#111318' --splashBackgroundColor '#ffffff' --splashBackgroundColorDark '#111318'",
+    "icons": "node tools/make-icons.cjs"
   },
-  "engines": { "node": ">=18" },
-  "license": "MIT"
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@capacitor-firebase/authentication": "^8.7.0",
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/ios": "^9.0.0"
+  }
 }

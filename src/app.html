@@ -4,6 +4,8 @@
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Chess Lab"><meta name="format-detection" content="telephone=no">
 <title>Chess Lab</title>
+<meta name="description" content="Learn chess, drill 500+ opening lines with spaced repetition, solve puzzles, and play bots or friends.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/favicon.svg" type="image/svg+xml"><link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Symbols+2&text=%E2%99%9A%E2%99%9B%E2%99%9C%E2%99%9D%E2%99%9E%E2%99%9F&display=block" rel="stylesheet">
@@ -240,6 +242,12 @@ dialog:not([open]){display:none}
   .bwrap{position:sticky;top:max(6px,env(safe-area-inset-top))}}
 /* two-column layouts: keep the board in view while the panel scrolls */
 @media (min-width:901px){.bwrap{position:sticky;top:12px}}
+.abtn{display:flex;align-items:center;justify-content:center;gap:8px;background:#000;color:#fff;margin-bottom:10px}.abtn svg{width:20px;height:20px}
+:root[data-theme=dark] .abtn{background:#fff;color:#000}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .abtn{background:#fff;color:#000}}
+.lpriv{margin:14px 0 0;font-size:13px;color:var(--mut)}.lpriv a,.foot a{color:inherit}
+.ldanger{color:var(--mut);margin-top:14px;display:block}
+.ldel{margin-top:12px;border-top:1px solid var(--line);padding-top:14px}.ldel h3{font-size:18px}.ldel .muted{font-size:14px;margin:6px 0 12px}.ldel .inp{margin-bottom:10px}
+.btn.danger{background:#d32626;color:#fff}
 </style></head><body>
 <main class="wrap">
 <header class="hdr"><div class="brand"><i aria-hidden="true"></i>Chess Lab</div><div class="hdrr"><div class="seg tabs" id="tabs"><button data-t="learn" aria-pressed="false">Learn</button><button data-t="open" aria-pressed="true">Openings</button><button data-t="pz" aria-pressed="false">Puzzles</button><button data-t="play" aria-pressed="false">Play</button></div><button class="chip acct hide" id="acct">Sign in</button></div></header>
@@ -300,7 +308,7 @@ dialog:not([open]){display:none}
   <div class="ctl"><span>Group by</span><div class="chips" id="grpby"></div></div>
   <div class="shuf"><p><b>Shuffle practice</b><span id="shufinfo"></span></p><div class="chips" id="shufpool"></div><button class="btn pri" id="shufgo">Shuffle</button></div>
   <div id="shelf"></div>
-  <p class="foot">Progress is saved in this browser — sign in to keep it across devices. Lines are main-line theory chosen for practical play; “Learn” shows each move, “Drill” tests you from memory, “Explore” lets you step through freely.</p>
+  <p class="foot">Progress is saved in this browser — sign in to keep it across devices. Lines are main-line theory chosen for practical play; “Learn” shows each move, “Drill” tests you from memory, “Explore” lets you step through freely. <a href="privacy.html">Privacy policy</a>.</p>
 </section>
 <section id="study" class="study hide">
   <div class="bwrap" id="bwrap"><div class="evbar hide" id="evbar"><i></i><span></span></div><div class="board" id="board"><div id="rvbadge" class="hide"></div><svg id="arrows" viewBox="0 0 8 8"></svg><svg id="ann" viewBox="0 0 8 8"></svg></div>
@@ -328,6 +336,7 @@ dialog:not([open]){display:none}
     <h2 id="lhd">Sign in</h2>
     <p class="muted">Sign in to save your progress across devices and play friends online.</p>
     <p class="lmsg" id="lmsg" role="alert"></p>
+    <button class="btn abtn" id="lapple"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 12.4c-.02-2.3 1.88-3.4 1.97-3.46-1.07-1.57-2.74-1.78-3.33-1.8-1.42-.14-2.77.83-3.49.83-.72 0-1.83-.81-3.01-.79-1.55.02-2.98.9-3.78 2.29-1.61 2.8-.41 6.94 1.16 9.21.77 1.11 1.68 2.36 2.88 2.31 1.16-.05 1.6-.75 3-.75s1.79.75 3.01.73c1.25-.02 2.04-1.13 2.8-2.24.88-1.29 1.24-2.54 1.26-2.6-.03-.01-2.42-.93-2.47-3.73zM14.06 5.65c.64-.77 1.07-1.85.95-2.92-.92.04-2.03.61-2.69 1.38-.59.68-1.11 1.78-.97 2.83 1.02.08 2.07-.52 2.71-1.29z"/></svg>Continue with Apple</button>
     <button class="btn gbtn" id="lgoogle"><b aria-hidden="true">G</b>Continue with Google</button>
     <div class="or"><span>or with email</span></div>
     <form id="lform" class="lform">
@@ -337,6 +346,7 @@ dialog:not([open]){display:none}
       <button class="btn pri" id="lsubmit">Sign in</button>
     </form>
     <p class="lalt"><button class="lnk" id="lmode">New here? Create an account</button><button class="lnk" id="lreset">Forgot password?</button></p>
+    <p class="lpriv">By signing in you agree to the <a href="privacy.html" target="_blank" rel="noopener">privacy policy</a>.</p>
   </div>
   <div id="lout" class="hide">
     <h2 id="loname"></h2>
@@ -346,6 +356,15 @@ dialog:not([open]){display:none}
     <div class="ojoin"><input class="inp" id="lrename" maxlength="40" autocomplete="nickname"><button class="btn" id="lsave">Save</button></div>
     <p class="lmsg ok" id="lomsg" role="status"></p>
     <button class="btn" id="lsignout">Sign out</button>
+    <button class="lnk ldanger" id="ldelopen">Delete account…</button>
+    <div class="ldel hide" id="ldelbox">
+      <h3>Delete your account?</h3>
+      <p class="muted">This permanently deletes your Chess Lab account and the progress saved in it. Progress on this device stays. Online games you played keep your display name. This can’t be undone.</p>
+      <input class="inp hide" id="ldelpw" type="password" placeholder="Your password" autocomplete="current-password" aria-label="Password">
+      <p class="lmsg" id="ldelmsg" role="alert"></p>
+      <div class="row"><button class="btn" id="ldelno">Keep my account</button><button class="btn danger" id="ldelyes">Delete account</button></div>
+    </div>
+    <p class="lpriv"><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>
   </div>
 </dialog>
 <script type="text/plain" id="playsrc">/*@include src/play-worker.js*/</script>
@@ -786,5 +805,8 @@ function popNote(){if(S.kind!=='open'||!S.c)return'';const st=MASTER_STATS[S.c.i
   const r=st.top.find(x=>x[0]===san);return r?`Masters play this ${pct(r,st.total)}% of the time. `:''}
 home();
 }
+// installable website + offline support (the native app ships its files itself, so it skips this)
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()))
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 </body></html>

@@ -1,0 +1,21 @@
+{
+  "appId": "io.github.superdashtimehash.chesslab",
+  "appName": "Chess Lab",
+  "webDir": "www",
+  "backgroundColor": "#111318",
+  "plugins": {
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": ["google.com", "apple.com"]
+    }
+  },
+  "experimental": {
+    "ios": {
+      "spm": {
+        "swiftToolsVersion": "6.1",
+        "packageOptions": { "@capacitor-firebase/authentication": { "symlink": true } },
+        "packageTraits": { "@capacitor-firebase/authentication": ["Google"] }
+      }
+    }
+  }
+}

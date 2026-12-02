@@ -40,11 +40,11 @@ A Chessly-style chess trainer that runs entirely in the browser. **Learn the gam
 
 ### ♟️ Play
 - Full games against **bots rated 100–3000**, picked with a slider. Weak bots play shallow and noisy and blunder like real beginners; stronger bots search deeper.
-- **Stockfish 10** (loaded from cdnjs as a Web Worker) plays the levels from 1500 up, mapped to its *Skill Level* 0–20 and a think-time limit. If it can't load, the built-in engine takes over automatically, though it tops out at around 1500–1700.
+- **Stockfish 10** (bundled in `vendor/stockfish`, WebAssembly where supported, run as a Web Worker) plays the levels from 1500 up, mapped to its *Skill Level* 0–20 and a think-time limit. If it can't load, the built-in engine takes over automatically, though it tops out at around 1500–1700.
 - Bots open with real lines from the opening database. You get takebacks, hints, resign, resume an unfinished game and opening names. Records and recent games are saved.
 
 ### 🌐 Play friends online
-- **Sign in** with Google or email and password (Firebase Authentication). Your display name is what opponents see.
+- **Sign in** with email and password, Google, or Apple (Firebase Authentication). Your display name is what opponents see. In the iOS and Android apps, Google and Apple use the native sign-in sheets. You can **delete your account** and its cloud data from the account menu.
 - **Your progress follows your account.** While you're signed in, learned lines, lessons, puzzle rating and played games are saved to Firebase and merged with each device's own progress, so nothing earned on either side is lost.
 - **Host a game** (choose White, Black or random) and send your friend the 6-character code or the invite link; they **join** from the Play tab or by opening the link.
 - Moves sync live through the Firebase Realtime Database. Draw offers, resigning, rematches (colours swap) and an "opponent offline" notice are built in. Leave a game and pick it up later with **Resume**.
@@ -66,6 +66,11 @@ After a game (or from any game in *Recent games*), **Game review** works like Ch
 
 ### 🖊️ Board
 Lichess-style annotations: **right-click and drag for arrows, right-click a square for a circle** (Shift/Alt/Ctrl change colour). On touch devices use the **Draw** toggle. Smooth piece animations, tap-or-drag moves, light/dark theme, works great on phones.
+
+### 📲 Install it as an app
+- **Website as an app (PWA):** "Add to Home Screen" on iPhone or "Install app" in Chrome/Edge. Once installed, it works offline: lessons, openings, puzzles, bots and Stockfish game review need no connection.
+- **App Store and Google Play:** the repo includes Capacitor iOS and Android projects (`ios/`, `android/`). See **[docs/MOBILE.md](docs/MOBILE.md)** for the step-by-step guide to building and publishing them.
+- **[Privacy policy](privacy.html):** what is stored, where, and how to delete it.
 
 ### 📱 Works on every device
 - **Phones, tablets and desktops:** tested from 320px-wide phones up to 2560px monitors. Tabs get their own row on phones. When a phone is held sideways, the board sits beside the panel, sized to the screen height, and stays in view while you scroll. Safe areas around notches are respected.
@@ -115,6 +120,17 @@ Set `FIREBASE_EMULATORS` in `src/firebase-config.js` as described there, use `ap
 
 **How games are stored:** each game is `games/<CODE>` in the Realtime Database. The rules only let signed-in players read games. Only the host can create or cancel a game, and a free seat can be claimed only while the game is waiting. Each move must come from the player whose turn it is and must extend the move list. Both apps check every move with the same rules engine and ignore illegal ones.
 
+## Native apps (Capacitor)
+
+```bash
+npm install              # Capacitor 9 + the Firebase sign-in plugin (needs Node 24+)
+npm run cap:sync         # build, copy the app into www/, update ios/ and android/
+npm run cap:ios          # open in Xcode (Mac only)
+npm run cap:android      # open in Android Studio
+```
+
+Everything else — Firebase app registration, Sign in with Apple, signing, store listings — is in [docs/MOBILE.md](docs/MOBILE.md).
+
 ## Deploy to GitHub Pages
 
 The included workflow (`.github/workflows/ci.yml`) runs the tests on every push and pull request, and deploys `index.html` to GitHub Pages on pushes to `main`.
@@ -127,6 +143,11 @@ The included workflow (`.github/workflows/ci.yml`) runs the tests on every push 
 
 ```
 index.html                 ← the built app (single self-contained file)
+sw.js                      ← service worker (built from src/sw.js), manifest.webmanifest, icons/ → installable PWA
+privacy.html               ← privacy policy (linked from the app and the store listings)
+vendor/stockfish/          ← Stockfish 10 (GPL-3.0), bundled unmodified, with licence and source note
+capacitor.config.json      ← native app config; ios/ and android/ are the Capacitor projects (see docs/MOBILE.md)
+resources/                 ← app icon and splash artwork for the native apps (npm run app:assets)
 src/
   app.html                 ← page template: markup, styles, UI logic; pulls in the files below via /*@include*/
   rules.js                 ← board, legal move generation, SAN, FEN
@@ -150,7 +171,9 @@ data/
   puzzles.js               ← the puzzle set
   master-stats.js          ← top replies at each course's branch point (Lichess masters database)
 tools/
-  build.mjs                ← resolves includes → index.html
+  build.mjs                ← resolves includes → index.html, and builds sw.js
+  build-app.mjs            ← copies the app into www/ for Capacitor
+  make-icons.cjs           ← renders the icons and splash artwork
   test.mjs                 ← test suite (node:test)
   mine-puzzles.mjs         ← mine new puzzles from the opening lines
   mine-middlegame.mjs      ← mine "After the opening" puzzles with Stockfish (dev only)
@@ -196,7 +219,7 @@ Issues and pull requests are welcome — especially opening-theory corrections, 
 
 ## Notes & limitations
 
-- Bot ratings are approximate. Levels below ~1400 come from the built-in engine with tuned noise and blunder rates. Above that, the Elo → Stockfish skill mapping is an estimate, not calibrated against rated players. Stockfish is © the Stockfish authors (GPL-3.0); it's loaded at runtime from cdnjs and not bundled in this repo.
+- Bot ratings are approximate. Levels below ~1400 come from the built-in engine with tuned noise and blunder rates. Above that, the Elo → Stockfish skill mapping is an estimate, not calibrated against rated players. Stockfish is © the Stockfish authors and licensed under GPL-3.0. It's bundled unmodified in `vendor/stockfish/` with its licence and a link to its source, and runs as a separate Web Worker. The rest of Chess Lab is MIT.
 
 - Game Review classifications use win-chance thresholds similar to Chess.com's but aren't identical to them; a quick engine search per position (about 0.35–0.45 s) can disagree with a deep one. Without Stockfish, the built-in engine's evaluations are noticeably weaker.
 
