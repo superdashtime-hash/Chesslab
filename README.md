@@ -67,6 +67,10 @@ After a game (or from any game in *Recent games*), **Game review** works like Ch
 ### 🖊️ Board
 Lichess-style annotations: **right-click and drag for arrows, right-click a square for a circle** (Shift/Alt/Ctrl change colour). On touch devices use the **Draw** toggle. Smooth piece animations, tap-or-drag moves, light/dark theme, works great on phones.
 
+### 📱 Works on every device
+- **Phones, tablets and desktops:** tested from 320px-wide phones up to 2560px monitors. Tabs get their own row on phones. When a phone is held sideways, the board sits beside the panel, sized to the screen height, and stays in view while you scroll. Safe areas around notches are respected.
+- **Older browsers too:** colours use plain CSS variables rather than `light-dark()`. Board sizing falls back to a script where container units aren't supported, and there are small shims for `<dialog>` and `Array.prototype.at`. Supported: Safari/iOS 15+, Chrome/Edge 90+, Firefox 90+ and Samsung Internet 15+.
+
 <p align="center"><img src="docs/screenshots/learn.png" width="62%"> <img src="docs/screenshots/mobile-puzzles.png" width="22%"></p>
 
 ## Quick start
