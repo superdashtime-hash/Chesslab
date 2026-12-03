@@ -77,7 +77,7 @@ test('master stats: top replies are legal and every reply over 1% has a line', (
 });
 
 test('puzzles: replay legally; mate puzzles end in mate', () => {
-  assert.ok(C.PUZZLES.length > 250);
+  assert.ok(C.PUZZLES.length > 300);
   for (const [i, z] of C.PUZZLES.entries()) {
     const L = C.parseFrom(C.fromFen(z.fen), z.moves);
     assert.ok(L.mv.length >= (z.u ? 1 : 2), `puzzle ${i}: too short`);
@@ -295,11 +295,18 @@ test('lessons: every scripted line and task is legal, with a hint for each of yo
   assert.ok(lines >= 9 && advanced >= 11, `advanced lessons present (${advanced} lessons, ${lines} lines)`);
 });
 
-test('puzzles: "After the opening" set comes from real course lines, early in the middlegame', () => {
-  const mid = C.PUZZLES.filter((z) => z.ph === 'mid');
-  assert.ok(mid.length >= 40, `${mid.length} middlegame puzzles`);
+test('puzzles: real-game (Lichess) and course-mined sets are well formed', () => {
+  const ids = new Set();
+  for (const z of C.PUZZLES) { assert.ok(z.id && !ids.has(z.id), `unique id ${z.id}`); ids.add(z.id); assert.ok(['open', 'mid', 'end'].includes(z.ph), `${z.id}: phase`); }
+  const real = C.PUZZLES.filter((z) => z.id.startsWith('l'));
+  assert.ok(real.length >= 300, `${real.length} real-game puzzles`);
+  for (const t of ['Mate in 1', 'Mate in 2', 'Fork', 'Hanging piece', 'Back rank', 'Win material']) assert.ok(C.PUZZLES.some((z) => z.th === t), `theme ${t} present`);
+  const tiers = [0, 0, 0, 0]; for (const z of C.PUZZLES) tiers[z.r < 1200 ? 0 : z.r < 1600 ? 1 : z.r < 2000 ? 2 : 3]++;
+  assert.ok(tiers.every((n) => n >= 30), `every level has puzzles (${tiers})`);
+  const mined = C.PUZZLES.filter((z) => z.ph === 'mid' && !z.id.startsWith('l'));
+  assert.ok(mined.length >= 30, `${mined.length} course-mined puzzles`);
   const names = new Set(C.COURSES.flatMap((c) => c.lines.map((l) => c.name + '|' + l[0])));
-  for (const z of mid) {
+  for (const z of mined) {
     assert.ok(names.has(z.src + '|' + z.line), `${z.src}: ${z.line} is a course line`);
     assert.ok(z.mv >= 5 && z.mv <= 30, `${z.fen}: move ${z.mv}`);
     assert.ok(z.r >= 1200 && z.r <= 2300, `${z.fen}: rating ${z.r}`);
@@ -336,4 +343,17 @@ test('app packaging: PWA manifest, icons, service worker, privacy policy, bundle
   assert.deepEqual(cap.plugins.FirebaseAuthentication.providers.sort(), ['apple.com', 'google.com']);
   const on = read('src/online.js').toString();
   assert.ok(!/firebase\.(auth|database|initializeApp)\b|compat\.js/.test(on), 'online.js uses the modular SDK only');
+});
+
+test('game review: "played like" estimate follows the calibration table', async () => {
+  const vm = await import('node:vm');
+  const src = readFileSync(join(ROOT, 'src/review.js'), 'utf8');
+  const code = src.match(/const ELO_CAL=[\s\S]*?\n(?=const CORDER)/)[0];
+  const ctx = {}; vm.createContext(ctx); vm.runInContext(code + ';this.eloFrom=eloFrom;this.T=ELO_CAL;', ctx);
+  const T = ctx.T;
+  for (let i = 1; i < T.length; i++) for (const k of [1, 2, 3]) assert.ok(T[i][k] <= T[i - 1][k], 'win%-loss falls as rating rises');
+  let prev = Infinity;
+  for (let x = 0.5; x <= 12; x += 0.25) { const e = ctx.eloFrom(x); assert.ok(e.est <= prev, 'more loss → lower estimate'); assert.ok(e.lo <= e.est && e.est <= e.hi, 'estimate inside its range'); prev = e.est; }
+  const mid = T[Math.floor(T.length / 2)]; assert.ok(Math.abs(ctx.eloFrom(mid[2]).est - mid[0]) <= 50, 'a band’s median maps back to that band');
+  assert.ok(ctx.eloFrom(20).below && ctx.eloFrom(0.1).above);
 });

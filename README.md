@@ -29,8 +29,8 @@ A Chessly-style chess trainer that runs entirely in the browser. **Learn the gam
 ![Study](docs/screenshots/study.png)
 
 ### 🧩 Puzzles
-- **324 puzzles** mined from games played out of the app's own opening lines, plus classic mating patterns. Each one is verified by search to have a **single winning first move**.
-- **After the opening (40 puzzles, ~1250–1650):** a phase filter for early-middlegame tactics (moves 9–30) that arose right after real course lines. Each card names the line it came from. They were mined with Stockfish 16 (`tools/mine-middlegame.mjs`) and kept only when every solving move is the only winning one at depth 22.
+- **366 puzzles, almost all from real games:** 330 come from the [Lichess puzzle database](https://database.lichess.org/#puzzles) (CC0). They were picked from games that started with openings covered here, from popular, well-tested puzzles, and are balanced across levels and 20 themes (mates, forks, pins, skewers, back-rank mates, discovered attacks, deflection…). Their ratings are real Lichess puzzle ratings. Each was also checked with Stockfish for realism: the game was still competitive before the blunder. After solving one, you can open the original game on Lichess.
+- **Phase filter:** *Opening*, *After the opening* (middlegame) or *Endgame*. The middlegame set also includes 36 puzzles mined with Stockfish from games continued out of the course lines (`tools/mine-middlegame.mjs`).
 - Puzzle rating (Elo-style), streaks, level and theme filters (mate in 1–5, forks, skewers, back rank, win material…).
 - Wrong move? The board **plays the opponent's best reply with an arrow and explains why it works**, then lets you try again.
 - "Why it works" summary after each puzzle, with material count and mating-pattern names.
@@ -61,6 +61,7 @@ After every game against a bot or a friend, a **What to work on next** panel sug
 After a game (or from any game in *Recent games*), **Game review** works like Chess.com's and Lichess's:
 - every position is evaluated (Stockfish when it loads, otherwise the built-in engine), shown as an **evaluation bar** beside the board and an **evaluation graph** you can tap to jump to a move;
 - **accuracy %** for you and the bot, using Lichess's published win-chance and accuracy formulas;
+- **“Played like ~rating”** for both sides. It compares the game with 26,000 rated Lichess rapid and classical games, using the average win chance lost per move in competitive positions. One game is a rough guide (typically within ~450 points), so the Play page also shows your average over your last 20 reviewed games (~300 points after 3 games, ~230 after 8). Ratings are on the Lichess scale. The estimate needs Stockfish; see `tools/lichess/README.md` for how it was calibrated;
 - each move is rated **Brilliant, Best, Excellent, Good, Book, Inaccuracy, Mistake, Miss or Blunder**, with a badge on the board, the engine's better move drawn as a green arrow and an explanation of both;
 - **◀ Key moment / Key moment ▶** jumps between blunders, mistakes, misses and brilliancies.
 
@@ -177,6 +178,8 @@ tools/
   test.mjs                 ← test suite (node:test)
   mine-puzzles.mjs         ← mine new puzzles from the opening lines
   mine-middlegame.mjs      ← mine "After the opening" puzzles with Stockfish (dev only)
+  calibrate-elo.mjs        ← calibrates the “played like” rating estimate on rated games
+  lichess/                 ← import real-game puzzles and rated games from database.lichess.org (dev only)
   add-puzzles.mjs          ← merge mined puzzles into data/puzzles.js
   lib/load.mjs             ← loads the browser sources into Node for tools/tests
 docs/screenshots/          ← README images

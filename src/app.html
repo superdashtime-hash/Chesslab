@@ -248,6 +248,9 @@ dialog:not([open]){display:none}
 .ldanger{color:var(--mut);margin-top:14px;display:block}
 .ldel{margin-top:12px;border-top:1px solid var(--line);padding-top:14px}.ldel h3{font-size:18px}.ldel .muted{font-size:14px;margin:6px 0 12px}.ldel .inp{margin-bottom:10px}
 .btn.danger{background:#d32626;color:#fff}
+.lsrc{font-size:13px;color:var(--mut)}.lsrc a{color:inherit}
+.rvelo{display:block;margin-top:6px;font-size:12.5px;color:var(--mut)}.rvelo b{display:inline;font:700 14px Inter,sans-serif;color:var(--ink)}.rvelo i{display:block;font-style:normal;font-size:11.5px}
+.rvnote{margin:6px 0 0;font-size:12px;color:var(--mut)}
 </style></head><body>
 <main class="wrap">
 <header class="hdr"><div class="brand"><i aria-hidden="true"></i>Chess Lab</div><div class="hdrr"><div class="seg tabs" id="tabs"><button data-t="learn" aria-pressed="false">Learn</button><button data-t="open" aria-pressed="true">Openings</button><button data-t="pz" aria-pressed="false">Puzzles</button><button data-t="play" aria-pressed="false">Play</button></div><button class="chip acct hide" id="acct">Sign in</button></div></header>
@@ -277,7 +280,7 @@ dialog:not([open]){display:none}
 </section>
 <section id="pzhome" class="hide">
   <div class="top">
-    <div><h1>Puzzles</h1><p>Tactics taken from games played out of the openings in this app, plus classic mating patterns. Every puzzle has one winning answer. Your rating adjusts as you solve.</p></div>
+    <div><h1>Puzzles</h1><p>Tactics from real games that started with the openings in this app — mostly from the Lichess puzzle database, with their real ratings. Every puzzle has one winning answer. Your rating adjusts as you solve.</p></div>
     <div class="stats pzst" id="pzstats"></div>
   </div>
   <div class="ctl"><span>Phase</span><div class="chips" id="pzph"></div></div>
@@ -625,15 +628,15 @@ const SHORT=matchMedia('(max-width:950px) and (orientation:landscape) and (max-h
 function setTabs(){for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.t===tab)}
 function setStudy(){if(SHORT.matches)setTimeout(()=>{const b=$('bwrap');if(!$('study').classList.contains('hide')&&b.getBoundingClientRect().top>8)b.scrollIntoView({block:'start'})},60);const pz=S.kind!=='open',le=S.kind==='lesson';for(const e of document.querySelectorAll('.oc'))e.classList.toggle('hide',pz);$('moves').classList.toggle('hide',le);$('learnhome').classList.add('hide');$('playhome').classList.add('hide');$('back').textContent=S.kind==='play'||S.kind==='online'?'← Play':le?'← All lessons':S.kind==='pz'?'← All puzzles':'← All openings'}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;clearTimeout(S.timer);endShuffle();if(b.dataset.t!=='pz')genStop();if(b.dataset.t==='learn'){learnHome();return}if(b.dataset.t==='play'){playHome();return}if(b.dataset.t==='pz')pzHome();else home()});
-const PZ=PUZZLES.map((z,k)=>{const P0=fromFen(z.fen);const side=z.u?P0.t:(P0.t==='w'?'b':'w');return Object.assign(z,{k,side,id:'p'+k})});
+const PZ=PUZZLES.map((z,k)=>{const P0=fromFen(z.fen);const side=z.u?P0.t:(P0.t==='w'?'b':'w');return Object.assign(z,{k,side,id:z.id||'p'+k})});
 if(!store.pz)store.pz={r:800,n:0,att:{},ok:{},streak:0,best:0};const PS=store.pz;
 const thList=[...new Set(PZ.map(z=>z.th))].sort((a,b)=>(a.startsWith('Mate')?0:1)-(b.startsWith('Mate')?0:1)||a.localeCompare(b));
 const pzPool=()=>PZ.filter(z=>!z.gen&&(pzPh==='all'||z.ph===pzPh)&&(pzLvl==='all'||tier(z.r)===+pzLvl)&&(pzTh==='all'||z.th===pzTh));
 function pzHome(){tab='pz';setTabs();$('learnhome').classList.add('hide');$('playhome').classList.add('hide');$('study').classList.add('hide');$('home').classList.add('hide');$('pzhome').classList.remove('hide');
   const base=PZ.filter(z=>!z.gen),solved=base.filter(z=>PS.ok[z.id]).length;
   $('pzstats').innerHTML=`<div class="stat"><b>${Math.round(PS.r)}</b><span>puzzle rating</span></div><div class="stat"><b>${solved}/${base.length}</b><span>solved</span></div><div class="stat"><b>${PS.streak}</b><span>streak (best ${PS.best})</span></div>`;
-  const nMid=PZ.filter(z=>!z.gen&&z.ph==='mid').length;
-  $('pzph').innerHTML=[['all','All puzzles'],['mid',`After the opening (${nMid})`]].map(([k,t])=>`<button class="chip" data-ph="${k}" aria-pressed="${pzPh===k}">${t}</button>`).join('');
+  const nPh=k=>PZ.filter(z=>!z.gen&&z.ph===k).length;
+  $('pzph').innerHTML=[['all','All puzzles'],['open','Opening'],['mid','After the opening'],['end','Endgame']].filter(([k])=>k==='all'||nPh(k)).map(([k,t])=>`<button class="chip" data-ph="${k}" aria-pressed="${pzPh===k}">${t}${k==='all'?'':` (${nPh(k)})`}</button>`).join('');
   $('pzlvl').innerHTML=[['all','All levels'],...TIERS.map((t,k)=>[String(k),t[2]])].map(([k,t])=>`<button class="chip" data-v="${k}" aria-pressed="${pzLvl===k}">${t}</button>`).join('');
   $('pzth').innerHTML=[['all','All themes'],...thList.map(t=>[t,t])].map(([k,t])=>`<button class="chip" data-th="${k}" aria-pressed="${pzTh===k}">${t}</button>`).join('');
   const pool=pzPool().sort((a,b)=>a.r-b.r);
@@ -646,7 +649,7 @@ function pzHome(){tab='pz';setTabs();$('learnhome').classList.add('hide');$('pla
 function pzCard(z,ci){{const b=fromFen(z.fen);const P1=z.u?b:make(b,parseFrom(b,z.moves.split(' ')[0]).mv[0].m);
       const sqs=Array.from({length:64},(_,q)=>{const s=z.side==='b'?63-q:q;const dk=((s>>3)+(s&7))%2;return `<i class="${dk?'d':''}">${P1.b[s]?glyph(P1.b[s]).replace('pc ',''):''}</i>`}).join('');
       const st=z.gen?(z.solved?'<span class="res ok">Solved</span>':'<span class="res">Unrated</span>'):PS.ok[z.id]?'<span class="res ok">Solved</span>':PS.att[z.id]!==undefined?'<span class="res no">Missed</span>':'';
-      return `<button class="card" data-z="${z.k}" style="animation-delay:${Math.min(ci,16)*30}ms"><div class="mini">${sqs}</div><div><h3>${z.name||z.th}</h3><small>${z.side==='w'?'White':'Black'} to move · ${z.src}${z.line?': '+z.line:''}${z.mv?' · move '+z.mv:''}</small>${lvTag(z.r)}<br>${st}</div></button>`}}
+      return `<button class="card" data-z="${z.k}" style="animation-delay:${Math.min(ci,16)*30}ms"><div class="mini">${sqs}</div><div><h3>${z.name||z.th}</h3><small>${z.side==='w'?'White':'Black'} to move · ${z.src}${z.line?': '+z.line:''}${z.mv?' · move '+z.mv:''}${/^l/.test(z.id||'')?' · real game':''}</small>${lvTag(z.r)}<br>${st}</div></button>`}}
 $('pzlvl').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){pzLvl=b.dataset.v;pzHome()}});
 $('pzth').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(b){pzTh=b.dataset.th;pzHome()}});
 $('pzph').addEventListener('click',e=>{const b=e.target.closest('[data-ph]');if(b){pzPh=b.dataset.ph;pzHome()}});
@@ -726,6 +729,7 @@ function whyPanel(){const w=$('why'),pzDone=S.kind==='pz'&&(S.done||S.mode==='ex
   if(!pzDone&&!ex){w.classList.add('hide');return}
   const n=S.L.mv.length,upto=ex?n:n,me=userSide();
   let h=`<h4>${S.kind==='pz'?'Why it works':'Move by move'}</h4>`;if(S.kind==='pz')h+=`<p class="sum">${pzSummary()}</p>`;
+  {const z=PZ[S.pz];if(S.kind==='pz'&&z&&/^l/.test(z.id||''))h+=`<p class="sum lsrc">From a real game${z.mv?` (move ${z.mv})`:''} · <a href="https://lichess.org/training/${z.id.slice(1)}" target="_blank" rel="noopener">see it on Lichess</a></p>`}
   for(let i=0;i<upto;i++){const cur=ex&&i===S.view-1;const tx=S.kind==='pz'&&i===0&&!PZ[S.pz].u?`The mistake — it allows ${S.L.mv[1].san}.`:XP(i);h+=`<button data-wv="${i+1}" class="${cur?'cur':''} ${S.L.pos[i].t===me?'me':''}"><b>${num(i)}${S.L.mv[i].san}</b><span>${tx}</span></button>`}
   w.innerHTML=h;w.classList.remove('hide');const c=w.querySelector('.cur');if(c){const t=c.offsetTop-w.offsetTop;if(t<w.scrollTop||t>w.scrollTop+w.clientHeight-40)w.scrollTop=t-w.clientHeight/2}}
 $('why').addEventListener('click',e=>{const b=e.target.closest('[data-wv]');if(!b)return;if(S.mode!=='explore'){S.mode='explore';clearTimeout(S.timer);S.done=true}go(+b.dataset.wv)});

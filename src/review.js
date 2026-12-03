@@ -6,6 +6,21 @@ const WP=cp=>50+50*(2/(1+Math.exp(-0.00368208*cp))-1);              // win % for
 const MACC=d=>Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*d)-3.1669)); // move accuracy from win% drop
 const CLS={brilliant:['Brilliant','!!','#1baca6'],best:['Best','★','#5c9d33'],excellent:['Excellent','!','#7bae4a'],good:['Good','✓','#93b55f'],
   book:['Book','B','#a88865'],inaccuracy:['Inaccuracy','?!','#e6b220'],mistake:['Mistake','?','#e8832a'],miss:['Miss','✕','#d8584e'],blunder:['Blunder','??','#c93430']};
+// "Played like ~rating": calibrated on 26,155 player-games from rated Lichess rapid and classical games
+// (tools/calibrate-elo.mjs). Measure: average win chance lost per move in competitive positions (|eval| < 4 pawns,
+// book moves excluded). Table: for each rating band, that measure's 25th / 50th / 75th percentile.
+// The estimate is the rating whose typical game matches yours; the range is the ratings for which your game is
+// in the middle half. Ratings are Lichess (Glicko-2) ratings.
+// Game review's quick analysis (Stockfish 10, 0.35 s a position) measures larger losses than Lichess's deep server
+// evaluations, so its value is first mapped onto Lichess's scale (APP_FIX, fitted on 286 player-games from 160 real
+// rated games run through this review). Checked on those games: one game is a rough guide (typical error ~450
+// points); the average of 3 / 8 reviewed games is closer (~300 / ~230 points).
+const ELO_CAL=[[650,6.08,8.05,11.11],[750,5.7,8,10.48],[850,5.45,7.69,10.32],[950,4.85,6.65,9.1],[1050,4.25,6.15,8.32],[1150,4.1,5.75,7.76],[1250,3.95,5.53,7.44],[1350,3.55,5.01,6.79],[1450,3.49,4.97,6.64],[1550,3.23,4.63,6.22],[1650,3.02,4.29,5.67],[1750,2.88,4.13,5.48],[1850,2.67,3.87,5.15],[1950,2.57,3.64,4.88],[2050,2.27,3.35,4.61],[2150,2.06,3.15,4.26],[2250,1.75,2.78,4.07],[2350,1.47,2.41,3.56],[2450,1.28,2.34,3.56]];
+const APP_FIX=x=>Math.max(0,Math.exp(-1.471+1.4*Math.log(x+0.3))-0.3);
+function eloFrom(x){const T=ELO_CAL,n=T.length;
+  const inv=k=>{if(x>=T[0][k])return T[0][0]-50;if(x<=T[n-1][k])return T[n-1][0]+50;
+    for(let i=0;i<n-1;i++)if(x<=T[i][k]&&x>=T[i+1][k])return T[i][0]+(T[i][k]-x)/(T[i][k]-T[i+1][k])*(T[i+1][0]-T[i][0])};
+  const r50=v=>Math.round(v/50)*50;return{est:r50(inv(2)),lo:r50(inv(1)),hi:r50(inv(3)),below:x>=T[0][2],above:x<=T[n-1][2]}}
 const CORDER=['brilliant','best','excellent','good','book','inaccuracy','mistake','miss','blunder'];
 const capV=v=>Math.max(-2000,Math.min(2000,v));
 function fmtEv(cp){if(Math.abs(cp)>=9000){const n=Math.max(1,Math.round((10000-Math.abs(cp))/2));return (cp>0?'':'-')+'M'+n}return (cp>0?'+':'')+(cp/100).toFixed(1)}
@@ -22,9 +37,9 @@ function evalPos(P,cb){const L=legal(P);
       fromSide(Math.max(-10000,Math.min(10000,v)),L.find(x=>x.from===d.from&&x.to===d.to&&(x.promo||null)===d.promo)||null)};
     w.postMessage({analyse:true,P,ms:450})}}
 let sfHandler=null;
-function startReview(){if(PL.sf)sfHandler=PL.sf.onmessage;RV.on=true;RV.done=false;RV.ev=[];RV.best=[];RV.cls=[];RV.drop=[];RV.acc={};RV.gid=S.L;RV.n=S.L.pos.length;
+function startReview(){if(PL.sf)sfHandler=PL.sf.onmessage;RV.on=true;RV.done=false;RV.ev=[];RV.best=[];RV.cls=[];RV.drop=[];RV.acc={};RV.perf={};RV.gid=S.L;RV.n=S.L.pos.length;
   RV.book=bookPlies();S.mode='explore';S.done=true;S.view=Math.min(1,S.L.mv.length);$('bwrap').classList.add('rev');ui();exCoach();
-  let i=0;const step=()=>{if(!RV.on||RV.gid!==S.L)return;if(i>=RV.n){RV.done=true;classify();ui();exCoach();return}
+  let i=0;const step=()=>{if(!RV.on||RV.gid!==S.L)return;if(i>=RV.n){RV.done=true;classify();perfRecord();ui();exCoach();return}
     evalPos(S.L.pos[i],r=>{if(!RV.on||RV.gid!==S.L)return;RV.ev[i]=r.v;RV.best[i]=r.m;i++;classify();reviewPanel();evBar();if(i%4===0||i===RV.n)exCoach();setTimeout(step,0)})};
   if(useSF(3000)&&PL.sfState==='idle')sfInit();
   const wait=Date.now();const go0=()=>{if(PL.sfState==='loading'&&Date.now()-wait<6000)return setTimeout(go0,150);if(PL.sf)sfHandler=PL.sf.onmessage;step()};go0()}
@@ -44,7 +59,22 @@ function classify(){const mv=S.L.mv;
     RV.cls[i]=c}
   for(const s of['w','b']){const a=[];mv.forEach((x,i)=>{if(S.L.pos[i].t===s&&RV.drop[i]!==undefined)a.push(RV.cls[i]==='book'?100:MACC(RV.drop[i]))});
     // Lichess-style blend of the arithmetic and harmonic means
-    RV.acc[s]=a.length?Math.round((a.reduce((p,x)=>p+x,0)/a.length+a.length/a.reduce((p,x)=>p+1/Math.max(x,1),0))/2*10)/10:null}}
+    RV.acc[s]=a.length?Math.round((a.reduce((p,x)=>p+x,0)/a.length+a.length/a.reduce((p,x)=>p+1/Math.max(x,1),0))/2*10)/10:null;
+    // "played like": win chance lost in competitive positions, outside the opening book
+    const d=[];mv.forEach((x,i)=>{if(S.L.pos[i].t===s&&i>=RV.book&&RV.drop[i]!==undefined&&Math.abs(RV.ev[i])<400)d.push(RV.drop[i])});
+    const x=d.length?APP_FIX(d.reduce((p,x)=>p+x,0)/d.length):0;
+    RV.perf=RV.perf||{};RV.perf[s]=PL.sfState!=='ready'?{n:d.length,noSF:true}:d.length>=8?Object.assign({n:d.length,x},eloFrom(x)):{n:d.length}}}
+// Remember each reviewed game's measure (your side) so several games can be averaged — much more reliable than one.
+function perfRecord(){const p=RV.perf&&RV.perf[PL.user];if(!p||p.x===undefined)return;const sans=S.L.mv.map(x=>x.san).join(' ');
+  const g=[...store.play.games].reverse().find(x=>x.sans===sans&&x.col===PL.user);if(g){g.wpl=Math.round(p.x*1000)/1000;g.wn=p.n;save()}}
+function strengthEstimate(){const gs=store.play.games.filter(x=>typeof x.wpl==='number').slice(-20);if(gs.length<3)return null;
+  const m=gs.reduce((s,x)=>s+x.wpl*x.wn,0)/gs.reduce((s,x)=>s+x.wn,0),e=eloFrom(m),k=Math.pow(gs.length,-0.32),r50=v=>Math.round(v/50)*50;
+  return{n:gs.length,est:e.est,lo:r50(e.est-(e.est-e.lo)*k),hi:r50(e.est+(e.hi-e.est)*k),below:e.below,above:e.above}}
+const perfShort=p=>!p||p.est===undefined?'':p.below?'under '+(ELO_CAL[0][0]):p.above?(ELO_CAL[ELO_CAL.length-1][0])+'+':'~'+p.est;
+function perfHtml(s){const p=RV.perf&&RV.perf[s];if(!RV.done||!p)return'';
+  if(p.noSF)return'<span class="rvelo">Rating estimate needs Stockfish</span>';
+  if(p.est===undefined)return'<span class="rvelo">Too few moves to estimate a rating</span>';
+  return`<span class="rvelo" title="Estimated from this game only, calibrated on 26,000 rated Lichess games. One game is a small sample.">Played like <b>${perfShort(p)}</b><i>likely ${p.lo}–${p.hi}</i></span>`}
 function evBar(){const el=$('evbar');if(!RV.on){el.classList.add('hide');return}el.classList.remove('hide');
   const v=RV.ev[S.view];const w=v===undefined?50:Math.abs(v)>=9000?(v>0?100:0):WP(capV(v));
   el.querySelector('i').style.height=(flip()?w:100-w)+'%';el.classList.toggle('fl',flip());
@@ -55,7 +85,9 @@ function reviewPanel(){const el=$('review');if(!RV.on){el.classList.add('hide');
   const cm=cnt(me),co=cnt(op),prog=Math.min(RV.ev.length,RV.n);
   let h=`<div class="rvhead"><h3>Game Review</h3><span>${RV.done?(PL.sfState==='ready'?'Stockfish 10':'Built-in engine'):`Analysing ${prog}/${RV.n}…`}</span></div>`;
   if(!RV.done)h+=`<div class="bar"><s style="width:${prog/RV.n*100}%"></s></div>`;
-  h+=`<div class="rvacc"><div><small>You</small><b>${RV.acc[me]??'–'}</b><small>accuracy</small></div><div><small>${PL.opp?esc(PL.opp):bName+' '+PL.elo}</small><b>${RV.acc[op]??'–'}</b><small>accuracy</small></div></div>`;
+  h+=`<div class="rvacc"><div><small>You</small><b>${RV.acc[me]??'–'}</b><small>accuracy</small>${perfHtml(me)}</div><div><small>${PL.opp?esc(PL.opp):bName+' '+PL.elo}</small><b>${RV.acc[op]??'–'}</b><small>accuracy</small>${perfHtml(op)}</div></div>`;
+  if(RV.done&&RV.perf&&RV.perf[me]&&RV.perf[me].est!==undefined){const st=strengthEstimate();
+    h+=`<p class="rvnote">“Played like” compares this game with 26,000 rated Lichess games (Lichess rating scale). One game is only a rough guide${st?` — over your last ${st.n} reviewed games you’ve played like <b>${perfShort(st)}</b> (likely ${st.lo}–${st.hi}).`:'; review a few more games for a steadier estimate.'}</p>`}
   h+=`<svg id="rgraph" viewBox="0 0 400 90" preserveAspectRatio="none" role="img" aria-label="Evaluation graph"></svg>`;
   h+='<table class="rvt"><tbody>'+CORDER.map(k=>`<tr><td>${cm[k]||0}</td><td><span class="rvi" style="background:${CLS[k][2]}">${CLS[k][1]}</span>${CLS[k][0]}</td><td>${co[k]||0}</td></tr>`).join('')+'</tbody></table>';
   h+='<div class="rvmoves">'+mv.map((x,i)=>{const c=RV.cls[i];return `${i%2===0?`<span class="rn">${i/2+1}.</span>`:''}<button data-rv="${i+1}" class="${S.view===i+1?'cur':''}">${c?`<span class="rvi" style="background:${CLS[c][2]}">${CLS[c][1]}</span>`:''}${x.san}</button>`}).join('')+'</div>';
@@ -69,7 +101,7 @@ function graph(){const s=$('rgraph');if(!s)return;const n=S.L.pos.length,W=400,H
 $('review').addEventListener('click',e=>{const b=e.target.closest('[data-rv]');if(b){go(+b.dataset.rv);return}
   const g=e.target.closest('#rgraph');if(g){const r=g.getBoundingClientRect(),n=S.L.pos.length;go(Math.round((e.clientX-r.left)/r.width*(n-1)))}});
 function reviewCoach(){const v=S.view;evBar();badgeAndArrow();reviewPanel();
-  if(v===0){coach('Game Review',RV.done?`Accuracy — you: ${RV.acc[PL.user]}%, ${oppName()}: ${RV.acc[PL.user==='w'?'b':'w']}%. Step through the moves or tap the graph. “Next key moment” jumps to the big swings.`:'Analysing the game… you can already step through the moves.');return}
+  if(v===0){const pm=RV.perf&&RV.perf[PL.user],pl=pm&&pm.est!==undefined?` Estimated playing strength: ${perfShort(pm)} (likely ${pm.lo}–${pm.hi}).`:'';coach('Game Review',RV.done?`Accuracy — you: ${RV.acc[PL.user]}%, ${oppName()}: ${RV.acc[PL.user==='w'?'b':'w']}%.${pl} Step through the moves or tap the graph. “Next key moment” jumps to the big swings.`:'Analysing the game… you can already step through the moves.');return}
   const i=v-1,m=S.L.mv[i],c=RV.cls[i],who=S.L.pos[i].t===PL.user?'You':oppName(),b=RV.best[i],P=S.L.pos[i];
   if(!c){coach(`${num(i)}${m.san}`,'Analysing this move…');return}
   const evTxt=RV.ev[v]!==undefined?` Evaluation: ${fmtEv(RV.ev[v])}.`:'';
