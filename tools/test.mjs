@@ -414,3 +414,18 @@ test('puzzles: motif categories beyond the openings', () => {
   assert.ok(C.PUZZLES.filter((z) => !(z.cat || []).includes('From your openings')).length >= 150, 'plenty of puzzles not tied to the openings');
   for (const nm of ['Smothered mate', 'Arabian mate', 'Anastasia’s mate', 'Boden’s mate']) assert.ok(C.PUZZLES.some((z) => z.name === nm), nm);
 });
+
+test('after the book: every course has a legal, explained continuation', () => {
+  const src = readFileSync(new URL('../data/after-book.js', import.meta.url), 'utf8');
+  const AB = JSON.parse(src.slice(src.indexOf('{'), src.lastIndexOf('}') + 1));
+  for (const c of C.COURSES.filter((c) => c.grp !== 'tr')) { // trap collections end in won positions
+    const d = AB[c.id]; assert.ok(d, `${c.id}: has an after-the-book lesson`);
+    let P = C.parseLine(c.lines[d.line][1]).pos.at(-1);
+    if (d.bridge) { assert.notEqual(P.t, c.side, `${c.id}: bridge only when the line ends on the opponent's move`); P = C.make(P, C.parseSan(P, d.bridge)); }
+    assert.equal(C.toFen(P), d.fen, `${c.id}: fen is the end of the line`); assert.equal(P.t, c.side, `${c.id}: you are to move`);
+    assert.ok(d.accept.length >= 1 && d.accept.every((s) => C.parseSan(P, s)), `${c.id}: accepted moves are legal`);
+    const G = C.parseFrom(P, d.plan); assert.ok(G.mv.length >= 1 && G.mv.length % 2 === 1, `${c.id}: the plan ends on your move`);
+    assert.equal(G.mv[0].san, d.accept[0], `${c.id}: the plan starts with the best move`);
+    assert.ok(d.facts.length >= 1 && d.hint && d.verdict, `${c.id}: explained`);
+  }
+});

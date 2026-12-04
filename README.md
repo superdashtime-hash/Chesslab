@@ -28,6 +28,7 @@ A Chessly-style chess trainer that runs entirely in the browser. **Learn the gam
   - a **guided tour** of each opening walks through its first moves in plain language, explains its plans, then lets you play the moves yourself;
   - when you play a different move, the coach says whether it's *also good*, *playable but less accurate*, *clearly worse*, or *loses something* (with the opponent's punishing reply);
   - **Why?** explains a move: what it does, what it stops, the plan, and what comes next.
+  - **After the book** — for every course, a lesson on what to do once the main line runs out: what the position is about (king safety, open files, pawn weaknesses, majorities, development), a task to find a good move (any of Stockfish's top choices within 0.3 pawns counts), Stockfish's plan for the next moves to play yourself, and where it leads.
 - **Play it vs a bot:** practise any course in a real game. The bot answers with that course's lines, then plays on at your chosen strength.
 - **Spaced repetition** — perfect drills push a line further into the future (1 → 3 → 7 → 16 → 35 → 80 days); mistakes bring it back within minutes. One-tap "Review due".
 - **Shuffle** — random variations from whatever your filters show, or from one course.
@@ -195,6 +196,7 @@ src/
 data/
   puzzles.js               ← the puzzle set
   master-stats.js          ← top replies at each course's branch point (Lichess masters database)
+  after-book.js            ← "After the book" lessons (tools/after-book.mjs, Stockfish)
 tools/
   build.mjs                ← resolves includes → index.html, and builds sw.js
   build-app.mjs            ← copies the app into www/ for Capacitor
@@ -205,6 +207,7 @@ tools/
   calibrate-elo.mjs        ← calibrates the “played like” rating estimate on rated games
   audit-openings.mjs       ← Stockfish audit of every move the courses teach (dev only)
   fill-gaps.mjs            ← finds popular replies no course answers and writes data/opening-gaps.js (dev only)
+  after-book.mjs           ← writes data/after-book.js: positions, plans and verdicts after each course's main line (dev only, Stockfish)
   lichess/                 ← import real-game puzzles and rated games from database.lichess.org (dev only)
   add-puzzles.mjs          ← merge mined puzzles into data/puzzles.js
   lib/load.mjs             ← loads the browser sources into Node for tools/tests

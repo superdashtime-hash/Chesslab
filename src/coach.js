@@ -71,3 +71,24 @@ ui=(f=>function(){f();if(S.kind!=='open'||!S.L)return;guideBtn();
   if(S.mode!=='explore'&&!S.done&&whyIndex()>=0&&!$('a-why'))$('acts').insertAdjacentHTML('beforeend','<button class="btn" id="a-why">Why?</button>')})(ui);
 $('acts').addEventListener('click',e=>{if(e.target.id!=='a-why'||S.kind!=='open')return;const i=whyIndex();if(i<0)return;
   coach(S.mode==='learn'&&i===S.ply?`Why ${S.L.mv[i].san}?`:`Why ${S.L.mv[i].san} was played`,whyText(i))});
+
+// ---- "After the book": what to do once the course's main line ends (data from tools/after-book.mjs, Stockfish) ----
+const pawnsTxt=s=>Math.abs(s)>=9e4?(s>0?'a forced win':'a forced loss'):(s>=0?'+':'−')+(Math.abs(s)/100).toFixed(1);
+function afterBookFor(c){const d=typeof AFTER_BOOK!=='undefined'&&AFTER_BOOK[c.id];if(!d)return null;
+  const ln=c.lines[d.line],me=c.side,you=me==='w'?'White':'Black',P=lfen(d.fen),steps=[];
+  const acc=d.accept.map(s=>parseSan(P,s)).filter(Boolean);
+  steps.push({t:'info',fen:d.fen,text:`This is where the course’s main line, ${ln[0]}, ends`+(d.bridge?` — after your opponent’s usual reply, ${d.bridge}`:'')+`. The book stops here; now you need a plan. Stockfish says ${pawnsTxt(d.start)} for you. What matters in this position: • `+d.facts.join(' • ')});
+  const best=acc[0],why=best?capS(explain(P,best)):'';
+  steps.push({t:'task',fen:d.fen,goal:'san',san:d.accept,hint:d.hint,text:`You’re ${you}, to move. Find a good move — any of Stockfish’s top choices counts. Hint: ${d.hint}`,
+    ok:`Good — that’s one of the best moves here. Stockfish’s top choices: ${d.accept.join(', ')}. The engine’s favourite, ${d.accept[0]}: ${why}`});
+  // play the plan: you make your moves, the replies are played for you
+  const G=parseFrom(P,d.plan),hints=[],notes={},base=parseLine(ln[1]).mv.length+(d.bridge?1:0);
+  const planTxt=G.mv.map((x,j)=>(j===0||(base+j)%2===0?num(base+j):'')+x.san).join(' ');
+  G.mv.forEach((x,j)=>{const ex=lc(explain(G.pos[j],x.m,G.mv[j-1]));if(j%2===0){hints.push(`Play ${x.san}: ${ex}`);notes[j]=capS(ex)}else notes[j]=capS(ex)});
+  if(G.mv.length)steps.push({t:'line',fen:d.fen,line:d.plan,hints,notes,text:`Now play Stockfish’s plan for the next ${hints.length} move${hints.length>1?'s':''}: ${d.hint} Tap Hint if you’re stuck.`,ok:'That’s the plan carried out.'});
+  steps.push({t:'info',fen:toFen(G.pos.at(-1)),text:`After ${planTxt}, ${d.verdict} (Stockfish: ${pawnsTxt(d.end)}).`+(ln[2]?` The big idea of this line: ${capS(ln[2])}`:'')+` Remember the plan, not just the moves — then try it in a game against the bot.`});
+  return{id:'after-'+c.id,title:`${c.name}: after the book`,desc:'What to do when the opening moves run out.',side:me,guide:c.id,after:true,steps}}
+$('abook').onclick=()=>{if(!S.c||S.kind!=='open')return;const l=afterBookFor(S.c);if(!l)return;S.queue=[];endShuffle();tab='open';setTabs();openLesson(l)};
+function abookBtn(){const b=$('abook');if(!b||S.kind!=='open'||!S.c)return;const has=typeof AFTER_BOOK!=='undefined'&&AFTER_BOOK[S.c.id];b.classList.toggle('hide',!has);
+  b.textContent=store.learn&&store.learn['after-'+S.c.id]?'After the book ✓':'After the book'}
+ui=(f=>function(){f();abookBtn()})(ui);

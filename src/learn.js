@@ -245,11 +245,12 @@ function lessonUI(){drawBoard();const st=LS.l.steps[LS.si],n=LS.l.steps.length;
     if(last&&!store.learn[LS.l.id]){store.learn[LS.l.id]=1;save()}}
   else if(LS.done)a=last?(nextL?`<button class="btn pri" id="l-nextl">Next lesson →</button>`:'')+'<button class="btn" id="l-home">All lessons</button>':'<button class="btn pri" id="l-next">Next →</button>';
   else a=`<button class="btn" id="l-hint">Hint</button><button class="btn" id="l-redo">Restart</button>`;
-  if(LS.l.guide&&last&&(st.t==='info'||LS.done))a='<button class="btn pri" id="l-guide-go">Start learning the lines →</button>';
+  if(LS.l.guide&&last&&(st.t==='info'||LS.done))a=LS.l.after?'<button class="btn pri" id="l-after-play">Play it vs a bot</button><button class="btn" id="l-guide-go">Back to the lines</button>':'<button class="btn pri" id="l-guide-go">Start learning the lines →</button>';
   if(LS.si>0)a=`<button class="btn" id="l-prev">←</button>`+a;
   $('acts').innerHTML=a;$('why').classList.add('hide');}
 $('acts').addEventListener('click',e=>{if(S.kind!=='lesson')return;const id=e.target.id,st=LS.l.steps[LS.si];
   if(id==='l-next')startStep(LS.si+1);if(id==='l-prev')startStep(LS.si-1);if(id==='l-redo')startStep(LS.si);
+  if(id==='l-after-play'){const c=COURSES.find(x=>x.id===LS.l.guide);if(c){tab='play';setTabs();startGame({elo:PL.elo,col:c.side,sans:[],course:c.id})}return}
   if(id==='l-guide-go'){const c=COURSES.find(x=>x.id===LS.l.guide);if(c){tab='open';setTabs();open(c,c.ord[0],stat(c,c.ord[0])==='new'?'learn':'drill')}return}
   if(id==='l-home')learnHome();if(id==='l-nextl')openLesson(LFLAT[LFLAT.indexOf(LS.l)+1]);
   if(id==='l-link'){if(st.link==='pz')pzHome();else home()}

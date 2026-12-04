@@ -330,7 +330,7 @@ dialog:not([open]){display:none}
     <button class="back" id="back">← All openings</button>
     <div class="sst hide" id="sst"><span id="sstt"></span><button id="sstop">Stop shuffle</button></div>
     <div class="ptitle"><h2 id="cname"></h2><p id="cdesc"></p></div>
-    <div class="row oc"><button class="btn guidebtn" id="guide">Guided tour</button><button class="btn guidebtn" id="cplay">Play it vs a bot</button></div>
+    <div class="row oc"><button class="btn guidebtn" id="guide">Guided tour</button><button class="btn guidebtn" id="abook">After the book</button><button class="btn guidebtn" id="cplay">Play it vs a bot</button></div>
     <div class="lnav oc"><button class="ib" id="lprev" aria-label="Previous line">‹</button><select id="lsel" aria-label="Choose line"></select><button class="ib" id="lnext" aria-label="Next line">›</button></div>
     <div class="seg oc" id="modes"><button data-m="learn">Learn</button><button data-m="drill">Drill</button><button data-m="explore">Explore</button></div>
     <div class="coach" id="coach"><b id="ch"></b><p id="cp"></p></div><div id="review" class="hide"></div><div id="recs" class="recs hide"></div>
@@ -836,6 +836,7 @@ function tryAgain(silent){if(!S.preview)return;clearTimeout(S.timer);const PV=S.
 /*@include src/progress.js*/
 /*@include src/online.js*/
 /*@include src/recommend.js*/
+/*@include data/after-book.js*/
 /*@include src/coach.js*/
 
 // ---- master-game popularity at each course's branch point ----
