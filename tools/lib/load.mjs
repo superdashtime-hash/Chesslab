@@ -28,7 +28,7 @@ export function load({ learn = false, generator = null, play = false } = {}) {
     'GAP_LINES', 'parseLine', 'parseFrom', 'parseSan', 'fromFen', 'toFen', 'sqIdx', 'sqName',
     'gbest', 'gsearch', 'gqs', 'gmat', 'analyze', 'grate', 'gtheme', 'explain', 'refute', 'mateIn1'];
   if (learn) names.push('LESSONS', 'LFLAT', 'goalOk', 'defend');
-  if (generator) names.push('onmessage');
+  if (generator) names.push('onmessage', 'genAccept', 'genPool');
   if (play) names.push('think', 'choose', 'evalPos', 'bookMove');
   vm.runInContext(files.map(read).join('\n;\n') + `\n;this.__api={${names.join(',')}};`, ctx, { filename: 'chess-lab' });
   return ctx.__api;

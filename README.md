@@ -41,7 +41,16 @@ A Chessly-style chess trainer that runs entirely in the browser. **Learn the gam
 - Puzzle rating (Elo-style), streaks, level and theme filters (mate in 1–5, forks, skewers, back rank, win material…).
 - Wrong move? The board **plays the opponent's best reply with an arrow and explains why it works**, then lets you try again.
 - "Why it works" summary after each puzzle, with material count and mating-pattern names.
-- **Experimental puzzle generator** — creates brand-new puzzles on your device in Web Workers (Easy / Medium / Hard, choose side and opening).
+- **Puzzle generator (experimental):** creates brand-new puzzles on your device, in Web Workers. You choose:
+  - difficulty (Easy / Medium / Hard);
+  - theme (mate in 1, mate in 2+, fork, hanging piece, win material);
+  - solution length (1, 2 or 3+ moves);
+  - when it happens (by move 15, or later);
+  - your side, and an opening or a whole group (any White opening, Black vs 1.e4, Black vs 1.d4);
+  - **Realistic only** (on by default): the game was still competitive before the blunder;
+  - how many to make at once (1, 3 or 5).
+
+  Settings are remembered. Combinations that can't produce a puzzle (an Easy mate in 2, for example) are flagged instead of searching forever.
 
 ![Puzzle](docs/screenshots/puzzle.png)
 

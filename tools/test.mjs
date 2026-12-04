@@ -385,3 +385,23 @@ test('opening coach: a guided tour can be built for every course', async () => {
       assert.equal(P0.t, c.side, `${c.id}: you move first in the tour`); assert.equal(play.hints.length, Math.ceil(G.mv.length / 2), `${c.id}: a hint per move`); }
   }
 });
+
+test('puzzle generator: options filter puzzles, and a generated puzzle obeys them', () => {
+  let found = null; const STOP = new Error('stop');
+  const G = load({ generator: (msg) => { if (msg.type === 'done') { found = msg.z; throw STOP; } } });
+  const z = { th: 'Mate in 2', moves: 'a b c d', r: 1300, kd: 3, mv: 20 };
+  assert.ok(G.genAccept(z, { mode: 'medium', theme: 'mate2', len: '2', phase: 'mid' }));
+  assert.ok(!G.genAccept(z, { mode: 'medium', theme: 'fork' }), 'theme');
+  assert.ok(!G.genAccept(z, { mode: 'medium', len: '1' }), 'length');
+  assert.ok(!G.genAccept(z, { mode: 'medium', phase: 'early' }), 'phase');
+  assert.ok(!G.genAccept(z, { mode: 'easy' }), 'mate in 2 is above the easy range');
+  assert.ok(G.genPool('grp:e4').length > 5 && G.genPool('grp:e4').every((c) => c.grp === 'e4'));
+  assert.equal(G.genPool('italian').map((c) => c.id).join(), 'italian');
+  assert.ok(!G.genPool('any').some((c) => c.grp === 'tr'));
+  // a real run: easy, from the Italian, realistic only
+  try { G.onmessage({ data: { mode: 'easy', side: 'any', course: 'italian', theme: 'any', len: 'any', phase: 'any', realistic: true } }); } catch (e) { if (e !== STOP) throw e; }
+  assert.ok(found && found.src === 'Italian Game' && found.r <= 1250, 'found an easy Italian puzzle');
+  const L = G.parseFrom(G.fromFen(found.fen), found.moves); assert.ok(L.mv.length >= 2);
+  const P0 = L.pos[0], V = { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 0 }, mat = (s) => P0.b.reduce((a, p) => a + (p && (p < 'a' ? 'w' : 'b') === s ? V[p.toUpperCase()] : 0), 0);
+  assert.ok(Math.abs(mat('w') - mat('b')) <= 3, 'realistic: material was close before the mistake');
+});

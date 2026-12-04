@@ -252,6 +252,8 @@ dialog:not([open]){display:none}
 .rvelo{display:block;margin-top:6px;font-size:12.5px;color:var(--mut)}.rvelo b{display:inline;font:700 14px Inter,sans-serif;color:var(--ink)}.rvelo i{display:block;font-style:normal;font-size:11.5px}
 .rvnote{margin:6px 0 0;font-size:12px;color:var(--mut)}
 .guidebtn{align-self:flex-start;min-height:40px}
+.gwarn{margin:0;font-size:14px;color:var(--acc)}.gwarn:empty{display:none}
+#gcourse{max-width:100%}
 </style></head><body>
 <main class="wrap">
 <header class="hdr"><div class="brand"><i aria-hidden="true"></i>Chess Lab</div><div class="hdrr"><div class="seg tabs" id="tabs"><button data-t="learn" aria-pressed="false">Learn</button><button data-t="open" aria-pressed="true">Openings</button><button data-t="pz" aria-pressed="false">Puzzles</button><button data-t="play" aria-pressed="false">Play</button></div><button class="chip acct hide" id="acct">Sign in</button></div></header>
@@ -292,8 +294,13 @@ dialog:not([open]){display:none}
     <div class="genhd"><b>Puzzle generator</b><span class="beta">Experimental</span></div>
     <p>Plays a brand-new game out of a real opening line, waits for a tactical mistake, then checks with a chess engine that exactly one move wins. Every result is a fresh puzzle nobody has seen. Generated puzzles are unrated.</p>
     <div class="ctl"><span>Difficulty</span><div class="chips" id="gdiff"></div></div>
+    <div class="ctl"><span>Theme</span><div class="chips" id="gtheme"></div></div>
+    <div class="ctl"><span>Length</span><div class="chips" id="glen"></div></div>
+    <div class="ctl"><span>When</span><div class="chips" id="gphase"></div></div>
     <div class="ctl"><span>You play</span><div class="chips" id="gside"></div></div>
     <div class="ctl"><span>From</span><select id="gcourse" aria-label="Opening to generate from"></select></div>
+    <div class="ctl"><span>Options</span><div class="chips" id="gopts"></div></div>
+    <p class="gwarn" id="gwarn" role="status"></p>
     <div class="genrun"><button class="btn pri" id="ggo">Generate puzzle</button><div class="gstat" id="gstat"></div></div>
   </div>
   <div id="gmine"></div>
@@ -677,42 +684,63 @@ function pzFinish(){S.done=true;S.showHint=false;const z=PZ[S.pz];
   coach(S.failed?'Solved with help':'Puzzle solved!',(S.failed?'Try the next one — you’ll get it.':'Streak: '+PS.streak+'.')+dt,!S.failed);ui()}
 
 // ---- experimental generator ----
-const GEN={diff:'medium',side:'any',course:'any',ws:[],iv:0,t0:0,agg:{}};
+const GEN=Object.assign({diff:'medium',side:'any',course:'any',theme:'any',len:'any',phase:'any',realistic:true,count:1},store.genOpts||{},{ws:[],iv:0,t0:0,agg:{},got:[]});
+const GOPT={theme:[['any','Any'],['mate1','Mate in 1'],['mate2','Mate in 2+'],['fork','Fork'],['hanging','Hanging piece'],['material','Win material']],
+  len:[['any','Any'],['1','1 move'],['2','2 moves'],['3','3+ moves']],phase:[['any','Any time'],['early','By move 15'],['mid','Later (move 16+)']]};
+const genSave=()=>{store.genOpts={diff:GEN.diff,side:GEN.side,course:GEN.course,theme:GEN.theme,len:GEN.len,phase:GEN.phase,realistic:GEN.realistic,count:GEN.count};save()};
+// combinations that (almost) never come up — say so instead of searching forever
+function genClash(){const t=GEN.theme,l=GEN.len,d=GEN.diff;
+  if(t==='mate1'&&l!=='any'&&l!=='1')return'Mate in 1 is always a one-move puzzle — set Length to Any or 1 move.';
+  if(t==='hanging'&&l!=='any'&&l!=='1')return'Taking a hanging piece is a one-move puzzle — set Length to Any or 1 move.';
+  if(d==='easy'&&(t==='mate2'||l==='3'))return'Easy puzzles are one or two moves long — choose Medium or Hard for this.';
+  if(d==='hard'&&(t==='mate1'||t==='hanging'||l==='1'))return'Hard puzzles are rarely a single move — choose Easy or Medium for this.';
+  return''}
 if(!Array.isArray(store.gen))store.gen=[];
 function addPZ(z){z.gen=1;z.k=PZ.length;z.side=z.side||(fromFen(z.fen).t==='w'?'b':'w');PZ.push(z);return z}
 for(const g of store.gen)addPZ(g);
-const DIFF=[['easy','Easy','~600–1100 · a few seconds'],['medium','Medium','~1000–1650 · 5–20 s'],['hard','Hard','1450+ · can take 1–2 min']];
+const DIFF=[['easy','Easy','~600–1250 · a few seconds'],['medium','Medium','~950–1750 · 5–20 s'],['hard','Hard','1500+ · can take 1–2 min']];
 let wurl=null;
 function gstat(h){$('gstat').innerHTML=h}
 function genRender(){
   $('gdiff').innerHTML=DIFF.map(([k,t])=>`<button class="chip" data-gd="${k}" aria-pressed="${GEN.diff===k}">${t}</button>`).join('');
   $('gside').innerHTML=[['any','Either'],['w','White'],['b','Black']].map(([k,t])=>`<button class="chip" data-gs="${k}" aria-pressed="${GEN.side===k}">${t}</button>`).join('');
-  if(!$('gcourse').options.length)$('gcourse').innerHTML='<option value="any">Any opening</option>'+COURSES.filter(c=>c.grp!=='tr').slice().sort((a,b)=>a.name.localeCompare(b.name)).map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+  for(const k of ['theme','len','phase'])$('g'+k).innerHTML=GOPT[k].map(([v,t])=>`<button class="chip" data-g${k}="${v}" aria-pressed="${GEN[k]===v}">${t}</button>`).join('');
+  $('gopts').innerHTML=`<button class="chip" id="greal" aria-pressed="${GEN.realistic}" title="Only positions where the game was still competitive before the blunder">Realistic only</button>`+[1,3,5].map(n=>`<button class="chip" data-gcount="${n}" aria-pressed="${GEN.count===n}">${n===1?'1 puzzle':n+' puzzles'}</button>`).join('');
+  if(!$('gcourse').options.length){const by=g=>COURSES.filter(c=>c.grp===g).slice().sort((a,b)=>a.name.localeCompare(b.name)).map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+    $('gcourse').innerHTML='<option value="any">Any opening</option><option value="grp:w">Any White opening</option><option value="grp:e4">Any Black opening vs 1.e4</option><option value="grp:d4">Any Black opening vs 1.d4 & flank</option>'+
+      ['w','e4','d4'].map(g=>`<optgroup label="${GRP[g]}">${by(g)}</optgroup>`).join('')}
   $('gcourse').value=GEN.course;
-  const running=GEN.ws.length>0;$('ggo').textContent=running?'Cancel':'Generate puzzle';$('ggo').classList.toggle('stop',running);
-  if(!running)gstat(DIFF.find(d=>d[0]===GEN.diff)[2]);
+  const running=GEN.ws.length>0,clash=genClash();$('ggo').textContent=running?'Cancel':GEN.count>1?`Generate ${GEN.count} puzzles`:'Generate puzzle';$('ggo').classList.toggle('stop',running);$('ggo').disabled=!running&&!!clash;
+  $('gwarn').textContent=clash;
+  if(!running)gstat(GEN.msg||DIFF.find(d=>d[0]===GEN.diff)[2]+(GEN.theme!=='any'||GEN.len!=='any'||GEN.phase!=='any'||GEN.course!=='any'?' · narrower choices take longer':''));
   const mine=PZ.filter(z=>z.gen).reverse();
   $('gmine').innerHTML=mine.length?`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:22px 0 12px"><h2 class="grp" style="margin:0">Your generated puzzles<small>${mine.length}</small></h2><button class="chip" id="gclear">Clear</button></div><div class="grid">`+mine.map((z,i)=>pzCard(z,i)).join('')+'</div>':''}
-$('gdiff').addEventListener('click',e=>{const b=e.target.closest('[data-gd]');if(b&&!GEN.ws.length){GEN.diff=b.dataset.gd;genRender()}});
-$('gside').addEventListener('click',e=>{const b=e.target.closest('[data-gs]');if(b&&!GEN.ws.length){GEN.side=b.dataset.gs;genRender()}});
-$('gcourse').addEventListener('change',e=>{GEN.course=e.target.value});
+$('gdiff').addEventListener('click',e=>{const b=e.target.closest('[data-gd]');if(b&&!GEN.ws.length){GEN.diff=b.dataset.gd;GEN.msg='';genSave();genRender()}});
+$('gside').addEventListener('click',e=>{const b=e.target.closest('[data-gs]');if(b&&!GEN.ws.length){GEN.side=b.dataset.gs;GEN.msg='';genSave();genRender()}});
+for(const k of ['theme','len','phase'])$('g'+k).addEventListener('click',e=>{const b=e.target.closest(`[data-g${k}]`);if(b&&!GEN.ws.length){GEN[k]=b.dataset['g'+k];GEN.msg='';genSave();genRender()}});
+$('gopts').addEventListener('click',e=>{if(GEN.ws.length)return;const c=e.target.closest('[data-gcount]');if(c)GEN.count=+c.dataset.gcount;else if(e.target.id==='greal')GEN.realistic=!GEN.realistic;else return;genSave();genRender()});
+$('gcourse').addEventListener('change',e=>{GEN.course=e.target.value;genSave();genRender()});
 $('gmine').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(b){openPz(+b.dataset.z);return}
   if(e.target.id==='gclear'){store.gen=[];save();for(let i=PZ.length-1;i>=0;i--)if(PZ[i].gen)PZ.splice(i,1);genRender()}});
-$('ggo').addEventListener('click',()=>GEN.ws.length?genStop(true):genStart());
-function genStart(){if(GEN.ws.length)return;
+$('ggo').addEventListener('click',()=>{if(!GEN.ws.length)return genStart();const got=GEN.got;genStop(true);if(got.length)genDone(got)});
+function genStart(){if(GEN.ws.length||genClash())return;GEN.got=[];GEN.msg='';
   try{wurl=wurl||URL.createObjectURL(new Blob([$('core').textContent+'\n'+$('gensrc').textContent],{type:'text/javascript'}))}catch(e){gstat('Could not start the generator in this browser.');return}
   const n=Math.max(1,Math.min(4,(navigator.hardwareConcurrency||2)-1));GEN.agg={};GEN.t0=Date.now();
   for(let i=0;i<n;i++){let w;try{w=new Worker(wurl)}catch(e){genStop();gstat('This browser blocked background workers, so the generator can’t run here.');return}
-    w.onmessage=e=>{const d=e.data;if(d.type==='p'){GEN.agg[i]=d}else if(d.type==='done'){genStop();genDone(d.z)}};
+    w.onmessage=e=>{const d=e.data;if(d.type==='p'){GEN.agg[i]=d}else if(d.type==='done'){if(GEN.got.some(z=>z.fen===d.z.fen))return;GEN.got.push(d.z);if(GEN.got.length>=GEN.count){const got=GEN.got;genStop();genDone(got)}}};
     w.onerror=()=>{genStop();gstat('The generator hit an error — try again.')};
-    w.postMessage({mode:GEN.diff,side:GEN.side,course:GEN.course});GEN.ws.push(w)}
+    w.postMessage({mode:GEN.diff,side:GEN.side,course:GEN.course,theme:GEN.theme,len:GEN.len,phase:GEN.phase,realistic:GEN.realistic});GEN.ws.push(w)}
   const tick=()=>{const a=Object.values(GEN.agg),g=a.reduce((s,x)=>s+x.games,0),c=a.reduce((s,x)=>s+x.checked,0),sec=Math.round((Date.now()-GEN.t0)/1000);
-    gstat(`Playing out games on ${n} thread${n>1?'s':''}${a[0]?' · e.g. '+a[0].src:''}<br>${g} game${g===1?'':'s'} · ${c} position${c===1?'':'s'} checked · ${sec}s<div class="gbar"><i></i></div>`)};
+    gstat(`${GEN.count>1?`<b>${GEN.got.length} of ${GEN.count} found</b> · `:''}Playing out games on ${n} thread${n>1?'s':''}${a[0]?' · e.g. '+a[0].src:''}<br>${g} game${g===1?'':'s'} · ${c} position${c===1?'':'s'} checked · ${sec}s<div class="gbar"><i></i></div>`)};
   tick();GEN.iv=setInterval(tick,400);genRender()}
-function genStop(manual){for(const w of GEN.ws)w.terminate();GEN.ws=[];clearInterval(GEN.iv);genRender();if(manual)gstat('Cancelled.')}
-function genDone(z){const sec=Math.round((Date.now()-GEN.t0)/1000);z.id='g'+Date.now();z.name='Generated · '+z.th;z.at=Date.now();
-  store.gen.push({fen:z.fen,moves:z.moves,r:z.r,th:z.th,src:z.src,line:z.line,kd:z.kd,id:z.id,name:z.name,at:z.at});while(store.gen.length>40){const old=store.gen.shift();const i=PZ.findIndex(p=>p.id===old.id);if(i>=0)PZ.splice(i,1)}
-  PZ.forEach((p,i)=>p.k=i);save();addPZ(z);gstat(`Found in ${sec}s.`);if(!$('pzhome').classList.contains('hide'))openPz(z.k);else genRender()}
+function genStop(manual){for(const w of GEN.ws)w.terminate();GEN.ws=[];clearInterval(GEN.iv);if(manual)GEN.msg=GEN.got.length?`Cancelled — kept the ${GEN.got.length} found so far.`:'Cancelled.';genRender()}
+function genDone(list){const sec=Math.round((Date.now()-GEN.t0)/1000);let first=null;
+  list.forEach((z,j)=>{z.id='g'+(Date.now()+j);z.name='Generated · '+z.th;z.at=Date.now()+j;
+    store.gen.push({fen:z.fen,moves:z.moves,r:z.r,th:z.th,src:z.src,line:z.line,kd:z.kd,mv:z.mv,id:z.id,name:z.name,at:z.at});
+    while(store.gen.length>40){const old=store.gen.shift();const i=PZ.findIndex(p=>p.id===old.id);if(i>=0)PZ.splice(i,1)}
+    PZ.forEach((p,i)=>p.k=i);addPZ(z);first=first||z});
+  save();GEN.msg=`${list.length>1?list.length+' new puzzles — below':'Found'} in ${sec}s.`;gstat(GEN.msg);
+  if(list.length===1&&!$('pzhome').classList.contains('hide'))openPz(first.k);else{genRender();const g=$('gmine');if(g&&!$('pzhome').classList.contains('hide'))g.scrollIntoView({behavior:'smooth',block:'start'})}}
 
 // ---- explanations ----
 const lc=x=>x?x.charAt(0).toLowerCase()+x.slice(1):'';
