@@ -87,16 +87,16 @@ COURSES.push(
 ['3.Nc3','e4 e5 Nf3 f5 Nc3 fxe4 Nxe4 d5 Ng3 e4 Ne5 Nf6 d3','Grab space with ...e4 and ...d5.',1300]]},
 {id:'elephant',name:'Elephant Gambit',side:'b',grp:'e4',eco:'C40',desc:'2...d5!? Strike at the centre immediately.',lines:[
 ['3.exd5 e4','e4 e5 Nf3 d5 exd5 e4 Qe2 Nf6 d3 Be7 dxe4 O-O','A pawn for development and open lines.',1300],
-['3.Nxe5 Bd6','e4 e5 Nf3 d5 Nxe5 Bd6 d4 dxe4 Bc4 Bxe5 dxe5 Qg5','Hit g2 and e5 with the queen.',1400]]},
+['3.Nxe5 Bd6','e4 e5 Nf3 d5 Nxe5 Bd6 d4 dxe4 Bc4 Bxe5 dxe5 Qxd1+ Kxd1 Nc6 Nc3 Bf5','Win the pawn back: ...Bxe5 and ...Qxd1+ lead to a level endgame with easy development for Black.',1400]]},
 {id:'stafford',name:'Stafford Gambit',side:'b',grp:'e4',eco:'C42',desc:'A trap-filled Petrov gambit: 3...Nc6!?',lines:[
 ['Trap: 5.e5 Ne4 6.d3?','e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 e5 Ne4 d3 Bc5 dxe4 Bxf2+ Ke2 Bg4+ Kxf2 Qxd1','If White takes the knight, the queen falls.',900],
 ['vs 5.d3','e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 h5 O-O Ng4','Pile up on h2 and f2 with ...h5 and ...Ng4.',1100],
-['vs 5.Nc3','e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 Bc5 Bc4 Ng4 O-O Qh4 h3 h5','Keep the attack going — White must be precise.',1200]]},
+['vs 5.Nc3','e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 Bc5 Bc4 Ng4 O-O Qh4 h3 Nxf2 Bxf7+ Kf8 Qh5 Nxe4+','Keep the attack going — White must be precise.',1200]]},
 {id:'owen',name:"Owen's Defence",side:'b',grp:'e4',eco:'B00',desc:'1...b6: fianchetto and pressure e4 from afar.',lines:[
 ['vs Bd3','e4 b6 d4 Bb7 Bd3 e6 Nf3 c5 c3 Nf6 Qe2 Be7 O-O Nc6','Hit e4 and d4 with pieces and ...c5.',1300],
 ['vs Nc3','e4 b6 d4 Bb7 Nc3 e6 Nf3 Bb4 Bd3 Nf6 Qe2 d5 exd5 Qxd5','Pin on c3 and attack the centre.',1400]]},
 {id:'nimzodef',name:'Nimzowitsch Defence',side:'b',grp:'e4',eco:'B00',desc:'1...Nc6: provocative and flexible.',lines:[
-['2.Nf3 d6','e4 Nc6 Nf3 d6 d4 Nf6 Nc3 Bg4 Be3 e6 h3 Bh5 Bd3 d5 e5 Ne4','Pin, then strike in the centre.',1400],
+['2.Nf3 d6','e4 Nc6 Nf3 d6 d4 Nf6 Nc3 Bg4 Be3 e6 h3 Bh5 Bd3 d5 e5 Nd7 g4 Bg6 Bxg6 hxg6','Pin, then strike in the centre.',1400],
 ['2.d4 d5 3.e5','e4 Nc6 d4 d5 e5 Bf5 c3 e6 Nf3 f6 Bd3 Bxd3 Qxd3','A French structure with the good bishop out.',1500]]},
 {id:'hippo',name:'Hippopotamus',side:'b',grp:'e4',eco:'B00',desc:'A compact system: pawns on the 6th rank, double fianchetto.',lines:[
 ['Standard setup','e4 g6 d4 Bg7 Nc3 d6 Nf3 e6 Be2 Ne7 O-O b6 Be3 Bb7 Qd2 Nd7 a4 a6','Wait and break with ...c5, ...e5 or ...f5.',1300]]},

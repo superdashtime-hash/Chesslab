@@ -17,11 +17,18 @@ A Chessly-style chess trainer that runs entirely in the browser. **Learn the gam
 - In advanced lessons you play out whole forcing lines: you make your moves, the opponent's replies are played back, and each move has its own hint. Every position and line was checked with Stockfish 16.
 
 ### 📖 Openings
-- **82 openings, 302 main lines + 210 deviation lines** — White repertoires, Black vs 1.e4, Black vs 1.d4 and flank openings, plus traps.
+- **85 openings, 657 lines:** White repertoires, Black vs 1.e4, Black vs 1.d4 and flank openings, plus traps. White now also has answers to the Scandinavian, the Petrov, and the King's Indian & Grünfeld.
+- **Checked against real games:** the courses were compared with 1.5 million club games (players rated 1000–2200). Every opponent reply played at least 8% of the time, in 1,000+ games, has an answer line: 138 lines were added this way (`tools/fill-gaps.mjs`, checked with Stockfish).
+- **Checked with Stockfish:** every move you're taught was audited (`tools/audit-openings.mjs`), and 21 lines that taught a real mistake were corrected.
 - **When they deviate:** every major course includes the common sidelines and inferior moves real opponents play, with the best way to respond or punish them. The coach flags the moment the opponent leaves the main line.
 - **Top 5 replies from real games:** each course shows the opponent's five most played moves at its key branch point, with percentages and White/draw/Black results from the **Lichess masters database**, and every reply played in at least 1% of games has a line answering it.
 - Every line and course is **ranked by difficulty** (suggested Elo, Beginner → Expert) and lines are ordered easiest first.
 - **Learn** (guided with arrows), **Drill** (from memory) and **Explore** (step through) modes.
+- **Opening coach:**
+  - a **guided tour** of each opening walks through its first moves in plain language, explains its plans, then lets you play the moves yourself;
+  - when you play a different move, the coach says whether it's *also good*, *playable but less accurate*, *clearly worse*, or *loses something* (with the opponent's punishing reply);
+  - **Why?** explains a move: what it does, what it stops, the plan, and what comes next.
+- **Play it vs a bot:** practise any course in a real game. The bot answers with that course's lines, then plays on at your chosen strength.
 - **Spaced repetition** — perfect drills push a line further into the future (1 → 3 → 7 → 16 → 35 → 80 days); mistakes bring it back within minutes. One-tap "Review due".
 - **Shuffle** — random variations from whatever your filters show, or from one course.
 - **Move-by-move explanations** generated from the position (development, centre, pins, forks, discovered attacks, sacrifices, mate threats…).
@@ -157,6 +164,8 @@ src/
   openings-3.js            ← expansion courses
   openings-4.js            ← "When they deviate" lines
   openings-5.js            ← answers to the top-5 master replies; computes course ratings/order
+  openings-6.js            ← White courses vs Scandinavian, Petrov, KID/Grünfeld; merges data/opening-gaps.js
+  coach.js                 ← opening coach: guided tours, feedback on your moves, “Why?”, practice vs bot
   engine.js                ← alpha-beta search, quiescence, puzzle analysis & rating
   explain.js               ← rule-based move explanations and puzzle refutations
   learn.js                 ← Learn tab lessons and UI
@@ -179,6 +188,8 @@ tools/
   mine-puzzles.mjs         ← mine new puzzles from the opening lines
   mine-middlegame.mjs      ← mine "After the opening" puzzles with Stockfish (dev only)
   calibrate-elo.mjs        ← calibrates the “played like” rating estimate on rated games
+  audit-openings.mjs       ← Stockfish audit of every move the courses teach (dev only)
+  fill-gaps.mjs            ← finds popular replies no course answers and writes data/opening-gaps.js (dev only)
   lichess/                 ← import real-game puzzles and rated games from database.lichess.org (dev only)
   add-puzzles.mjs          ← merge mined puzzles into data/puzzles.js
   lib/load.mjs             ← loads the browser sources into Node for tools/tests

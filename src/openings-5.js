@@ -38,7 +38,7 @@ slav:{e3:['e3 Bf5 Nc3 e6 Nf3 Nd7 Bd3 Bxd3 Qxd3 Ngf6 O-O','Get the light bishop o
 grunfeld:{Nf3:['Nf3 Bg7 Nc3 d5 cxd5 Nxd5 e4 Nxc3 bxc3 c5 Rb1 O-O Be2','Transpose to the main Exchange Grünfeld.',1900]},
 dutch:{Nf3:['Nf3 Nf6 g3 g6 Bg2 Bg7 O-O O-O c4 d6 Nc3 Qe8 d5 a5','The usual Leningrad plan: ...Qe8 and ...e5.',1600],
  c4:['c4 Nf6 g3 g6 Bg2 Bg7 Nc3 O-O Nf3 d6 O-O Qe8','Same Leningrad setup by another order.',1700],
- Bg5:['Bg5 g6 Nd2 Bg7 c3 Nf6 e4 fxe4 Nxe4 O-O','Fianchetto and meet e4 by capturing.',1600]},
+ Bg5:['Bg5 g6 Nd2 Bg7 c3 Nf6 e4 fxe4 Nxe4 Nxe4 Be3 d5 h4 Nc6','Fianchetto and meet e4 by capturing.',1600]},
 benoni:{Nf3:['Nf3 cxd4 Nxd4 e6 Nc3 Bb4 g3 O-O Bg2 d5 cxd5 Nxd5','A Symmetrical English: pin and break with ...d5.',1700],
  e3:['e3 g6 Nc3 Bg7 Nf3 O-O Be2 cxd4 exd4 d5','Hit the centre with ...d5 against the isolated pawn.',1500]},
 qid:{Bf4:['Bf4 Bb7 e3 Bb4+ Nbd2 O-O Bd3 d5','Solid development; ...c5 later.',1600]},
@@ -69,7 +69,7 @@ grandprix:{e6:['e6 f4 d5 Nf3 dxe4 Nxe4 Nf6 Bb5+ Bd7 Bxd7+ Qxd7 Nxf6+ gxf6','Trad
 rossolimo:{e5:['e5 O-O d6 c3 Bd7 d4 Nf6 Re1 Be7','Black’s d5 hole is a lasting target.',1500]},
 bird:{c5:['c5 Nf3 Nc6 e3 g6 Bb5 Bg7 O-O Nf6 d3 O-O Bxc6 dxc6','Trade on c6 and fight for e5.',1300],
  g6:['g6 Nf3 Bg7 e3 d6 d4 Nf6 Bd3 O-O O-O c5 c3','A Stonewall-ish setup against the fianchetto.',1300]},
-larsen:{c5:['c5 Bb2 Nc6 e3 Nf6 Bb5 Qb6 Nf3 e6 O-O','Pin on c6 and play on the long diagonal.',1400],
+larsen:{c5:['c5 Bb2 Nc6 e3 Nf6 Bb5 Qb6 c4 e6 Nf3 Be7 Nc3','Pin on c6 and play on the long diagonal.',1400],
  b6:['b6 Bb2 Bb7 e3 e6 Nf3 Nf6 c4 Be7 Be2 O-O O-O','Symmetrical: c4 and d4 later.',1300]},
 polish:{c6:['c6 Bb2 d5 e3 Bf5 Nf3 e6 a3 Nd7 c4','Keep the b-pawn supported and play c4.',1300],
  e6:['e6 Bb2 Nf6 b5 d5 e3 c5 Nf3 Be7 c4','Gain space with b5 and play c4.',1300]},
@@ -109,16 +109,16 @@ oldindian:{Nf3:['Nf3 Bg4 Nc3 Nbd7 e4 e5 Be2 c6 O-O Be7','Pin the knight and hold
  g3:['g3 e5 dxe5 dxe5 Qxd8+ Kxd8 Nc3 c6 Bg2 Be6','A queenless middlegame that’s fine for Black.',1400]},
 hedgehog:{Re1:['Re1 d6 e4 a6 d4 cxd4 Nxd4 Qc7 Be3 Nbd7 f4 O-O','The classic Hedgehog: wait for ...b5 or ...d5.',1800],
  b3:['b3 O-O Bb2 d6 d4 cxd4 Qxd4 a6 Rfd1 Nbd7','Same spiky setup.',1700],
- d3:['d3 d6 e4 O-O h3 a6 Be3 Nbd7 d4 cxd4 Nxd4 Qc7','White aims for e4–d4 slowly: keep the Hedgehog shape.',1700]},
+ d3:['d3 d6 e4 O-O h3 a6 Be3 Nbd7 d4 Nxe4 Nxe4 Bxe4 Re1 Rc8','White aims for e4–d4 slowly: keep the Hedgehog shape, and when d4 opens the centre, grab e4 with ...Nxe4.',1700]},
 classdutch:{b3:['b3 a5 Bb2 Qe8 Nbd2 Qh5 e3 Nc6','Queen to h5 and a kingside attack.',1600],
- b4:['b4 a5 b5 Qe8 Bb2 Qh5 Nbd2 e5','Hit back with ...e5 and the queen swing.',1700]},
+ b4:['b4 a5 b5 Qe8 Bb2 Qh5 Nbd2 a4 Qc2 Nbd7 e3 d5','Answer with the ...Qe8–h5 swing, fix the queenside with ...a4 and finish development with ...Nbd7.',1700]},
 chigdef:{e3:['e3 e5 dxe5 d4 exd4 Qxd4 Qxd4 Nxd4','Active pieces in a queenless middlegame.',1600]},
 albinb:{a3:['a3 Nc6 Nf3 Bg4 Nbd2 Qe7 h3 Bxf3 Nxf3 O-O-O','Long castle and win the e5 pawn back.',1600],
  e4:['e4 Nc6 Nf3 Bg4 Bd3','Keep the d4 wedge and develop with pins.',1500]},
 englund:{Nc3:['Nc3 Nxe5 e4 Nxf3+ Qxf3 Nf6','Win the pawn back with a normal game.',1300],
  g3:['g3 Nxe5 Nxe5 Qxe5 Bg2 Nf6 O-O d5','Win e5 back and develop.',1300],
  e3:['e3 Nxe5 Nxe5 Qxe5 Nc3 Nf6 Bd3 d5','Recapture and take the centre.',1200]},
-vstromp:{h4:['h4 d5 Nd2 Bf5 Nxe4 Bxe4 e3 e6','Trade on e4 and develop solidly.',1600]}
+vstromp:{h4:['h4 d5 Nd2 Bf5 Nxe4 Bxe4 e3 h6 Bf4 e6 c3 Nd7','Trade on e4 and develop solidly.',1600]}
 };
 // merge with the deviation lines (same flag 's'), then recompute ratings and order
 {const num=p=>Math.floor(p/2)+1+(p%2?'…':'.');

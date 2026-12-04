@@ -5,7 +5,7 @@ export const C = load();
 export class SF {
   constructor() { this.p = spawn(process.env.STOCKFISH || 'stockfish'); this.buf = ''; this.waiters = [];
     this.p.stdout.on('data', (d) => { this.buf += d; let i; while ((i = this.buf.indexOf('\n')) >= 0) { const l = this.buf.slice(0, i).trim(); this.buf = this.buf.slice(i + 1); for (const w of [...this.waiters]) w(l); } });
-    this.send('uci'); this.send('setoption name Threads value 4'); this.send('setoption name Hash value 256'); }
+    this.send('uci'); this.send('setoption name Threads value ' + (process.env.SF_THREADS || 4)); this.send('setoption name Hash value 256'); }
   send(s) { this.p.stdin.write(s + '\n'); }
   wait(pred) { return new Promise((ok) => { const w = (l) => { if (pred(l)) { this.waiters.splice(this.waiters.indexOf(w), 1); ok(l); } }; this.waiters.push(w); }); }
   async top(P, { multipv = 4, depth = 22 } = {}) {

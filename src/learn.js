@@ -175,7 +175,7 @@ $('lshelf').addEventListener('click',e=>{const b=e.target.closest('[data-ls]');i
 function openLesson(l){genStop&&genStop();endShuffle();clearTimeout(S.timer);S.kind='lesson';S.mode='lesson';LS.l=l;
   S.c={id:'lesson',name:l.title,side:l.side||'w',ord:[0],lines:[[l.title,'','',0]]};S.i=0;
   for(const id of['home','pzhome','learnhome'])$(id).classList.add('hide');$('study').classList.remove('hide');window.scrollTo(0,0);setStudy();
-  $('cname').textContent=l.title;$('cdesc').textContent=`${LESSONS[l.ch].ch}${LESSONS[l.ch].lv?' ('+LESSONS[l.ch].lv+'+)':''} · ${l.desc}`;startStep(0)}
+  const ch=l.guide?{ch:'Opening guide'}:LESSONS[l.ch];$('cname').textContent=l.title;$('cdesc').textContent=`${ch.ch}${ch.lv?' ('+ch.lv+'+)':''} · ${l.desc}`;startStep(0)}
 function startStep(i){clearTimeout(S.timer);clearFx();const st=LS.l.steps[i];LS.si=i;LS.done=false;LS.fails=0;LS.moves=0;
   S.L={pos:[lfen(st.fen)],mv:[]};S.ply=0;S.view=0;S.sel=-1;S.done=st.t==='info';S.lock=false;S.preview=null;S.showHint=false;
   LS.stars=st.t==='stars'?new Set(st.stars.map(sqIdx)):null;LS.seq=st.t==='line'?st.line.split(' '):null;
@@ -240,15 +240,17 @@ function stepDone(msg){LS.done=true;S.done=true;const last=LS.si===LS.l.steps.le
 function lessonUI(){drawBoard();const st=LS.l.steps[LS.si],n=LS.l.steps.length;
   $('pl').textContent=`Step ${LS.si+1} of ${n}`;$('pr').textContent=st.t==='stars'?`Moves: ${LS.moves}`:st.t==='play'?`Moves: ${LS.moves}`:st.t==='line'?`Move ${Math.floor(S.ply/2)+1} of ${Math.ceil(LS.seq.length/2)}`:'';
   $('pbar').style.width=((LS.si+(LS.done||st.t==='info'?1:0))/n*100)+'%';
-  const last=LS.si===n-1,nextL=LFLAT[LFLAT.indexOf(LS.l)+1];let a='';
+  const last=LS.si===n-1,nextL=LS.l.guide?null:LFLAT[LFLAT.indexOf(LS.l)+1];let a='';
   if(st.t==='info'){a=last?(st.link?`<button class="btn pri" id="l-link">${st.link==='pz'?'Go to Puzzles':'Go to Openings'}</button>`:'')+(nextL?`<button class="btn${st.link?'':' pri'}" id="l-nextl">Next lesson →</button>`:'')+'<button class="btn" id="l-home">All lessons</button>':(st.link?`<button class="btn" id="l-link">${st.link==='pz'?'Go to Puzzles':'Go to Openings'}</button>`:'')+'<button class="btn pri" id="l-next">Next →</button>';
     if(last&&!store.learn[LS.l.id]){store.learn[LS.l.id]=1;save()}}
   else if(LS.done)a=last?(nextL?`<button class="btn pri" id="l-nextl">Next lesson →</button>`:'')+'<button class="btn" id="l-home">All lessons</button>':'<button class="btn pri" id="l-next">Next →</button>';
   else a=`<button class="btn" id="l-hint">Hint</button><button class="btn" id="l-redo">Restart</button>`;
+  if(LS.l.guide&&last&&(st.t==='info'||LS.done))a='<button class="btn pri" id="l-guide-go">Start learning the lines →</button>';
   if(LS.si>0)a=`<button class="btn" id="l-prev">←</button>`+a;
   $('acts').innerHTML=a;$('why').classList.add('hide');}
 $('acts').addEventListener('click',e=>{if(S.kind!=='lesson')return;const id=e.target.id,st=LS.l.steps[LS.si];
   if(id==='l-next')startStep(LS.si+1);if(id==='l-prev')startStep(LS.si-1);if(id==='l-redo')startStep(LS.si);
+  if(id==='l-guide-go'){const c=COURSES.find(x=>x.id===LS.l.guide);if(c){tab='open';setTabs();open(c,c.ord[0],stat(c,c.ord[0])==='new'?'learn':'drill')}return}
   if(id==='l-home')learnHome();if(id==='l-nextl')openLesson(LFLAT[LFLAT.indexOf(LS.l)+1]);
   if(id==='l-link'){if(st.link==='pz')pzHome();else home()}
   if(id==='l-hint'){coach('Hint',st.t==='line'?lineHint(st):st.hint||(st.t==='stars'?'Plan a route: which star can you reach in one move?':'Look carefully at every piece.'))}});

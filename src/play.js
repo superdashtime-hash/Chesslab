@@ -46,12 +46,12 @@ function sfInit(){if(PL.sfState!=='idle')return;PL.sfState='loading';const srcs=
 const uci=m=>sqName(m.from)+sqName(m.to)+(m.promo?m.promo.toLowerCase():'');
 function engineMove(P,cb,hint){
   const viaBuiltin=()=>{const w=worker();w.onmessage=e=>{const d=e.data;cb(legal(P).find(m=>m.from===d.from&&m.to===d.to&&(m.promo||null)===d.promo))};
-    w.postMessage({P,elo:PL.elo,sans:S.L.mv.map(x=>x.san),hint:!!hint})};
+    w.postMessage({P,elo:PL.elo,sans:S.L.mv.map(x=>x.san),hint:!!hint,course:PL.course||null})};
   if(hint||!useSF(PL.elo))return viaBuiltin();
   // book moves first (so Stockfish bots also play real openings), via the built-in worker
-  if(S.L.mv.length<16){const w=worker();w.onmessage=e=>{const d=e.data;if(d.none)return sfMove(P,cb,viaBuiltin);
+  if(S.L.mv.length<(PL.course?24:16)){const w=worker();w.onmessage=e=>{const d=e.data;if(d.none)return sfMove(P,cb,viaBuiltin);
       cb(legal(P).find(x=>x.from===d.from&&x.to===d.to&&(x.promo||null)===d.promo))};
-    w.postMessage({P,sans:S.L.mv.map(x=>x.san),bookOnly:true});return}
+    w.postMessage({P,sans:S.L.mv.map(x=>x.san),bookOnly:true,course:PL.course||null});return}
   sfMove(P,cb,viaBuiltin)}
 function sfMove(P,cb,fallback){sfInit();
   const go=()=>{if(PL.sfState!=='ready')return fallback();const sk=SKILL(PL.elo),ms=150+sk*70;
@@ -62,15 +62,15 @@ function sfMove(P,cb,fallback){sfInit();
 // ---- game ----
 function startGame(resume){clearTimeout(S.timer);clearFx();endShuffle();stopReview();
   const g=resume||{elo:PL.elo,col:PL.col==='r'?(Math.random()<.5?'w':'b'):PL.col,sans:[]};
-  PL.elo=g.elo;PL.user=g.col;PL.opp=g.opp||'';PL.over=null;PL.thinking=false;
+  PL.elo=g.elo;PL.user=g.col;PL.opp=g.opp||'';PL.course=g.course||null;PL.over=null;PL.thinking=false;
   S.kind='play';S.mode='play';S.c={id:'play',name:'Game',side:PL.user,ord:[0],lines:[['Game','','',0]]};S.i=0;S.done=false;S.sel=-1;S.preview=null;S.showHint=false;
   let P=startPos();S.L={pos:[P],mv:[]};for(const s of g.sans){const m=parseSan(P,s);if(!m)break;S.L.mv.push({m,san:toSan(P,m)});P=make(P,m);S.L.pos.push(P)}S.ply=S.L.mv.length;S.view=S.ply;
   for(const id of['home','pzhome','learnhome','playhome'])$(id).classList.add('hide');$('study').classList.remove('hide');window.scrollTo(0,0);setStudy();
-  const b=band(PL.elo);$('cname').textContent=PL.opp?`You vs ${PL.opp}`:`${b[1]} · ${PL.elo}`;$('cdesc').textContent=PL.opp?'Online game':b[2];
+  const b=band(PL.elo),pc=PL.course&&COURSES.find(c=>c.id===PL.course);$('cname').textContent=PL.opp?`You vs ${PL.opp}`:`${b[1]} · ${PL.elo}`;$('cdesc').textContent=PL.opp?'Online game':pc?`Practising the ${pc.name}: the bot plays this course’s lines, then plays on at its normal strength.`:b[2];
   if(useSF(PL.elo))sfInit();
   if(g.review){PL.over=g.review;PL.bookName='';S.done=true;S.lock=false;opening();ui();return}
   saveCur();next()}
-function saveCur(){store.play.cur=PL.over?null:{elo:PL.elo,col:PL.user,sans:S.L.mv.map(x=>x.san)};save()}
+function saveCur(){store.play.cur=PL.over?null:{elo:PL.elo,col:PL.user,sans:S.L.mv.map(x=>x.san),course:PL.course||undefined};save()}
 // Result of a finished game as White's score (1, 0.5 or 0), or null while it's still going. Shared with online games.
 function resultOf(G){const P=G.pos.at(-1),L=legal(P);
   if(!L.length)return inCheck(P,P.t)?{r:P.t==='w'?0:1,how:'Checkmate'}:{r:.5,how:'Stalemate'};
@@ -103,7 +103,7 @@ function playHook(){if(S.kind!=='play')return;
   $('acts').innerHTML=PL.over?'<button class="btn pri" id="g-again">Rematch</button><button class="btn" id="g-an">Game review</button><button class="btn" id="g-new">New opponent</button>':
     `<button class="btn" id="g-hint" ${PL.thinking?'disabled':''}>Hint</button><button class="btn" id="g-undo" ${PL.thinking||S.L.mv.length<2?'disabled':''}>Takeback</button><button class="btn" id="g-resign" ${PL.thinking?'disabled':''}>Resign</button>`}
 $('acts').addEventListener('click',e=>{if(S.kind!=='play')return;const id=e.target.id;
-  if(id==='g-again')startGame({elo:PL.elo,col:PL.user,sans:[]});
+  if(id==='g-again')startGame({elo:PL.elo,col:PL.user,sans:[],course:PL.course||undefined});
   if(id==='g-new')playHome();
   if(id==='g-an')startReview();
   if(id==='g-kp')nextKey(-1);

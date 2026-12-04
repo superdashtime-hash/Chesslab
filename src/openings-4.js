@@ -3,7 +3,7 @@
 // Format: [name, moves, idea, elo]. The deviation ply is detected automatically.
 const DEVIATIONS={
 italian:[['If 3…d6','e4 e5 Nf3 Nc6 Bc4 d6 d4 exd4 Nxd4 Nf6 Nc3 Be7 O-O O-O','A passive move. Take the centre with d4 and develop with an easy edge.',900],
- ['If 3…Nd4 (Blackburne)','e4 e5 Nf3 Nc6 Bc4 Nd4 Nxd4 exd4 O-O Nf6 Re1 d6 c3 dxc3 Nxc3','Never grab e5 here — that’s the Blackburne Shilling trap. Trade on d4 and develop.',1000],
+ ['If 3…Nd4 (Blackburne)','e4 e5 Nf3 Nc6 Bc4 Nd4 Nxd4 exd4 O-O Nf6 Re1 d6 c3 dxc3 Qb3 d5 exd5+ Be7 d6','Never grab e5 here — that’s the Blackburne Shilling trap. Trade on d4 and develop.',1000],
  ['If 3…h6','e4 e5 Nf3 Nc6 Bc4 h6 d4 exd4 O-O d6 Nxd4 Nf6 Nc3 Be7','A wasted tempo: open the centre and use your lead in development.',1000]],
 ruy:[['If 3…d6 (Steinitz)','e4 e5 Nf3 Nc6 Bb5 d6 d4 Bd7 Nc3 Nf6 O-O Be7 Re1 exd4 Nxd4 O-O','Black gives up the centre. Keep the space and pressure on c6.',1300],
  ['If 3…g6 (Smyslov)','e4 e5 Nf3 Nc6 Bb5 g6 d4 exd4 Bg5 Be7 Bxe7 Qxe7 Bxc6 dxc6 Qxd4','Trade the dark bishop and win the d4 pawn back with a good game.',1500],
@@ -27,10 +27,10 @@ reti:[['If 1…Nf6 2…g6','Nf3 Nf6 c4 g6 g3 Bg7 Bg2 O-O O-O d6 Nc3 e5 d3 Nc6 Rb
  ['If 2…dxc4','Nf3 d5 c4 dxc4 e3 Nf6 Bxc4 e6 O-O c5 b3 Nc6 Bb2','Win the pawn back and play a Queen’s Gambit Accepted with extra options.',1300]],
 tromp:[['If 2…c5','d4 Nf6 Bg5 c5 Bxf6 gxf6 d5 Qb6 Qc1 f5 c4 Bg7 Nc3','Ruin the pawns, gain space with d5, and defend b2 with Qc1.',1500],
  ['If 2…g6','d4 Nf6 Bg5 g6 Bxf6 exf6 e3 Bg7 c4 d6 Nc3 O-O','Double the pawns and build a light-square bind.',1300]],
-fourknights:[['If 4…Nxe4 (fork trick)','e4 e5 Nf3 Nc6 Nc3 Nf6 Bb5 Nxe4 Nxe4 d5 Bd3 dxe4 Bxe4 Bd6 O-O O-O d4','Black regains the piece; you keep the better centre.',1300],
+fourknights:[['If 4…Nxe4 (fork trick)','e4 e5 Nf3 Nc6 Nc3 Nf6 Bb5 Nxe4 Nxe4 d5 Ng3 Bd6 c4 e4 Nd4 Bd7 Bxc6','After the fork trick 4...Nxe4 5.Nxe4 d5, retreat with 6.Ng3! — then c4 and Nd4 leave Black’s centre loose and White clearly better.',1300],
  ['If 4…d6','e4 e5 Nf3 Nc6 Nc3 Nf6 Bb5 d6 d4 Bd7 O-O Be7 Re1 exd4 Nxd4','Passive: take the centre and keep a pleasant space edge.',1100]],
 bishops:[['If 2…Bc5','e4 e5 Bc4 Bc5 Nf3 d6 c3 Nf6 d4 exd4 cxd4 Bb4+ Bd2 Bxd2+ Nbxd2','Build c3–d4 with tempo on the bishop.',1200]],
-colle:[['If 3…Bf5','d4 d5 Nf3 Nf6 e3 Bf5 Bd3 e6 Bxf5 exf5 Qd3 g6 b3','Trade bishops and target the doubled f-pawns.',1200]],
+colle:[['If 3…Bf5','d4 d5 Nf3 Nf6 e3 Bf5 Bd3 e6 Bxf5 exf5 Qd3 g6 Qb5+ Nbd7 Nc3 Rb8 Nxd5','Trade bishops, then Qd3–b5+ hits b7 and d5 at once: Black can’t hold everything.',1200]],
 opensic:[['vs Accelerated Dragon','e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 c4 Bg7 Be3 Nf6 Nc3 O-O Be2 d6 O-O','Set up the Maroczy Bind: c4 clamps down on d5.',1600],
  ['If 4…Bc5 (Kan)','e4 c5 Nf3 e6 d4 cxd4 Nxd4 Bc5 Nb3 Bb6 Nc3 Ne7 Bf4','Chase the bishop and develop with tempo.',1500]],
 alapin:[['If 2…g6','e4 c5 c3 g6 d4 cxd4 cxd4 d5 e5 Nc6 Nc3 Bg7 Nf3 Bg4 Be2','Grab space with e5 — a strong Caro-like structure.',1300],
@@ -44,9 +44,9 @@ rossolimo:[['If 3…Nf6','e4 c5 Nf3 Nc6 Bb5 Nf6 Nc3 e5 O-O d6 d3 Be7 Bxc6+ bxc6 
 bird:[['If 1…e6 2…d5','f4 e6 Nf3 d5 e3 Nf6 b3 Be7 Bb2 O-O Be2 c5 O-O Nc6','Your standard setup: b2 bishop and control of e5.',1200]],
 larsen:[['If 1…Nf6 2…g6','b3 Nf6 Bb2 g6 Bxf6 exf6 c4 Bg7 Nc3 O-O g3','Damage the pawns and fight for the light squares.',1400]],
 stonewall:[['If 3…Bf5','d4 d5 e3 Nf6 Bd3 Bf5 Bxf5 e6 Bd3 c5 c3 Nc6 f4','Trade off the good bishop only when it suits you; keep the setup.',1000]],
-bdg:[['If 3…e5 (Lemberger)','d4 d5 e4 dxe4 Nc3 e5 dxe5 Qxd1+ Kxd1 Nc6 Nf3 Bg4 Bb5 O-O-O+ Ke1','Trade queens: the endgame is fine for White.',1500]],
+bdg:[['If 3…e5 (Lemberger)','d4 d5 e4 dxe4 Nc3 e5 dxe5 Qxd1+ Kxd1 Nc6 Nxe4 Nxe5 Nf3 Nxf3 gxf3','Trade queens and win the e4 pawn back with Nxe4: White is close to equal in the endgame.',1500]],
 torre:[['If 3…c5 4…Qb6','d4 Nf6 Nf3 e6 Bg5 c5 e3 Qb6 Qc1 Ne4 Bf4 Nc6 c3','Defend b2 with Qc1 and keep the structure solid.',1400]],
-veresov:[['If 3…Bf5','d4 Nf6 Nc3 d5 Bg5 Bf5 f3 Nbd7 e4 dxe4 fxe4 Bg6 Nf3 e6 Bd3','f3 and e4 gain the centre with tempo.',1500]],
+veresov:[['If 3…Bf5','d4 Nf6 Nc3 d5 Bg5 Bf5 f3 Nbd7 e4 dxe4 fxe4 Bg6 e5 Ne4 Nxe4 Bxe4 e6','f3 and e4 gain the centre with tempo.',1500]],
 
 najdorf:[['If 6.Bd3','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Bd3 e5 Nde2 Be7 O-O O-O','A quiet move: hit the centre with ...e5 and develop.',1800],
  ['If 6.f4','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 f4 e5 Nf3 Nbd7 a4 Be7 Bd3 O-O O-O exf4 Bxf4 Nc5','Strike with ...e5, then use e5 and c5 for your pieces.',2000]],
@@ -94,7 +94,7 @@ grunfeld:[['If 3.f3','d4 Nf6 c4 g6 f3 d5 cxd5 Nxd5 e4 Nb6 Nc3 Bg7 Be3 O-O f4 Nc6
 dutch:[['If 2.Nc3','d4 f5 Nc3 Nf6 Bg5 d5 Bxf6 exf6 e3 c6 Bd3','Solid: ...d5 and the doubled pawns guard e5.',1500]],
 benoni:[['If 7.f4 (Taimanov)','d4 Nf6 c4 c5 d5 e6 Nc3 exd5 cxd5 d6 e4 g6 f4 Bg7 Bb5+ Nfd7 a4 O-O Nf3 Na6 O-O Nc7','The most dangerous try: ...Nfd7 and ...Na6–c7 hold everything.',2000]],
 qid:[['If 4.Nc3','d4 Nf6 c4 e6 Nf3 b6 Nc3 Bb4 Bg5 Bb7 e3 h6 Bh4 g5 Bg3 Ne4 Qc2 Bxc3+ bxc3 d6','Pin, kick the bishop and take e4.',1800]],
-qga:[['If 3.Nc3','d4 d5 c4 dxc4 Nc3 e5 d5 Nf6 e4 Bc5 Bxc4 O-O Nf3','Hit back with ...e5 and develop quickly.',1600]],
+qga:[['If 3.Nc3','d4 d5 c4 dxc4 Nc3 e5 d5 Nf6 e4 b5 Bg5 Bc5 Nf3 Nbd7','Hit back with ...e5. After d5 and e4, hold the extra c4 pawn with ...b5 and develop.',1600]],
 budapest:[['If 4.e4','d4 Nf6 c4 e5 dxe5 Ng4 e4 Nxe5 f4 Nec6 Be3 Bb4+ Nc3 Qh4+ g3 Qe7','Win the pawn back and attack the over-extended centre.',1500]]
 };
 // merge: mark deviation lines with flag 's', the ply where they leave the main lines, and the main move there

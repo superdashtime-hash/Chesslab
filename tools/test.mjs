@@ -357,3 +357,31 @@ test('game review: "played like" estimate follows the calibration table', async 
   const mid = T[Math.floor(T.length / 2)]; assert.ok(Math.abs(ctx.eloFrom(mid[2]).est - mid[0]) <= 50, 'a band’s median maps back to that band');
   assert.ok(ctx.eloFrom(20).below && ctx.eloFrom(0.1).above);
 });
+
+test('openings: new White courses, generated gap answers, and course practice against the bot', () => {
+  const P = load({ play: true });
+  for (const id of ['vsscandi', 'vspetrov', 'vskid']) { const c = P.COURSES.find((x) => x.id === id); assert.ok(c && c.side === 'w' && c.lines.length >= 2, id); }
+  const gap = P.COURSES.flatMap((c) => c.lines.filter((l) => /of club games here/.test(l[2]))); assert.ok(gap.length >= 100, `${gap.length} generated answer lines`);
+  // practising a course: the bot's book moves come from that course's lines
+  const it = P.COURSES.find((c) => c.id === 'italian'), line = it.lines[0][1].split(' ');
+  for (let k = 1; k < 9; k += 2) { const sans = line.slice(0, k); let Q = P.startPos(); for (const s of sans) Q = P.make(Q, P.parseSan(Q, s));
+    const m = P.bookMove(sans, Q, 1500, 'italian'), san = P.toSan(Q, m).replace(/[+#]/g, '');
+    assert.ok(it.lines.some((l) => { const t = l[1].split(' '); return sans.every((x, i) => t[i] === x) && t[k] && t[k].replace(/[+#]/g, '') === san; }), `bot plays a course move after ${sans.join(' ')}`); }
+});
+
+test('opening coach: a guided tour can be built for every course', async () => {
+  const vm = await import('node:vm');
+  const { CORE_FILES } = await import('./lib/load.mjs');
+  const stub = new Proxy(function () {}, { get: () => stub, apply: () => stub, set: () => true });
+  const ctx = { console, Math, Date, JSON, Object, Array, Map, Set, String, Number, Error, store: { learn: {} }, $: () => stub, save() {}, glyph: () => '',
+    ui() {}, step() {}, tryMove() {}, num: (p) => Math.floor(p / 2) + 1 + (p % 2 ? '… ' : '. '), lc: (s) => s };
+  vm.createContext(ctx);
+  vm.runInContext([...CORE_FILES, 'src/learn.js', 'src/coach.js'].map((f) => readFileSync(join(ROOT, f), 'utf8')).join('\n;\n') + ';this.guideFor=guideFor;this.COURSES=COURSES;this.parseFrom=parseFrom;this.fromFen=fromFen;', ctx);
+  for (const c of ctx.COURSES) {
+    const g = ctx.guideFor(c), info = g.steps.filter((s) => s.t === 'info'), play = g.steps.find((s) => s.t === 'line');
+    assert.ok(info.length >= 4, `${c.id}: tour has steps`);
+    assert.ok(info.every((s) => s.text && s.text.length > 10 && ctx.fromFen(s.fen).b.length === 64), `${c.id}: tour text and positions`);
+    if (play) { const P0 = ctx.fromFen(play.fen), G = ctx.parseFrom(P0, play.line);
+      assert.equal(P0.t, c.side, `${c.id}: you move first in the tour`); assert.equal(play.hints.length, Math.ceil(G.mv.length / 2), `${c.id}: a hint per move`); }
+  }
+});

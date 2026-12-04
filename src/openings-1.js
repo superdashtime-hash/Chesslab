@@ -68,7 +68,7 @@ const COURSES=[
 ['vs ...d4','Nf3 d5 c4 d4 e3 Nc6 exd4 Nxd4 Nxd4 Qxd4 Nc3 Nf6 d3 c6 Be3 Qd7','Challenge the advanced pawn and gain time on Black\'s queen.']]},
 {id:'tromp',name:'Trompowsky Attack',side:'w',grp:'w',eco:'A45',desc:'1.d4 Nf6 2.Bg5: pin early and dictate the structure.',lines:[
 ['2...Ne4','d4 Nf6 Bg5 Ne4 Bf4 c5 f3 Qa5+ c3 Nf6 Nd2 cxd4 Nb3 Qb6 Qxd4 Nc6 Qxb6 axb6','Kick the knight and steer into a pleasant endgame.'],
-['2...e6','d4 Nf6 Bg5 e6 e4 h6 Bxf6 Qxf6 Nc3 d6 Qd2 g5 O-O-O Nc6 f4','Trade for the centre and castle long.'],
+['2...e6','d4 Nf6 Bg5 e6 e4 h6 Bxf6 Qxf6 Nc3 d6 Qd2 g5 O-O-O Nc6 Nb5 Kd8 g3 g4 f4','Trade for the centre and castle long.'],
 ['2...d5','d4 Nf6 Bg5 d5 Bxf6 exf6 e3 c6 c4 dxc4 Bxc4 Bd6 Nc3 O-O Nge2','Damage Black\'s pawns and play against the f6 doubled pawn.']]},
 
 {id:'najdorf',name:'Sicilian Najdorf',side:'b',grp:'e4',eco:'B90–B99',desc:'5...a6: the most famous fighting defence. Flexible and ambitious.',lines:[
@@ -81,11 +81,11 @@ const COURSES=[
 ['Yugoslav: 9.Bc4','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6 Be3 Bg7 f3 O-O Qd2 Nc6 Bc4 Bd7 O-O-O Rc8 Bb3 Ne5 h4 h5','The Soltis variation: ...h5 slows the h-pawn storm.'],
 ['Yugoslav: 9.O-O-O d5','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6 Be3 Bg7 f3 O-O Qd2 Nc6 O-O-O d5 exd5 Nxd5 Nxc6 bxc6 Bd4 e5 Bc5 Be6','Strike in the centre at once with the ...d5 break.'],
 ['Classical','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6 Be2 Bg7 O-O O-O Be3 Nc6 Nb3 Be6 f4 Qc8','Quiet White play: develop and prepare ...Rd8 and ...d5.'],
-['Levenfish: 6.f4','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6 f4 Nbd7 Nf3 Bg7 e5 Ng4 e6 fxe6 Ng5 Nde5','Meet the early f4 with ...Nbd7 and counter e5.']]},
+['Levenfish: 6.f4','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6 f4 Nbd7 Nf3 Bg7 e5 dxe5 fxe5 Ng4 e6 fxe6','Meet the early f4 with ...Nbd7. When White pushes e5, take on e5 first, then hit back with ...Ng4.']]},
 {id:'accdragon',name:'Accelerated Dragon',side:'b',grp:'e4',eco:'B34–B39',desc:'...g6 before ...d6: saves time and keeps ...d5 in one move.',lines:[
 ['Maroczy Bind','e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 c4 Bg7 Be3 Nf6 Nc3 O-O Be2 d6 O-O Bd7 Qd2 Nxd4 Bxd4 Bc6','Accept less space, trade knights and use dark squares.'],
 ['5.Nc3 Bc4','e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 Nc3 Bg7 Be3 Nf6 Bc4 O-O Bb3 d6 f3 Bd7 Qd2 Nxd4 Bxd4 b5','The ...Nxd4 and ...b5 plan kills the b3 bishop\'s scope.'],
-['5.Nxc6','e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 Nxc6 bxc6 Qd4 Nf6 e5 Nd5 c4 Nb6 c5 Nd5','The queen centralises; reroute the knight via b6/d5.']]},
+['5.Nxc6','e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 Nxc6 bxc6 Qd4 Nf6 e5 Nd5 c4 Nc7 e6 f6 exd7+ Bxd7','The queen centralises. After e5 and c4 the knight drops back to c7, and Black untangles with ...f6 and ...Bxd7.']]},
 {id:'svesh',name:'Sicilian Sveshnikov',side:'b',grp:'e4',eco:'B33',desc:'...e5 grabs space at the cost of a d5 hole. Dynamic and concrete.',lines:[
 ['9.Bxf6 main line','e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 Nf6 Nc3 e5 Ndb5 d6 Bg5 a6 Na3 b5 Bxf6 gxf6 Nd5 f5 Bd3 Be6 O-O Bxd5 exd5 Ne7','Wrecked pawns but bishop pair and ...f5 dynamism.'],
 ['9.Nd5','e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 Nf6 Nc3 e5 Ndb5 d6 Bg5 a6 Na3 b5 Nd5 Be7 Bxf6 Bxf6 c3 O-O Nc2 Bg5 a4 bxa4 Rxa4 a5','The positional line: White seeks d5; you seek ...f5.'],
@@ -109,7 +109,7 @@ const COURSES=[
 ['Exchange','e4 c6 d4 d5 exd5 cxd5 Bd3 Nc6 c3 Nf6 Bf4 Bg4 Qb3 Qd7 Nd2 e6 Ngf3 Bxf3 Nxf3 Bd6','Trade the bishop, play a minority attack on the queenside.'],
 ['Panov Attack','e4 c6 d4 d5 exd5 cxd5 c4 Nf6 Nc3 e6 Nf3 Be7 cxd5 Nxd5 Bd3 Nc6 O-O O-O Re1 Bf6','Play against the isolated d-pawn.'],
 ['Two Knights','e4 c6 Nc3 d5 Nf3 Bg4 h3 Bxf3 Qxf3 Nf6 d3 e6 Be2 Nbd7 O-O Bd6','Give the bishop pair for a sound structure.'],
-['Fantasy 3.f3','e4 c6 d4 d5 f3 e6 Nc3 Nf6 Bg5 Bb4 e5 h6 Be3 Nfd7 a3 Bxc3+ bxc3 c5','Hit the centre with ...e6 and ...c5.']]},
+['Fantasy 3.f3','e4 c6 d4 d5 f3 e6 Nc3 Nf6 Bg5 Qb6 a3 c5 dxc5 Bxc5 Na4 Qa5+ Nc3 Qb6','Hit the centre with ...e6, ...Qb6 and ...c5, pressing on b2 and d4.']]},
 {id:'scandi',name:'Scandinavian',side:'b',grp:'e4',eco:'B01',desc:'1...d5: take the centre immediately and dictate the game.',lines:[
 ['Main: 3...Qa5','e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6 Nf3 c6 Bc4 Bf5 Bd2 e6 Qe2 Bb4 O-O-O Nbd7','Solid Caro-like setup with active pieces.'],
 ['3...Qd6','e4 d5 exd5 Qxd5 Nc3 Qd6 d4 Nf6 Nf3 a6 Be3 Nc6 Qd2 Bf5 O-O-O O-O-O','The modern queen retreat: quick ...Nc6 and long castling.'],
@@ -130,7 +130,7 @@ const COURSES=[
 ['vs Ruy: Berlin','e4 e5 Nf3 Nc6 Bb5 Nf6 O-O Nxe4 d4 Nd6 Bxc6 dxc6 dxe5 Nf5 Qxd8+ Kxd8 Nc3 Ke8 h3 h5','The Berlin Wall: hard to crack.'],
 ['vs Scotch','e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Bc5 Nb3 Bb6 a4 a6 Nc3 Nf6 Qe2 d6','Keep the bishop on the a7–g1 diagonal.'],
 ['vs Vienna','e4 e5 Nc3 Nf6 Bc4 Nc6 d3 Na5 Nge2 Nxc4 dxc4 Bc5 O-O d6','Grab the bishop pair and develop.'],
-['vs King\'s Gambit','e4 e5 f4 exf4 Nf3 d6 d4 g5 h4 g4 Ng1 Nf6 Nc3 f3','Fischer\'s defence: hold the pawn and stop Ne5.']]},
+['vs King\'s Gambit','e4 e5 f4 exf4 Nf3 d6 d4 g5 h4 g4 Ng1 Nf6 Nc3 Nh5 Nge2 f3 Nf4 Ng3','Fischer’s Defence: hold on to the f4 pawn. When White retreats Ng1, ...Nf6–h5 defends it, and ...f3 breaks up White’s kingside.']]},
 {id:'alekhine',name:"Alekhine's Defence",side:'b',grp:'e4',eco:'B02–B05',desc:'1...Nf6: provoke the pawns forward and attack them.',lines:[
 ['Modern','e4 Nf6 e5 Nd5 d4 d6 Nf3 g6 Bc4 Nb6 Bb3 Bg7 Ng5 d5 O-O O-O','Fianchetto and undermine the e5 pawn.'],
 ['Four Pawns Attack','e4 Nf6 e5 Nd5 d4 d6 c4 Nb6 f4 dxe5 fxe5 Nc6 Be3 Bf5 Nc3 e6 Nf3 Be7','White over-extends; your pieces hit d4 and e5.'],

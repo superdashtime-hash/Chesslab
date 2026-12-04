@@ -251,6 +251,7 @@ dialog:not([open]){display:none}
 .lsrc{font-size:13px;color:var(--mut)}.lsrc a{color:inherit}
 .rvelo{display:block;margin-top:6px;font-size:12.5px;color:var(--mut)}.rvelo b{display:inline;font:700 14px Inter,sans-serif;color:var(--ink)}.rvelo i{display:block;font-style:normal;font-size:11.5px}
 .rvnote{margin:6px 0 0;font-size:12px;color:var(--mut)}
+.guidebtn{align-self:flex-start;min-height:40px}
 </style></head><body>
 <main class="wrap">
 <header class="hdr"><div class="brand"><i aria-hidden="true"></i>Chess Lab</div><div class="hdrr"><div class="seg tabs" id="tabs"><button data-t="learn" aria-pressed="false">Learn</button><button data-t="open" aria-pressed="true">Openings</button><button data-t="pz" aria-pressed="false">Puzzles</button><button data-t="play" aria-pressed="false">Play</button></div><button class="chip acct hide" id="acct">Sign in</button></div></header>
@@ -320,6 +321,7 @@ dialog:not([open]){display:none}
     <button class="back" id="back">← All openings</button>
     <div class="sst hide" id="sst"><span id="sstt"></span><button id="sstop">Stop shuffle</button></div>
     <div class="ptitle"><h2 id="cname"></h2><p id="cdesc"></p></div>
+    <div class="row oc"><button class="btn guidebtn" id="guide">Guided tour</button><button class="btn guidebtn" id="cplay">Play it vs a bot</button></div>
     <div class="lnav oc"><button class="ib" id="lprev" aria-label="Previous line">‹</button><select id="lsel" aria-label="Choose line"></select><button class="ib" id="lnext" aria-label="Next line">›</button></div>
     <div class="seg oc" id="modes"><button data-m="learn">Learn</button><button data-m="drill">Drill</button><button data-m="explore">Explore</button></div>
     <div class="coach" id="coach"><b id="ch"></b><p id="cp"></p></div><div id="review" class="hide"></div><div id="recs" class="recs hide"></div>
@@ -427,21 +429,24 @@ function think(P,maxDepth,ms){TT.clear();killers=[];hist={};nodes=0;stop=false;d
 // Elo → playing style. Below ~1400 the engine plays shallow and noisy, with some random moves.
 const LV=[[100,.6,1,500],[200,.45,1,400],[300,.33,1,300],[400,.24,1,250],[500,.17,2,200],[600,.12,2,150],[700,.08,2,120],[800,.05,2,90],
   [900,.035,3,70],[1000,.02,3,50],[1100,.01,3,35],[1200,.005,3,25],[1300,0,3,15]];
-function bookMove(sans,P,elo){if(elo<500||sans.length>=16)return null;const opts=[];
-  for(const c of COURSES)for(const l of c.lines){const t=l[1].trim().split(/\s+/);if(t.length<=sans.length)continue;
+// course practice ("Play it vs a bot"): prefer that course's lines, deeper, at any strength; else the whole book
+function bookMove(sans,P,elo,course){if(course){if(sans.length>=24)return null;const m=bookFrom(COURSES.filter(c=>c.id===course),sans,P);return m||bookMove(sans,P,elo)}
+  if(elo<500||sans.length>=16)return null;return bookFrom(COURSES,sans,P)}
+function bookFrom(pool,sans,P){const opts=[];
+  for(const c of pool)for(const l of c.lines){const t=l[1].trim().split(/\s+/);if(t.length<=sans.length)continue;
     if(sans.every((x,i)=>t[i]===x))opts.push({san:t[sans.length],w:l[4]?1:3})}
   if(!opts.length)return null;let r=Math.random()*opts.reduce((s,o)=>s+o.w,0);for(const o of opts){r-=o.w;if(r<=0)return parseSan(P,o.san)}return null}
-function choose(P,elo,sans){const L=legal(P);if(L.length===1)return L[0];
-  const bk=bookMove(sans,P,elo);if(bk)return bk;
+function choose(P,elo,sans,course){const L=legal(P);if(L.length===1)return L[0];
+  const bk=bookMove(sans,P,elo,course);if(bk)return bk;
   if(elo>=1400){const depth=elo>=1600?7:elo>=1500?5:4,ms=elo>=1600?1500:elo>=1500?900:500;return think(P,depth,ms).m}
   const lv=LV.reduce((p,x)=>Math.abs(x[0]-elo)<Math.abs(p[0]-elo)?x:p);
   if(Math.random()<lv[1])return L[Math.floor(Math.random()*L.length)];
   deadline=Date.now()+4000;stop=false;TT.clear();let best=null,bs=-1e9;
   for(const m of L){const v=-search(make(P,m),lv[2]-1,-1e9,1e9,1)+(Math.random()*2-1)*lv[3];if(v>bs){bs=v;best=m}}
   return best||L[0]}
-onmessage=e=>{const{P,elo,sans,hint,bookOnly,analyse,ms}=e.data;
+onmessage=e=>{const{P,elo,sans,hint,bookOnly,analyse,ms,course}=e.data;
   if(analyse){const r=think(P,9,ms||450);postMessage({from:r.m.from,to:r.m.to,promo:r.m.promo||null,v:r.v});return}
-  const m=bookOnly?bookMove(sans||[],P,1000):hint?think(P,6,1200).m:choose(P,elo,sans||[]);
+  const m=bookOnly?bookMove(sans||[],P,1000,course):hint?think(P,6,1200).m:choose(P,elo,sans||[],course);
   postMessage(m?{from:m.from,to:m.to,promo:m.promo||null}:{none:true})};
 </script>
 <script type="text/plain" id="gensrc">// Chess Lab — Web Worker body for the experimental puzzle generator (loaded with rules/openings/engine before it).
@@ -610,7 +615,7 @@ const COURSES=[
 ['vs ...d4','Nf3 d5 c4 d4 e3 Nc6 exd4 Nxd4 Nxd4 Qxd4 Nc3 Nf6 d3 c6 Be3 Qd7','Challenge the advanced pawn and gain time on Black\'s queen.']]},
 {id:'tromp',name:'Trompowsky Attack',side:'w',grp:'w',eco:'A45',desc:'1.d4 Nf6 2.Bg5: pin early and dictate the structure.',lines:[
 ['2...Ne4','d4 Nf6 Bg5 Ne4 Bf4 c5 f3 Qa5+ c3 Nf6 Nd2 cxd4 Nb3 Qb6 Qxd4 Nc6 Qxb6 axb6','Kick the knight and steer into a pleasant endgame.'],
-['2...e6','d4 Nf6 Bg5 e6 e4 h6 Bxf6 Qxf6 Nc3 d6 Qd2 g5 O-O-O Nc6 f4','Trade for the centre and castle long.'],
+['2...e6','d4 Nf6 Bg5 e6 e4 h6 Bxf6 Qxf6 Nc3 d6 Qd2 g5 O-O-O Nc6 Nb5 Kd8 g3 g4 f4','Trade for the centre and castle long.'],
 ['2...d5','d4 Nf6 Bg5 d5 Bxf6 exf6 e3 c6 c4 dxc4 Bxc4 Bd6 Nc3 O-O Nge2','Damage Black\'s pawns and play against the f6 doubled pawn.']]},
 
 {id:'najdorf',name:'Sicilian Najdorf',side:'b',grp:'e4',eco:'B90–B99',desc:'5...a6: the most famous fighting defence. Flexible and ambitious.',lines:[
@@ -623,11 +628,11 @@ const COURSES=[
 ['Yugoslav: 9.Bc4','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6 Be3 Bg7 f3 O-O Qd2 Nc6 Bc4 Bd7 O-O-O Rc8 Bb3 Ne5 h4 h5','The Soltis variation: ...h5 slows the h-pawn storm.'],
 ['Yugoslav: 9.O-O-O d5','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6 Be3 Bg7 f3 O-O Qd2 Nc6 O-O-O d5 exd5 Nxd5 Nxc6 bxc6 Bd4 e5 Bc5 Be6','Strike in the centre at once with the ...d5 break.'],
 ['Classical','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6 Be2 Bg7 O-O O-O Be3 Nc6 Nb3 Be6 f4 Qc8','Quiet White play: develop and prepare ...Rd8 and ...d5.'],
-['Levenfish: 6.f4','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6 f4 Nbd7 Nf3 Bg7 e5 Ng4 e6 fxe6 Ng5 Nde5','Meet the early f4 with ...Nbd7 and counter e5.']]},
+['Levenfish: 6.f4','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6 f4 Nbd7 Nf3 Bg7 e5 dxe5 fxe5 Ng4 e6 fxe6','Meet the early f4 with ...Nbd7. When White pushes e5, take on e5 first, then hit back with ...Ng4.']]},
 {id:'accdragon',name:'Accelerated Dragon',side:'b',grp:'e4',eco:'B34–B39',desc:'...g6 before ...d6: saves time and keeps ...d5 in one move.',lines:[
 ['Maroczy Bind','e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 c4 Bg7 Be3 Nf6 Nc3 O-O Be2 d6 O-O Bd7 Qd2 Nxd4 Bxd4 Bc6','Accept less space, trade knights and use dark squares.'],
 ['5.Nc3 Bc4','e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 Nc3 Bg7 Be3 Nf6 Bc4 O-O Bb3 d6 f3 Bd7 Qd2 Nxd4 Bxd4 b5','The ...Nxd4 and ...b5 plan kills the b3 bishop\'s scope.'],
-['5.Nxc6','e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 Nxc6 bxc6 Qd4 Nf6 e5 Nd5 c4 Nb6 c5 Nd5','The queen centralises; reroute the knight via b6/d5.']]},
+['5.Nxc6','e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 Nxc6 bxc6 Qd4 Nf6 e5 Nd5 c4 Nc7 e6 f6 exd7+ Bxd7','The queen centralises. After e5 and c4 the knight drops back to c7, and Black untangles with ...f6 and ...Bxd7.']]},
 {id:'svesh',name:'Sicilian Sveshnikov',side:'b',grp:'e4',eco:'B33',desc:'...e5 grabs space at the cost of a d5 hole. Dynamic and concrete.',lines:[
 ['9.Bxf6 main line','e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 Nf6 Nc3 e5 Ndb5 d6 Bg5 a6 Na3 b5 Bxf6 gxf6 Nd5 f5 Bd3 Be6 O-O Bxd5 exd5 Ne7','Wrecked pawns but bishop pair and ...f5 dynamism.'],
 ['9.Nd5','e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 Nf6 Nc3 e5 Ndb5 d6 Bg5 a6 Na3 b5 Nd5 Be7 Bxf6 Bxf6 c3 O-O Nc2 Bg5 a4 bxa4 Rxa4 a5','The positional line: White seeks d5; you seek ...f5.'],
@@ -651,7 +656,7 @@ const COURSES=[
 ['Exchange','e4 c6 d4 d5 exd5 cxd5 Bd3 Nc6 c3 Nf6 Bf4 Bg4 Qb3 Qd7 Nd2 e6 Ngf3 Bxf3 Nxf3 Bd6','Trade the bishop, play a minority attack on the queenside.'],
 ['Panov Attack','e4 c6 d4 d5 exd5 cxd5 c4 Nf6 Nc3 e6 Nf3 Be7 cxd5 Nxd5 Bd3 Nc6 O-O O-O Re1 Bf6','Play against the isolated d-pawn.'],
 ['Two Knights','e4 c6 Nc3 d5 Nf3 Bg4 h3 Bxf3 Qxf3 Nf6 d3 e6 Be2 Nbd7 O-O Bd6','Give the bishop pair for a sound structure.'],
-['Fantasy 3.f3','e4 c6 d4 d5 f3 e6 Nc3 Nf6 Bg5 Bb4 e5 h6 Be3 Nfd7 a3 Bxc3+ bxc3 c5','Hit the centre with ...e6 and ...c5.']]},
+['Fantasy 3.f3','e4 c6 d4 d5 f3 e6 Nc3 Nf6 Bg5 Qb6 a3 c5 dxc5 Bxc5 Na4 Qa5+ Nc3 Qb6','Hit the centre with ...e6, ...Qb6 and ...c5, pressing on b2 and d4.']]},
 {id:'scandi',name:'Scandinavian',side:'b',grp:'e4',eco:'B01',desc:'1...d5: take the centre immediately and dictate the game.',lines:[
 ['Main: 3...Qa5','e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6 Nf3 c6 Bc4 Bf5 Bd2 e6 Qe2 Bb4 O-O-O Nbd7','Solid Caro-like setup with active pieces.'],
 ['3...Qd6','e4 d5 exd5 Qxd5 Nc3 Qd6 d4 Nf6 Nf3 a6 Be3 Nc6 Qd2 Bf5 O-O-O O-O-O','The modern queen retreat: quick ...Nc6 and long castling.'],
@@ -672,7 +677,7 @@ const COURSES=[
 ['vs Ruy: Berlin','e4 e5 Nf3 Nc6 Bb5 Nf6 O-O Nxe4 d4 Nd6 Bxc6 dxc6 dxe5 Nf5 Qxd8+ Kxd8 Nc3 Ke8 h3 h5','The Berlin Wall: hard to crack.'],
 ['vs Scotch','e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Bc5 Nb3 Bb6 a4 a6 Nc3 Nf6 Qe2 d6','Keep the bishop on the a7–g1 diagonal.'],
 ['vs Vienna','e4 e5 Nc3 Nf6 Bc4 Nc6 d3 Na5 Nge2 Nxc4 dxc4 Bc5 O-O d6','Grab the bishop pair and develop.'],
-['vs King\'s Gambit','e4 e5 f4 exf4 Nf3 d6 d4 g5 h4 g4 Ng1 Nf6 Nc3 f3','Fischer\'s defence: hold the pawn and stop Ne5.']]},
+['vs King\'s Gambit','e4 e5 f4 exf4 Nf3 d6 d4 g5 h4 g4 Ng1 Nf6 Nc3 Nh5 Nge2 f3 Nf4 Ng3','Fischer’s Defence: hold on to the f4 pawn. When White retreats Ng1, ...Nf6–h5 defends it, and ...f3 breaks up White’s kingside.']]},
 {id:'alekhine',name:"Alekhine's Defence",side:'b',grp:'e4',eco:'B02–B05',desc:'1...Nf6: provoke the pawns forward and attack them.',lines:[
 ['Modern','e4 Nf6 e5 Nd5 d4 d6 Nf3 g6 Bc4 Nb6 Bb3 Bg7 Ng5 d5 O-O O-O','Fianchetto and undermine the e5 pawn.'],
 ['Four Pawns Attack','e4 Nf6 e5 Nd5 d4 d6 c4 Nb6 f4 dxe5 fxe5 Nc6 Be3 Bf5 Nc3 e6 Nf3 Be7','White over-extends; your pieces hit d4 and e5.'],
@@ -750,8 +755,8 @@ ruy:[['Schliemann Gambit','e4 e5 Nf3 Nc6 Bb5 f5 Nc3 fxe4 Nxe4 d5 Nxe5 dxe4 Nxc6 
  ['Steinitz Deferred','e4 e5 Nf3 Nc6 Bb5 a6 Ba4 d6 c3 Bd7 d4 Nf6 O-O Be7 Re1 O-O Nbd2','Black holds e5 with ...d6; build the ideal centre.',1500]],
 london:[['vs Dutch','d4 f5 Bf4 Nf6 e3 e6 Nf3 b6 h3 Bb7 Nbd2 Be7 Bd3 O-O O-O','Same setup; Bd3 and a later c4 or e4 break.',1000],
  ['vs ...Bf5','d4 d5 Bf4 Nf6 e3 Bf5 c4 e6 Nc3 Bb4 Qb3 Nc6 c5 O-O','Punish the mirror set-up with c4 and Qb3.',1200]],
-caro:[['Advance: Bayonet 4.g4','e4 c6 d4 d5 e5 Bf5 g4 Bd7 h4 c5 c3 Nc6 Nf3 Qb6','Hold your nerve: hit the centre with ...c5 and ...Qb6.',1700]],
-scandi:[['Icelandic Gambit','e4 d5 exd5 Nf6 c4 e6 dxe6 Bxe6 Nf3 Nc6 d4 Bb4+ Bd2 Qe7 Be2 O-O-O','A gambit for rapid development when White hangs on to d5.',1400]],
+caro:[['Advance: Bayonet 4.g4','e4 c6 d4 d5 e5 Bf5 g4 Bd7 h4 c5 c3 Nc6 Nf3 Bxg4 dxc5 e6 Be3 Nge7','Hold your nerve: hit the centre with ...c5 and ...Nc6, and when White plays Nf3, grab the loose g4 pawn with ...Bxg4.',1700]],
+scandi:[['Icelandic Gambit','e4 d5 exd5 Nf6 c4 e6 dxe6 Bxe6 Nf3 Nc6 d4 Bb4+ Bd2 Qe7 Be2 Bxc4 Nc3 O-O-O O-O Bxc3','A gambit for rapid development: Black wins the pawn back on c4 and castles long with active pieces.',1400]],
 kid:[['Petrosian 7.d5','d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5 d5 a5 Bg5 h6 Bh4 Na6 Nd2 Qe8','Unpin with ...Qe8 and prepare ...Nh7 and ...f5.',1900]],
 nimzo:[['Kasparov 4.Nf3','d4 Nf6 c4 e6 Nc3 Bb4 Nf3 c5 g3 cxd4 Nxd4 O-O Bg2 d5 cxd5 Nxd5 Qb3 Qa5','Strike with ...c5 and ...d5 before White coordinates.',1900]],
 qgd:[['Elephant trap','d4 d5 c4 e6 Nc3 Nf6 Bg5 Nbd7 cxd5 exd5 Nxd5 Nxd5 Bxd8 Bb4+ Qd2 Bxd2+ Kxd2 Kxd8','If White grabs d5, the Bb4+ trick wins a piece.',1000]],
@@ -917,16 +922,16 @@ COURSES.push(
 ['3.Nc3','e4 e5 Nf3 f5 Nc3 fxe4 Nxe4 d5 Ng3 e4 Ne5 Nf6 d3','Grab space with ...e4 and ...d5.',1300]]},
 {id:'elephant',name:'Elephant Gambit',side:'b',grp:'e4',eco:'C40',desc:'2...d5!? Strike at the centre immediately.',lines:[
 ['3.exd5 e4','e4 e5 Nf3 d5 exd5 e4 Qe2 Nf6 d3 Be7 dxe4 O-O','A pawn for development and open lines.',1300],
-['3.Nxe5 Bd6','e4 e5 Nf3 d5 Nxe5 Bd6 d4 dxe4 Bc4 Bxe5 dxe5 Qg5','Hit g2 and e5 with the queen.',1400]]},
+['3.Nxe5 Bd6','e4 e5 Nf3 d5 Nxe5 Bd6 d4 dxe4 Bc4 Bxe5 dxe5 Qxd1+ Kxd1 Nc6 Nc3 Bf5','Win the pawn back: ...Bxe5 and ...Qxd1+ lead to a level endgame with easy development for Black.',1400]]},
 {id:'stafford',name:'Stafford Gambit',side:'b',grp:'e4',eco:'C42',desc:'A trap-filled Petrov gambit: 3...Nc6!?',lines:[
 ['Trap: 5.e5 Ne4 6.d3?','e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 e5 Ne4 d3 Bc5 dxe4 Bxf2+ Ke2 Bg4+ Kxf2 Qxd1','If White takes the knight, the queen falls.',900],
 ['vs 5.d3','e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 h5 O-O Ng4','Pile up on h2 and f2 with ...h5 and ...Ng4.',1100],
-['vs 5.Nc3','e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 Bc5 Bc4 Ng4 O-O Qh4 h3 h5','Keep the attack going — White must be precise.',1200]]},
+['vs 5.Nc3','e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 Bc5 Bc4 Ng4 O-O Qh4 h3 Nxf2 Bxf7+ Kf8 Qh5 Nxe4+','Keep the attack going — White must be precise.',1200]]},
 {id:'owen',name:"Owen's Defence",side:'b',grp:'e4',eco:'B00',desc:'1...b6: fianchetto and pressure e4 from afar.',lines:[
 ['vs Bd3','e4 b6 d4 Bb7 Bd3 e6 Nf3 c5 c3 Nf6 Qe2 Be7 O-O Nc6','Hit e4 and d4 with pieces and ...c5.',1300],
 ['vs Nc3','e4 b6 d4 Bb7 Nc3 e6 Nf3 Bb4 Bd3 Nf6 Qe2 d5 exd5 Qxd5','Pin on c3 and attack the centre.',1400]]},
 {id:'nimzodef',name:'Nimzowitsch Defence',side:'b',grp:'e4',eco:'B00',desc:'1...Nc6: provocative and flexible.',lines:[
-['2.Nf3 d6','e4 Nc6 Nf3 d6 d4 Nf6 Nc3 Bg4 Be3 e6 h3 Bh5 Bd3 d5 e5 Ne4','Pin, then strike in the centre.',1400],
+['2.Nf3 d6','e4 Nc6 Nf3 d6 d4 Nf6 Nc3 Bg4 Be3 e6 h3 Bh5 Bd3 d5 e5 Nd7 g4 Bg6 Bxg6 hxg6','Pin, then strike in the centre.',1400],
 ['2.d4 d5 3.e5','e4 Nc6 d4 d5 e5 Bf5 c3 e6 Nf3 f6 Bd3 Bxd3 Qxd3','A French structure with the good bishop out.',1500]]},
 {id:'hippo',name:'Hippopotamus',side:'b',grp:'e4',eco:'B00',desc:'A compact system: pawns on the 6th rank, double fianchetto.',lines:[
 ['Standard setup','e4 g6 d4 Bg7 Nc3 d6 Nf3 e6 Be2 Ne7 O-O b6 Be3 Bb7 Qd2 Nd7 a4 a6','Wait and break with ...c5, ...e5 or ...f5.',1300]]},
@@ -971,7 +976,7 @@ for(const c of COURSES){c.elo=Math.round(c.lines.reduce((s,l)=>s+l[3],0)/c.lines
 // Format: [name, moves, idea, elo]. The deviation ply is detected automatically.
 const DEVIATIONS={
 italian:[['If 3…d6','e4 e5 Nf3 Nc6 Bc4 d6 d4 exd4 Nxd4 Nf6 Nc3 Be7 O-O O-O','A passive move. Take the centre with d4 and develop with an easy edge.',900],
- ['If 3…Nd4 (Blackburne)','e4 e5 Nf3 Nc6 Bc4 Nd4 Nxd4 exd4 O-O Nf6 Re1 d6 c3 dxc3 Nxc3','Never grab e5 here — that’s the Blackburne Shilling trap. Trade on d4 and develop.',1000],
+ ['If 3…Nd4 (Blackburne)','e4 e5 Nf3 Nc6 Bc4 Nd4 Nxd4 exd4 O-O Nf6 Re1 d6 c3 dxc3 Qb3 d5 exd5+ Be7 d6','Never grab e5 here — that’s the Blackburne Shilling trap. Trade on d4 and develop.',1000],
  ['If 3…h6','e4 e5 Nf3 Nc6 Bc4 h6 d4 exd4 O-O d6 Nxd4 Nf6 Nc3 Be7','A wasted tempo: open the centre and use your lead in development.',1000]],
 ruy:[['If 3…d6 (Steinitz)','e4 e5 Nf3 Nc6 Bb5 d6 d4 Bd7 Nc3 Nf6 O-O Be7 Re1 exd4 Nxd4 O-O','Black gives up the centre. Keep the space and pressure on c6.',1300],
  ['If 3…g6 (Smyslov)','e4 e5 Nf3 Nc6 Bb5 g6 d4 exd4 Bg5 Be7 Bxe7 Qxe7 Bxc6 dxc6 Qxd4','Trade the dark bishop and win the d4 pawn back with a good game.',1500],
@@ -995,10 +1000,10 @@ reti:[['If 1…Nf6 2…g6','Nf3 Nf6 c4 g6 g3 Bg7 Bg2 O-O O-O d6 Nc3 e5 d3 Nc6 Rb
  ['If 2…dxc4','Nf3 d5 c4 dxc4 e3 Nf6 Bxc4 e6 O-O c5 b3 Nc6 Bb2','Win the pawn back and play a Queen’s Gambit Accepted with extra options.',1300]],
 tromp:[['If 2…c5','d4 Nf6 Bg5 c5 Bxf6 gxf6 d5 Qb6 Qc1 f5 c4 Bg7 Nc3','Ruin the pawns, gain space with d5, and defend b2 with Qc1.',1500],
  ['If 2…g6','d4 Nf6 Bg5 g6 Bxf6 exf6 e3 Bg7 c4 d6 Nc3 O-O','Double the pawns and build a light-square bind.',1300]],
-fourknights:[['If 4…Nxe4 (fork trick)','e4 e5 Nf3 Nc6 Nc3 Nf6 Bb5 Nxe4 Nxe4 d5 Bd3 dxe4 Bxe4 Bd6 O-O O-O d4','Black regains the piece; you keep the better centre.',1300],
+fourknights:[['If 4…Nxe4 (fork trick)','e4 e5 Nf3 Nc6 Nc3 Nf6 Bb5 Nxe4 Nxe4 d5 Ng3 Bd6 c4 e4 Nd4 Bd7 Bxc6','After the fork trick 4...Nxe4 5.Nxe4 d5, retreat with 6.Ng3! — then c4 and Nd4 leave Black’s centre loose and White clearly better.',1300],
  ['If 4…d6','e4 e5 Nf3 Nc6 Nc3 Nf6 Bb5 d6 d4 Bd7 O-O Be7 Re1 exd4 Nxd4','Passive: take the centre and keep a pleasant space edge.',1100]],
 bishops:[['If 2…Bc5','e4 e5 Bc4 Bc5 Nf3 d6 c3 Nf6 d4 exd4 cxd4 Bb4+ Bd2 Bxd2+ Nbxd2','Build c3–d4 with tempo on the bishop.',1200]],
-colle:[['If 3…Bf5','d4 d5 Nf3 Nf6 e3 Bf5 Bd3 e6 Bxf5 exf5 Qd3 g6 b3','Trade bishops and target the doubled f-pawns.',1200]],
+colle:[['If 3…Bf5','d4 d5 Nf3 Nf6 e3 Bf5 Bd3 e6 Bxf5 exf5 Qd3 g6 Qb5+ Nbd7 Nc3 Rb8 Nxd5','Trade bishops, then Qd3–b5+ hits b7 and d5 at once: Black can’t hold everything.',1200]],
 opensic:[['vs Accelerated Dragon','e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 c4 Bg7 Be3 Nf6 Nc3 O-O Be2 d6 O-O','Set up the Maroczy Bind: c4 clamps down on d5.',1600],
  ['If 4…Bc5 (Kan)','e4 c5 Nf3 e6 d4 cxd4 Nxd4 Bc5 Nb3 Bb6 Nc3 Ne7 Bf4','Chase the bishop and develop with tempo.',1500]],
 alapin:[['If 2…g6','e4 c5 c3 g6 d4 cxd4 cxd4 d5 e5 Nc6 Nc3 Bg7 Nf3 Bg4 Be2','Grab space with e5 — a strong Caro-like structure.',1300],
@@ -1012,9 +1017,9 @@ rossolimo:[['If 3…Nf6','e4 c5 Nf3 Nc6 Bb5 Nf6 Nc3 e5 O-O d6 d3 Be7 Bxc6+ bxc6 
 bird:[['If 1…e6 2…d5','f4 e6 Nf3 d5 e3 Nf6 b3 Be7 Bb2 O-O Be2 c5 O-O Nc6','Your standard setup: b2 bishop and control of e5.',1200]],
 larsen:[['If 1…Nf6 2…g6','b3 Nf6 Bb2 g6 Bxf6 exf6 c4 Bg7 Nc3 O-O g3','Damage the pawns and fight for the light squares.',1400]],
 stonewall:[['If 3…Bf5','d4 d5 e3 Nf6 Bd3 Bf5 Bxf5 e6 Bd3 c5 c3 Nc6 f4','Trade off the good bishop only when it suits you; keep the setup.',1000]],
-bdg:[['If 3…e5 (Lemberger)','d4 d5 e4 dxe4 Nc3 e5 dxe5 Qxd1+ Kxd1 Nc6 Nf3 Bg4 Bb5 O-O-O+ Ke1','Trade queens: the endgame is fine for White.',1500]],
+bdg:[['If 3…e5 (Lemberger)','d4 d5 e4 dxe4 Nc3 e5 dxe5 Qxd1+ Kxd1 Nc6 Nxe4 Nxe5 Nf3 Nxf3 gxf3','Trade queens and win the e4 pawn back with Nxe4: White is close to equal in the endgame.',1500]],
 torre:[['If 3…c5 4…Qb6','d4 Nf6 Nf3 e6 Bg5 c5 e3 Qb6 Qc1 Ne4 Bf4 Nc6 c3','Defend b2 with Qc1 and keep the structure solid.',1400]],
-veresov:[['If 3…Bf5','d4 Nf6 Nc3 d5 Bg5 Bf5 f3 Nbd7 e4 dxe4 fxe4 Bg6 Nf3 e6 Bd3','f3 and e4 gain the centre with tempo.',1500]],
+veresov:[['If 3…Bf5','d4 Nf6 Nc3 d5 Bg5 Bf5 f3 Nbd7 e4 dxe4 fxe4 Bg6 e5 Ne4 Nxe4 Bxe4 e6','f3 and e4 gain the centre with tempo.',1500]],
 
 najdorf:[['If 6.Bd3','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Bd3 e5 Nde2 Be7 O-O O-O','A quiet move: hit the centre with ...e5 and develop.',1800],
  ['If 6.f4','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 f4 e5 Nf3 Nbd7 a4 Be7 Bd3 O-O O-O exf4 Bxf4 Nc5','Strike with ...e5, then use e5 and c5 for your pieces.',2000]],
@@ -1062,7 +1067,7 @@ grunfeld:[['If 3.f3','d4 Nf6 c4 g6 f3 d5 cxd5 Nxd5 e4 Nb6 Nc3 Bg7 Be3 O-O f4 Nc6
 dutch:[['If 2.Nc3','d4 f5 Nc3 Nf6 Bg5 d5 Bxf6 exf6 e3 c6 Bd3','Solid: ...d5 and the doubled pawns guard e5.',1500]],
 benoni:[['If 7.f4 (Taimanov)','d4 Nf6 c4 c5 d5 e6 Nc3 exd5 cxd5 d6 e4 g6 f4 Bg7 Bb5+ Nfd7 a4 O-O Nf3 Na6 O-O Nc7','The most dangerous try: ...Nfd7 and ...Na6–c7 hold everything.',2000]],
 qid:[['If 4.Nc3','d4 Nf6 c4 e6 Nf3 b6 Nc3 Bb4 Bg5 Bb7 e3 h6 Bh4 g5 Bg3 Ne4 Qc2 Bxc3+ bxc3 d6','Pin, kick the bishop and take e4.',1800]],
-qga:[['If 3.Nc3','d4 d5 c4 dxc4 Nc3 e5 d5 Nf6 e4 Bc5 Bxc4 O-O Nf3','Hit back with ...e5 and develop quickly.',1600]],
+qga:[['If 3.Nc3','d4 d5 c4 dxc4 Nc3 e5 d5 Nf6 e4 b5 Bg5 Bc5 Nf3 Nbd7','Hit back with ...e5. After d5 and e4, hold the extra c4 pawn with ...b5 and develop.',1600]],
 budapest:[['If 4.e4','d4 Nf6 c4 e5 dxe5 Ng4 e4 Nxe5 f4 Nec6 Be3 Bb4+ Nc3 Qh4+ g3 Qe7','Win the pawn back and attack the over-extended centre.',1500]]
 };
 // merge: mark deviation lines with flag 's', the ply where they leave the main lines, and the main move there
@@ -1192,7 +1197,7 @@ slav:{e3:['e3 Bf5 Nc3 e6 Nf3 Nd7 Bd3 Bxd3 Qxd3 Ngf6 O-O','Get the light bishop o
 grunfeld:{Nf3:['Nf3 Bg7 Nc3 d5 cxd5 Nxd5 e4 Nxc3 bxc3 c5 Rb1 O-O Be2','Transpose to the main Exchange Grünfeld.',1900]},
 dutch:{Nf3:['Nf3 Nf6 g3 g6 Bg2 Bg7 O-O O-O c4 d6 Nc3 Qe8 d5 a5','The usual Leningrad plan: ...Qe8 and ...e5.',1600],
  c4:['c4 Nf6 g3 g6 Bg2 Bg7 Nc3 O-O Nf3 d6 O-O Qe8','Same Leningrad setup by another order.',1700],
- Bg5:['Bg5 g6 Nd2 Bg7 c3 Nf6 e4 fxe4 Nxe4 O-O','Fianchetto and meet e4 by capturing.',1600]},
+ Bg5:['Bg5 g6 Nd2 Bg7 c3 Nf6 e4 fxe4 Nxe4 Nxe4 Be3 d5 h4 Nc6','Fianchetto and meet e4 by capturing.',1600]},
 benoni:{Nf3:['Nf3 cxd4 Nxd4 e6 Nc3 Bb4 g3 O-O Bg2 d5 cxd5 Nxd5','A Symmetrical English: pin and break with ...d5.',1700],
  e3:['e3 g6 Nc3 Bg7 Nf3 O-O Be2 cxd4 exd4 d5','Hit the centre with ...d5 against the isolated pawn.',1500]},
 qid:{Bf4:['Bf4 Bb7 e3 Bb4+ Nbd2 O-O Bd3 d5','Solid development; ...c5 later.',1600]},
@@ -1223,7 +1228,7 @@ grandprix:{e6:['e6 f4 d5 Nf3 dxe4 Nxe4 Nf6 Bb5+ Bd7 Bxd7+ Qxd7 Nxf6+ gxf6','Trad
 rossolimo:{e5:['e5 O-O d6 c3 Bd7 d4 Nf6 Re1 Be7','Black’s d5 hole is a lasting target.',1500]},
 bird:{c5:['c5 Nf3 Nc6 e3 g6 Bb5 Bg7 O-O Nf6 d3 O-O Bxc6 dxc6','Trade on c6 and fight for e5.',1300],
  g6:['g6 Nf3 Bg7 e3 d6 d4 Nf6 Bd3 O-O O-O c5 c3','A Stonewall-ish setup against the fianchetto.',1300]},
-larsen:{c5:['c5 Bb2 Nc6 e3 Nf6 Bb5 Qb6 Nf3 e6 O-O','Pin on c6 and play on the long diagonal.',1400],
+larsen:{c5:['c5 Bb2 Nc6 e3 Nf6 Bb5 Qb6 c4 e6 Nf3 Be7 Nc3','Pin on c6 and play on the long diagonal.',1400],
  b6:['b6 Bb2 Bb7 e3 e6 Nf3 Nf6 c4 Be7 Be2 O-O O-O','Symmetrical: c4 and d4 later.',1300]},
 polish:{c6:['c6 Bb2 d5 e3 Bf5 Nf3 e6 a3 Nd7 c4','Keep the b-pawn supported and play c4.',1300],
  e6:['e6 Bb2 Nf6 b5 d5 e3 c5 Nf3 Be7 c4','Gain space with b5 and play c4.',1300]},
@@ -1263,16 +1268,16 @@ oldindian:{Nf3:['Nf3 Bg4 Nc3 Nbd7 e4 e5 Be2 c6 O-O Be7','Pin the knight and hold
  g3:['g3 e5 dxe5 dxe5 Qxd8+ Kxd8 Nc3 c6 Bg2 Be6','A queenless middlegame that’s fine for Black.',1400]},
 hedgehog:{Re1:['Re1 d6 e4 a6 d4 cxd4 Nxd4 Qc7 Be3 Nbd7 f4 O-O','The classic Hedgehog: wait for ...b5 or ...d5.',1800],
  b3:['b3 O-O Bb2 d6 d4 cxd4 Qxd4 a6 Rfd1 Nbd7','Same spiky setup.',1700],
- d3:['d3 d6 e4 O-O h3 a6 Be3 Nbd7 d4 cxd4 Nxd4 Qc7','White aims for e4–d4 slowly: keep the Hedgehog shape.',1700]},
+ d3:['d3 d6 e4 O-O h3 a6 Be3 Nbd7 d4 Nxe4 Nxe4 Bxe4 Re1 Rc8','White aims for e4–d4 slowly: keep the Hedgehog shape, and when d4 opens the centre, grab e4 with ...Nxe4.',1700]},
 classdutch:{b3:['b3 a5 Bb2 Qe8 Nbd2 Qh5 e3 Nc6','Queen to h5 and a kingside attack.',1600],
- b4:['b4 a5 b5 Qe8 Bb2 Qh5 Nbd2 e5','Hit back with ...e5 and the queen swing.',1700]},
+ b4:['b4 a5 b5 Qe8 Bb2 Qh5 Nbd2 a4 Qc2 Nbd7 e3 d5','Answer with the ...Qe8–h5 swing, fix the queenside with ...a4 and finish development with ...Nbd7.',1700]},
 chigdef:{e3:['e3 e5 dxe5 d4 exd4 Qxd4 Qxd4 Nxd4','Active pieces in a queenless middlegame.',1600]},
 albinb:{a3:['a3 Nc6 Nf3 Bg4 Nbd2 Qe7 h3 Bxf3 Nxf3 O-O-O','Long castle and win the e5 pawn back.',1600],
  e4:['e4 Nc6 Nf3 Bg4 Bd3','Keep the d4 wedge and develop with pins.',1500]},
 englund:{Nc3:['Nc3 Nxe5 e4 Nxf3+ Qxf3 Nf6','Win the pawn back with a normal game.',1300],
  g3:['g3 Nxe5 Nxe5 Qxe5 Bg2 Nf6 O-O d5','Win e5 back and develop.',1300],
  e3:['e3 Nxe5 Nxe5 Qxe5 Nc3 Nf6 Bd3 d5','Recapture and take the centre.',1200]},
-vstromp:{h4:['h4 d5 Nd2 Bf5 Nxe4 Bxe4 e3 e6','Trade on e4 and develop solidly.',1600]}
+vstromp:{h4:['h4 d5 Nd2 Bf5 Nxe4 Bxe4 e3 h6 Bf4 e6 c3 Nd7','Trade on e4 and develop solidly.',1600]}
 };
 // merge with the deviation lines (same flag 's'), then recompute ratings and order
 {const num=p=>Math.floor(p/2)+1+(p%2?'…':'.');
@@ -1282,6 +1287,218 @@ for(const id in TOP_REPLIES){const c=COURSES.find(x=>x.id===id),st=MASTER_STATS[
     const pct=row?Math.round((row[1]+row[2]+row[3])/tot*1000)/10:0,moves=pre+rest,t=moves.split(/\s+/);let dev=0,main='';
     for(const m of mains){let k=0;while(k<t.length&&k<m.length&&t[k]===m[k])k++;if(k>dev){dev=k;main=m[k]||''}}
     c.lines.push([`If ${num(st.ply)}${san}`,moves,`Played in ${pct}% of master games here. ${idea}`,elo,'s',dev,main])}}
+for(const c of COURSES){const main=c.lines.filter(l=>!l[4]);c.elo=Math.round(main.reduce((s,l)=>s+l[3],0)/main.length/50)*50;
+  const idx=c.lines.map((l,i)=>i);c.ord=idx.filter(i=>!c.lines[i][4]).sort((a,b)=>c.lines[a][3]-c.lines[b][3]).concat(idx.filter(i=>c.lines[i][4]).sort((a,b)=>c.lines[a][3]-c.lines[b][3]))}}
+
+// Generated by tools/fill-gaps.mjs — answers to popular opponent replies that no course covered (from 1000+ club games
+// each, checked with Stockfish). Do not edit by hand; re-run the tool instead. Format: {courseId: [[name, moves, idea, elo], …]}
+const GAP_LINES={
+"french":[
+ ["If 2.Nf3","e4 e6 Nf3 d5 exd5 exd5 d4 Nf6 Nc3 Bd6","Played in 28.5% of club games here. Answer with 2…d5: challenges the pawn on e4. The position is balanced and comfortable to play.",1600],
+ ["If 4.Nf3","e4 e6 d4 d5 exd5 exd5 Nf3 Nf6 Bd3 Bd6 O-O O-O Bg5 Bg4","Played in 39.1% of club games here. Answer with 4…Nf6: develops the knight toward the centre. The position is balanced and comfortable to play.",1600],
+ ["If 4.Nf3","e4 e6 d4 d5 e5 c5 Nf3 Nc6 Bb5 Bd7 Bxc6 Bxc6 O-O b6","Played in 19.3% of club games here. Answer with 4…Nc6: develops the knight toward the centre. The position is balanced and comfortable to play.",1600],
+ ["If 4.Nc3","e4 e6 d4 d5 exd5 exd5 Nc3 Nf6 Nf3 Bd6 Bg5 c6 Bd3 O-O","Played in 19.4% of club games here. Answer with 4…Nf6: develops the knight toward the centre. The position is balanced and comfortable to play.",1600],
+ ["If 4.c4","e4 e6 d4 d5 exd5 exd5 c4 Nf6 Nc3 Bb4 Nf3 O-O Be3 Nbd7","Played in 13% of club games here. Answer with 4…Nf6: develops the knight toward the centre. The position is balanced and comfortable to play.",1600],
+ ["If 3.e5","e4 e6 Nf3 d5 e5 c5 d4 cxd4 Nxd4 Nc6 Nxc6 bxc6","Played in 21.8% of club games here. Answer with 3…c5: fights for the centre from the side. The position is balanced and comfortable to play.",1600]],
+"e5black":[
+ ["If 3.Nc3","e4 e5 Nf3 Nc6 Nc3 Nf6 Bc4 Bc5 d3 d6 Bg5 h6","Played in 10.4% of club games here. Answer with 3…Nf6: develops the knight toward the centre. The position is balanced and comfortable to play.",1500],
+ ["If 3.c3","e4 e5 d4 exd4 c3 dxc3 Bc4 cxb2 Bxb2 Bb4+ Nd2 Nf6","Played in 34.8% of club games here. Answer with 3…dxc3: trades on c3. You come out a little better.",1500],
+ ["If 4.Bc4","e4 e5 Nf3 Nc6 d4 exd4 Bc4 Nf6 e5 d5 Bb5 Ne4 Nxd4 Bd7","Played in 22% of club games here. Answer with 4…Nf6: develops the knight toward the centre. The position is balanced and comfortable to play.",1500],
+ ["If 4.d3","e4 e5 Nf3 Nc6 Bc4 Bc5 d3 Nf6 Ng5 O-O Nc3 h6 Nf3 Re8","Played in 21.6% of club games here. Answer with 4…Nf6: develops the knight toward the centre, and clears the way to castle. You come out a little better.",1500],
+ ["If 4.O-O","e4 e5 Nf3 Nc6 Bc4 Bc5 O-O Nf6 d3 O-O Bg5 h6 Be3 Bb6","Played in 20.9% of club games here. Answer with 4…Nf6: develops the knight toward the centre, and clears the way to castle. The position is balanced and comfortable to play.",1500],
+ ["If 3.Nf3","e4 e5 Bc4 Nf6 Nf3 Nxe4 Nxe5 d5 Qf3 Be6 d4 f6","Played in 21.5% of club games here. Answer with 3…Nxe4: wins the pawn on e4. You come out a little better.",1500],
+ ["If 3.Nf3","e4 e5 d4 exd4 Nf3 Nc6 Bc4 Nf6 e5 d5 Bb5 Nd7","Played in 17.7% of club games here. Answer with 3…Nc6: defends the pawn on d4, and develops the knight toward the centre. The position is balanced and comfortable to play.",1500],
+ ["If 4.Bxc6","e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6 O-O Bg4 h3 h5 d3 Qf6","Played in 39.5% of club games here. Answer with 4…dxc6: wins the bishop on c6 for free. The position is balanced and comfortable to play.",1500],
+ ["If 3.Nc3","e4 e5 Bc4 Nf6 Nc3 Bc5 Nf3 d6 O-O O-O h3 c6","Played in 18.7% of club games here. Answer with 3…Bc5: develops the bishop toward the centre, and clears the way to castle. The position is balanced and comfortable to play.",1500],
+ ["If 3.f4","e4 e5 Nc3 Nf6 f4 d5 fxe5 Nxe4 Qf3 Nc6 Bb5 Bd7","Played in 35.5% of club games here. Answer with 3…d5: piles up on the pawn on e4, and challenges the pawn on e4. The position is balanced and comfortable to play.",1500],
+ ["If 4.Nc3","e4 e5 Nf3 Nc6 Bc4 Bc5 Nc3 Nf6 d3 h6 Be3 Bb6 Qd2 d6","Played in 11.7% of club games here. Answer with 4…Nf6: develops the knight toward the centre, and clears the way to castle. The position is balanced and comfortable to play.",1500],
+ ["If 4.Ng5","e4 e5 Nf3 Nc6 d4 exd4 Ng5 Be7 Nxf7 Kxf7 Bc4+ Kf8 Qf3+ Nf6","Played in 9.5% of club games here. Answer with 4…Be7: develops the bishop toward the centre. You come out clearly better.",1500],
+ ["If 3.Nf3","e4 e5 Nc3 Nf6 Nf3 Nc6 Bc4 Nxe4 Nxe4 d5 Bd3 dxe4","Played in 31.4% of club games here. Answer with 3…Nc6: defends the pawn on e5, and develops the knight toward the centre. The position is balanced and comfortable to play.",1500],
+ ["If 4.Qd1","e4 e5 d4 exd4 Qxd4 Nc6 Qd1 Nf6 Nc3 Bb4 Bd2 O-O Bd3 Bxc3","Played in 34.8% of club games here. Answer with 4…Nf6: develops the knight toward the centre. You come out a little better.",1500],
+ ["If 5.d4","e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d4 exd4 cxd4 Bb4+ Nc3 Nxe4 O-O Bxc3","Played in 53.5% of club games here. Answer with 5…exd4: trades on d4. You come out a little better.",1500],
+ ["If 5.Nxc6","e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Bc5 Nxc6 bxc6 Nc3 d6 Bc4 Nf6 O-O O-O","Played in 45.5% of club games here. Answer with 5…bxc6: wins the knight on c6 for free. The position is balanced and comfortable to play.",1500],
+ ["If 4.Bxc6","e4 e5 Nf3 Nc6 Bb5 Nf6 Bxc6 dxc6 Nxe5 Qd4 Nf3 Qxe4+ Qe2 Qxe2+","Played in 24.8% of club games here. Answer with 4…dxc6: wins the bishop on c6 for free. You come out a little better.",1500],
+ ["If 4.d3","e4 e5 Nf3 Nc6 Bb5 Nf6 d3 Bc5 O-O d6 c3 O-O h3 Bb6","Played in 22.5% of club games here. Answer with 4…Bc5: develops the bishop toward the centre, and clears the way to castle. The position is balanced and comfortable to play.",1500],
+ ["If 5.Be3","e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Bc5 Be3 Qf6 c3 Nge7 Bc4 O-O O-O d6","Played in 37.5% of club games here. Answer with 5…Qf6: piles up on the knight on d4. The position is balanced and comfortable to play.",1500],
+ ["If 4.d4","e4 e5 Nf3 Nc6 Nc3 Nf6 d4 exd4 Nxd4 Bb4 Nxc6 bxc6 Bd3 O-O","Played in 23.1% of club games here. Answer with 4…exd4: trades on d4. The position is balanced and comfortable to play.",1500],
+ ["If 4.Bb5","e4 e5 Nf3 Nc6 Nc3 Nf6 Bb5 a6 Bxc6 dxc6 Nxe5 Nxe4 Nxe4 Qd5","Played in 20.9% of club games here. Answer with 4…a6: attacks the bishop on b5. A normal position for this opening: your opponent has a little more space, you have a solid game.",1500]],
+"qgd":[
+ ["If 2.e3","d4 d5 e3 Nf6 Nf3 e6 Bd3 c5 b3 Bd6","Played in 9.8% of club games here. Answer with 2…Nf6: develops the knight toward the centre. The position is balanced and comfortable to play.",1600],
+ ["If 2.Nc3","d4 d5 Nc3 Nf6 Bf4 Bf5 e3 e6 f3 a6","Played in 8.5% of club games here. Answer with 2…Nf6: develops the knight toward the centre. The position is balanced and comfortable to play.",1600],
+ ["If 3.Bd3","d4 d5 e3 Nf6 Bd3 e6 Nd2 c5 c3 b6 Ngf3 Bb7","Played in 24.4% of club games here. Answer with 3…e6: supports the pawn on d5. The position is balanced and comfortable to play.",1600]],
+"antisic":[
+ ["If 2.Bc4","e4 c5 Bc4 e6 Nf3 Nc6 O-O Nf6 Re1 Nxe4","Played in 10.9% of club games here. Answer with 2…e6: opens a diagonal for the bishop. The position is balanced and comfortable to play.",1400],
+ ["If 3.Nf3","e4 c5 d4 cxd4 Nf3 d6 Nxd4 Nf6 Nc3 a6 Be3 e5","Played in 12.1% of club games here. Answer with 3…d6: opens a diagonal for the bishop. The position is balanced and comfortable to play.",1400],
+ ["If 3.Nc3","e4 c5 Bc4 e6 Nc3 a6 a4 Nc6 Nf3 Nf6 d3 Be7","Played in 22.5% of club games here. Answer with 3…a6: takes the b5 square away from White's bishop. The position is balanced and comfortable to play.",1400]],
+"caro":[
+ ["If 3.exd5","e4 c6 Nf3 d5 exd5 cxd5 d4 Nc6 Bb5 Bg4 O-O e6","Played in 60.8% of club games here. Answer with 3…cxd5: wins the pawn on d5. The position is balanced and comfortable to play.",1400],
+ ["If 4.Nf3","e4 c6 d4 d5 exd5 cxd5 Nf3 Nc6 Bb5 Bg4 O-O e6 h3 Bh5","Played in 29.9% of club games here. Answer with 4…Nc6: develops the knight toward the centre. The position is balanced and comfortable to play.",1400],
+ ["If 3.exd5","e4 c6 Nc3 d5 exd5 cxd5 d4 Nc6 Nf3 Bg4 Be2 e6","Played in 47.3% of club games here. Answer with 3…cxd5: trades on d5. The position is balanced and comfortable to play.",1400],
+ ["If 3.Nc3","e4 c6 Nf3 d5 Nc3 dxe4 Nxe4 Nf6 Nxf6+ exf6 Bc4 Bd6","Played in 11% of club games here. Answer with 3…dxe4: trades on e4. The position is balanced and comfortable to play.",1400],
+ ["If 4.Nc3","e4 c6 d4 d5 exd5 cxd5 Nc3 Nf6 Nf3 Bg4 Be2 e6 O-O Nc6","Played in 18.9% of club games here. Answer with 4…Nf6: develops the knight toward the centre. The position is balanced and comfortable to play.",1400],
+ ["If 4.Bd3","e4 c6 d4 d5 e5 Bf5 Bd3 Bxd3 Qxd3 e6 Nf3 c5 c3 Nc6","Played in 21.7% of club games here. Answer with 4…Bxd3: trades on d3. The position is balanced and comfortable to play.",1400],
+ ["If 3.cxd5","e4 c6 c4 d5 cxd5 cxd5 exd5 Nf6 Nc3 Nxd5 Bc4 e6","Played in 69.3% of club games here. Answer with 3…cxd5: trades on d5. The position is balanced and comfortable to play.",1400]],
+"vsscandi":[
+ ["If 3…Qd8","e4 d5 exd5 Qxd5 Nc3 Qd8 Nf3 Nf6 Bc4 e6 O-O Be7 d4","Played in 35.4% of club games here. Answer with 4.Nf3: develops the knight toward the centre. You come out a little better.",1300],
+ ["If 3…Qe6+","e4 d5 exd5 Qxd5 Nc3 Qe6+ Be2 Nc6 d4 Qg6 Nb5 Kd8 Bf4","Played in 12.7% of club games here. Answer with 4.Be2: blocks the check, and develops the bishop toward the centre. You come out clearly better.",1300],
+ ["If 3…Qe5+","e4 d5 exd5 Qxd5 Nc3 Qe5+ Be2 Bg4 d4 Bxe2 Ngxe2 Qa5 O-O","Played in 10.7% of club games here. Answer with 4.Be2: blocks the check, and develops the bishop toward the centre. You come out a little better.",1300],
+ ["If 4…c6","e4 d5 exd5 Qxd5 Nc3 Qa5 d4 c6 Bd2 Qc7 Nf3 Nf6 Bc4 e6 O-O","Played in 41.4% of club games here. Answer with 5.Bd2: develops the bishop toward the centre. You come out clearly better.",1300]],
+"pirc":[
+ ["If 2.Nf3","e4 d6 Nf3 Nf6 Nc3 g6 d4 Bg7 Bg5 O-O","Played in 27.6% of club games here. Answer with 2…Nf6: develops the knight toward the centre. A normal position for this opening: your opponent has a little more space, you have a solid game.",1700],
+ ["If 3.Bd3","e4 d6 d4 Nf6 Bd3 g6 Nf3 Bg7 O-O O-O h3 Nbd7","Played in 19.6% of club games here. Answer with 3…g6: prepares to fianchetto the bishop. A normal position for this opening: your opponent has a little more space, you have a solid game.",1700]],
+"london":[
+ ["If 2…Nc6","d4 d5 Bf4 Nc6 e3 Bf5 Nf3 e6 Bd3 Nf6 Bxf5","Played in 24.4% of club games here. Answer with 3.e3: supports the pawn on d4. The position is balanced and comfortable to play.",1100],
+ ["If 2…e6","d4 d5 Bf4 e6 e3 Bd6 Bg3 Bxg3 hxg3 Nf6 Nf3","Played in 17.8% of club games here. Answer with 3.e3: supports the pawn on d4. You come out a little better.",1100],
+ ["If 2…Bf5","d4 d5 Bf4 Bf5 e3 e6 Nf3 Nf6 Bd3 Bd6 Bxd6","Played in 15.2% of club games here. Answer with 3.e3: supports the pawn on d4. The position is balanced and comfortable to play.",1100],
+ ["If 2…d5","d4 e6 Bf4 d5 e3 c5 c3 Nc6 Nf3 Qb6 Qc2","Played in 47.3% of club games here. Answer with 3.e3: supports the pawn on d4. You come out a little better.",1100],
+ ["If 2…e6","d4 d5 Nc3 e6 e4 dxe4 Nxe4 Nf6 Nxf6+ gxf6 Bc4","Played in 21.1% of club games here. Answer with 3.e4: challenges the pawn on d5. You come out a little better.",1100],
+ ["If 2…d5","d4 Nf6 Bf4 d5 e3 c5 c3 Nc6 Nf3 Qb6 b3","Played in 22.5% of club games here. Answer with 3.e3: supports the pawn on d4. The position is balanced and comfortable to play.",1100],
+ ["If 2…e6","d4 Nf6 Bf4 e6 e3 d5 Nf3 c5 c3 Nc6 Nbd2","Played in 20.4% of club games here. Answer with 3.e3: supports the pawn on d4. The position is balanced and comfortable to play.",1100],
+ ["If 2…d6","d4 Nf6 Bf4 d6 e3 g6 Nf3 Bg7 c3 Nh5 Bg5","Played in 14.9% of club games here. Answer with 3.e3: supports the pawn on d4. The position is balanced and comfortable to play.",1100],
+ ["If 2…Nc6","d4 d5 Nc3 Nc6 Bf4 Nf6 Nb5 e5 dxe5 Nh5 e3","Played in 9.9% of club games here. Answer with 3.Bf4: develops the bishop toward the centre. You come out a little better.",1100],
+ ["If 2…c6","d4 d5 Nc3 c6 Bf4 Nf6 e3 Bf5 f3 e6 g4","Played in 9.1% of club games here. Answer with 3.Bf4: develops the bishop toward the centre. The position is balanced and comfortable to play.",1100],
+ ["If 2…c5","d4 Nf6 Bf4 c5 e3 cxd4 exd4 Qb6 Nc3 a6 a3","Played in 9.2% of club games here. Answer with 3.e3: supports the pawn on d4. The position is balanced and comfortable to play.",1100],
+ ["If 3…Nc6","d4 d5 Bf4 Nf6 e3 Nc6 Nf3 Bg4 Be2 e6 Nbd2 Bd6 Bg3","Played in 19.2% of club games here. Answer with 4.Nf3: develops the knight toward the centre. You come out a little better.",1100],
+ ["If 3…Nf6","d4 d5 Bf4 Nc6 e3 Nf6 Nf3 Bg4 Be2 e6 O-O Bd6 Bg5","Played in 32.5% of club games here. Answer with 4.Nf3: develops the knight toward the centre. The position is balanced and comfortable to play.",1100]],
+"modern":[
+ ["If 2.Nf3","e4 g6 Nf3 Bg7 d4 d6 Nc3 Nf6 Bg5 O-O","Played in 26.2% of club games here. Answer with 2…Bg7: develops the bishop. A normal position for this opening: your opponent has a little more space, you have a solid game.",1700],
+ ["If 2.Bc4","e4 g6 Bc4 Bg7 Qf3 e6 c3 Ne7 Bb3 c5","Played in 9.2% of club games here. Answer with 2…Bg7: develops the bishop. You come out a little better.",1700],
+ ["If 3.e5","e4 g6 d4 Bg7 e5 d6 f4 dxe5 fxe5 c5 Bb5+ Bd7","Played in 15.5% of club games here. Answer with 3…d6: piles up on the pawn on e5, and challenges the pawn on e5. You come out a little better.",1700],
+ ["If 3.Bc4","e4 g6 Nf3 Bg7 Bc4 d6 d4 Nf6 Qe2 O-O e5 dxe5","Played in 25.3% of club games here. Answer with 3…d6: opens a diagonal for the bishop. A normal position for this opening: your opponent has a little more space, you have a solid game.",1700]],
+"accdragon":[
+ ["If 3.Bc4","e4 c5 Nf3 Nc6 Bc4 e6 O-O d5 exd5 exd5 Bb5 Nf6","Played in 19.6% of club games here. Answer with 3…e6: opens a diagonal for the bishop. The position is balanced and comfortable to play.",1700],
+ ["If 3.c3","e4 c5 Nf3 Nc6 c3 e6 d4 cxd4 cxd4 d5 e5 Nge7","Played in 11.8% of club games here. Answer with 3…e6: opens a diagonal for the bishop. The position is balanced and comfortable to play.",1700]],
+"kid":[
+ ["If 2.Nc3","d4 Nf6 Nc3 d5 Bf4 e6 e3 Bb4 Bd3 c5","Played in 10.2% of club games here. Answer with 2…d5: stakes a claim in the centre. The position is balanced and comfortable to play.",1800]],
+"dutch":[
+ ["If 2.Bf4","d4 e6 Bf4 d5 e3 c5 c3 Nc6 Nf3 Nf6","Played in 19.1% of club games here. Answer with 2…d5: stakes a claim in the centre. The position is balanced and comfortable to play.",1600],
+ ["If 2.Nf3","d4 e6 Nf3 d5 e3 c5 c3 Nc6 Bd3 Nf6","Played in 15.8% of club games here. Answer with 2…d5: stakes a claim in the centre. The position is balanced and comfortable to play.",1600],
+ ["If 2.e4","d4 e6 e4 d5 e5 c5 c3 Nc6 Nf3 Qb6","Played in 15.3% of club games here. Answer with 2…d5: challenges the pawn on e4. The position is balanced and comfortable to play.",1600],
+ ["If 2.Bf4","d4 f5 Bf4 Nf6 e3 e6 Nf3 Be7 c4 b6","Played in 18.5% of club games here. Answer with 2…Nf6: develops the knight toward the centre. A normal position for this opening: your opponent has a little more space, you have a solid game.",1600]],
+"scotch":[
+ ["If 4…Nxd4","e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nxd4 Qxd4 d6 Nc3 Nf6 Bf4 Be7 O-O-O","Played in 43% of club games here. Answer with 5.Qxd4: wins the knight on d4 for free. You come out clearly better.",1500],
+ ["If 4…Bc5","e4 e5 Nf3 Nc6 d4 exd4 Bc4 Bc5 c3 dxc3 Bxf7+ Kxf7 Qd5+ Ke8 Qh5+","Played in 21.3% of club games here. Answer with 5.c3: piles up on the pawn on d4, and challenges the pawn on d4. You come out a little better.",1500],
+ ["If 4…h6","e4 e5 Nf3 Nc6 d4 exd4 Bc4 h6 O-O Bc5 c3 dxc3 Bxf7+ Kxf7 Qd5+","Played in 18.7% of club games here. Answer with 5.O-O: castles kingside, tucking the king away and bringing the rook toward the centre. You come out a little better.",1500],
+ ["If 5…Nf6","e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nxd4 Qxd4 Nf6 e5 Qe7 Be3 Ng8 Nc3 c6 O-O-O","Played in 19.7% of club games here. Answer with 6.e5: attacks the knight on f6, and gains space in the centre. You come out clearly better.",1500]],
+"colle":[
+ ["If 2…Nc6","d4 d5 Nf3 Nc6 e3 Nf6 c4 e6 Nbd2 Bd6 a3","Played in 21.6% of club games here. Answer with 3.e3: supports the pawn on d4. You come out a little better.",1100],
+ ["If 2…e6","d4 d5 Nf3 e6 Bf4 Nf6 e3 Bd6 Bxd6 cxd6 c4","Played in 16.5% of club games here. Answer with 3.Bf4: develops the bishop toward the centre. The position is balanced and comfortable to play.",1100],
+ ["If 2…Bf5","d4 d5 Nf3 Bf5 e3 e6 Bd3 Bxd3 Qxd3 c6 c4","Played in 11.6% of club games here. Answer with 3.e3: supports the pawn on d4. The position is balanced and comfortable to play.",1100],
+ ["If 2…d5","d4 e6 Nf3 d5 Bf4 c5 e3 Nc6 c3 Nf6 Nbd2","Played in 48.6% of club games here. Answer with 3.Bf4: develops the bishop toward the centre. The position is balanced and comfortable to play.",1100]],
+"vsenglish":[
+ ["If 2.d4","Nf3 d5 d4 Nf6 c4 e6 Nc3 Bb4 Bd2 c5","Played in 34.7% of club games here. Answer with 2…Nf6: develops the knight toward the centre. The position is balanced and comfortable to play.",1600],
+ ["If 2.g3","c4 e5 g3 Nf6 Bg2 Bc5 Nc3 O-O e3 Bb6","Played in 16.8% of club games here. Answer with 2…Nf6: develops the knight toward the centre. The position is balanced and comfortable to play.",1600],
+ ["If 2.e4","Nf3 d5 e4 dxe4 Ng5 Bf5 Nc3 Nf6 Qe2 Nc6","Played in 11.4% of club games here. Answer with 2…dxe4: wins the pawn on e4. You come out clearly better.",1600]],
+"scandi":[
+ ["If 3.Nc3","e4 d5 exd5 Nf6 Nc3 Nxd5 Nxd5 Qxd5 Nf3 Bg4 Be2 Nc6","Played in 37.2% of club games here. Answer with 3…Nxd5: takes on d5, offering the knight as a sacrifice. The position is balanced and comfortable to play.",1300],
+ ["If 4.Nf3","e4 d5 exd5 Qxd5 Nc3 Qa5 Nf3 Nf6 d4 Bg4 Be2 Nc6 h3 Bxf3","Played in 35.7% of club games here. Answer with 4…Nf6: develops the knight toward the centre. A normal position for this opening: your opponent has a little more space, you have a solid game.",1300],
+ ["If 3.d4","e4 d5 exd5 Qxd5 d4 Nc6 Nf3 Bg4 Be2 O-O-O c3 e5","Played in 8.7% of club games here. Answer with 3…Nc6: piles up on the pawn on d4, and develops the knight toward the centre. The position is balanced and comfortable to play.",1300],
+ ["If 3.Nf3","e4 d5 exd5 Nf6 Nf3 Nxd5 Bc4 Bg4 O-O e6 d4 Bd6","Played in 12.9% of club games here. Answer with 3…Nxd5: wins the pawn on d5. The position is balanced and comfortable to play.",1300],
+ ["If 4.Bc4","e4 d5 exd5 Qxd5 Nc3 Qa5 Bc4 Nf6 d3 Bg4 f3 Bh5 Bd2 Qc5","Played in 10.3% of club games here. Answer with 4…Nf6: develops the knight toward the centre. A normal position for this opening: your opponent has a little more space, you have a solid game.",1300]],
+"owen":[
+ ["If 2.Nf3","e4 b6 Nf3 Bb7 Nc3 e6 d4 Bb4 Bd3 Nf6","Played in 28% of club games here. Answer with 2…Bb7: develops the bishop. A normal position for this opening: your opponent has a little more space, you have a solid game.",1400],
+ ["If 2.Bc4","e4 b6 Bc4 Bb7 d3 e6 Nf3 d5 exd5 exd5","Played in 9.9% of club games here. Answer with 2…Bb7: develops the bishop. The position is balanced and comfortable to play.",1400],
+ ["If 3.d5","e4 b6 d4 Bb7 d5 e6 c4 Bb4+ Nc3 Nf6 Qf3 exd5","Played in 20.2% of club games here. Answer with 3…e6: challenges the pawn on d5. The position is balanced and comfortable to play.",1400]],
+"bishops":[
+ ["If 2…d6","e4 e5 Bc4 d6 Nf3 h6 d4 exd4 Nxd4 Nf6 Nc3","Played in 10.5% of club games here. Answer with 3.Nf3: develops the knight toward the centre, and clears the way to castle. You come out a little better.",1200],
+ ["If 3…Bc5","e4 e5 Bc4 Nf6 d3 Bc5 Nf3 d6 O-O O-O c3 Bb6 Bg5","Played in 35.2% of club games here. Answer with 4.Nf3: develops the knight toward the centre, and clears the way to castle. The position is balanced and comfortable to play.",1200],
+ ["If 3…Bc5","e4 e5 Bc4 Nc6 Nf3 Bc5 d3 Nf6 O-O d6 c3 a6 Re1","Played in 23.9% of club games here. Answer with 4.d3: opens a diagonal for the bishop. The position is balanced and comfortable to play.",1200],
+ ["If 3…Nc6","e4 e5 Bc4 Nf6 d3 Nc6 Nf3 Bc5 O-O a6 c3 d6 Nbd2","Played in 20.7% of club games here. Answer with 4.Nf3: develops the knight toward the centre, and clears the way to castle. The position is balanced and comfortable to play.",1200]],
+"reti":[
+ ["If 1…Nc6","Nf3 Nc6 d4 d5 c4 e6 Nc3 Nf6 a3","Played in 9.7% of club games here. Answer with 2.d4: stakes a claim in the centre. You come out a little better.",1600],
+ ["If 1…e6","Nf3 e6 d4 d5 c4 Nf6 Nc3 c5 Bg5","Played in 8.6% of club games here. Answer with 2.d4: stakes a claim in the centre. The position is balanced and comfortable to play.",1600]],
+"najdorf":[
+ ["If 3.Bc4","e4 c5 Nf3 d6 Bc4 e6 O-O Nf6 Re1 Be7 c3 d5","Played in 19.2% of club games here. Answer with 3…e6: takes the d5 square away from White's bishop. The position is balanced and comfortable to play.",2100],
+ ["If 3.c3","e4 c5 Nf3 d6 c3 Nf6 e5 dxe5 Nxe5 e6 d4 cxd4","Played in 10.6% of club games here. Answer with 3…Nf6: develops the knight toward the centre. The position is balanced and comfortable to play.",2100]],
+"english":[
+ ["If 1…d5","c4 d5 cxd5 Qxd5 Nc3 Qd8 d4 Nf6 e4","Played in 8.6% of club games here. Answer with 2.cxd5: trades on d5. You come out a little better.",1700],
+ ["If 2…Nc6","c4 e5 Nc3 Nc6 g3 Nf6 Bg2 Bc5 e3 d6 Nge2","Played in 18% of club games here. Answer with 3.g3: prepares to fianchetto the bishop. You come out a little better.",1700],
+ ["If 2…g6","c4 Nf6 Nc3 g6 g3 Bg7 Bg2 O-O Nf3 d6 O-O","Played in 35.9% of club games here. Answer with 3.g3: prepares to fianchetto the bishop. You come out a little better.",1700],
+ ["If 2…Bc5","c4 e5 Nc3 Bc5 g3 d6 Bg2 Nc6 e3 Bb6 Nge2","Played in 12.5% of club games here. Answer with 3.g3: prepares to fianchetto the bishop. You come out a little better.",1700]],
+"italian":[
+ ["If 4…Bc5","e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Bc5 O-O d6 c3 Bg4 Nbd2 a5 Re1","Played in 49% of club games here. Answer with 5.O-O: castles kingside, tucking the king away and bringing the rook toward the centre. You come out a little better.",1300],
+ ["If 4…d6","e4 e5 Nf3 Nc6 Bc4 Bc5 c3 d6 d4 exd4 cxd4 Bb4+ Nc3 Bg4 O-O","Played in 28.9% of club games here. Answer with 5.d4: attacks the bishop on c5, and challenges the pawn on e5. You come out clearly better.",1300],
+ ["If 4…h6","e4 e5 Nf3 Nc6 Bc4 Nf6 d3 h6 O-O Bc5 c3 d6 Re1 O-O Nbd2","Played in 15.5% of club games here. Answer with 5.O-O: castles kingside, tucking the king away and bringing the rook toward the centre. You come out a little better.",1300]],
+"stonewall":[
+ ["If 2…Nc6","d4 d5 e3 Nc6 Nf3 Nf6 Bb5 e6 O-O a6 Bxc6+","Played in 21.5% of club games here. Answer with 3.Nf3: develops the knight toward the centre. You come out a little better.",1100],
+ ["If 2…e6","d4 d5 e3 e6 Nf3 Nf6 Be2 c5 O-O Nc6 b3","Played in 18.2% of club games here. Answer with 3.Nf3: develops the knight toward the centre. The position is balanced and comfortable to play.",1100],
+ ["If 2…Bf5","d4 d5 e3 Bf5 Bd3 Bxd3 Qxd3 e6 Qb5+ Nd7 Qxb7","Played in 13.6% of club games here. Answer with 3.Bd3: attacks the bishop on f5, and develops the bishop toward the centre. You come out a little better.",1100]],
+"opensic":[
+ ["If 4…e5","e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 e5 Nb5 d6 N1c3 a6 Na3 b5 Nd5","Played in 26.9% of club games here. Answer with 5.Nb5: moves the knight out of attack. You come out a little better.",1800],
+ ["If 4…e6","e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 e6 Nc3 a6 Be3 Nf6 f4 Bb4 Nxc6","Played in 11.4% of club games here. Answer with 5.Nc3: develops the knight toward the centre. You come out a little better.",1800],
+ ["If 4…d6","e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 d6 Nc3 Nf6 Bg5 Bd7 Qd2 a6 O-O-O","Played in 8.3% of club games here. Answer with 5.Nc3: develops the knight toward the centre. You come out a little better.",1800]],
+"danish":[
+ ["If 2…Nc6","e4 e5 d4 Nc6 d5 Nce7 Nf3 d6 c4 g6 c5","Played in 13.2% of club games here. Answer with 3.d5: attacks the knight on c6, and gains space in the centre. You come out a little better.",1200]],
+"kingsgambit":[
+ ["If 2…d6","e4 e5 f4 d6 d4 exd4 Qxd4 Nc6 Qa4 d5 Nc3","Played in 13.5% of club games here. Answer with 3.d4: defends the pawn on f4, and piles up on the pawn on e5. The position is balanced and comfortable to play.",1500],
+ ["If 3…d6","e4 e5 f4 Nc6 Nf3 d6 Bc4 Bg4 c3 Nf6 d3 exf4 Bxf4","Played in 37.9% of club games here. Answer with 4.Bc4: develops the bishop toward the centre, and clears the way to castle. The position is balanced and comfortable to play.",1500],
+ ["If 3…Nc6","e4 e5 f4 exf4 Nf3 Nc6 d4 d5 exd5 Qxd5 Nc3 Bb4 Be2","Played in 17.2% of club games here. Answer with 4.d4: stakes a claim in the centre. You come out a little better.",1500]],
+"hedgehog":[
+ ["If 2.Nc3","c4 c5 Nc3 Nc6 g3 g6 Bg2 Bg7 e3 e6","Played in 59% of club games here. Answer with 2…Nc6: develops the knight toward the centre. The position is balanced and comfortable to play.",1900]],
+"englund":[
+ ["If 2.d5","d4 e5 d5 Bc5 e4 d6 Nf3 f5 exf5 Bxf5","Played in 10.8% of club games here. Answer with 2…Bc5: develops the bishop toward the centre. The position is balanced and comfortable to play.",1100]],
+"vspetrov":[
+ ["If 3…Nc6","e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 h5 c3","Played in 35.7% of club games here. Answer with 4.Nxc6: hits the queen on d8, and trades on c6. You come out clearly better.",1400]],
+"catalan":[
+ ["If 2…c5","d4 Nf6 c4 c5 d5 b5 cxb5 a6 bxa6 Bxa6 Nc3","Played in 9.3% of club games here. Answer with 3.d5: gains space in the centre. You come out a little better.",1900],
+ ["If 2…d5","d4 Nf6 c4 d5 cxd5 Nxd5 Nf3 Nf6 Nc3 e6 e4","Played in 8.2% of club games here. Answer with 3.cxd5: trades on d5. You come out clearly better.",1900]],
+"antild4":[
+ ["If 3.Bf4","d4 d5 Nf3 Nf6 Bf4 e6 e3 Bd6 Bg3 O-O c4 c5","Played in 26.3% of club games here. Answer with 3…e6: supports the pawn on d5. The position is balanced and comfortable to play.",1300],
+ ["If 3.e3","d4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O Bd3 d6 O-O c5","Played in 47% of club games here. Answer with 3…Bg7: develops the bishop, and clears the way to castle. The position is balanced and comfortable to play.",1300]],
+"alapin":[
+ ["If 3…cxd4","e4 c5 c3 Nc6 d4 cxd4 cxd4 d5 exd5 Qxd5 Nf3 Bg4 Nc3","Played in 85.6% of club games here. Answer with 4.cxd4: trades on d4. You come out a little better.",1400],
+ ["If 3…cxd4","e4 c5 c3 d6 d4 cxd4 cxd4 Nf6 Nc3 g6 Nf3 Bg7 Be3","Played in 85.1% of club games here. Answer with 4.cxd4: wins the pawn on d4. You come out a little better.",1400]],
+"alekhine":[
+ ["If 3.c4","e4 Nf6 e5 Nd5 c4 Nb6 d4 d6 exd6 cxd6 Nf3 g6","Played in 36.4% of club games here. Answer with 3…Nb6: moves the knight out of attack. A normal position for this opening: your opponent has a little more space, you have a solid game.",1600]],
+"veresov":[
+ ["If 2…g6","d4 Nf6 Nc3 g6 e4 d6 f4 Bg7 Nf3 O-O Bd3","Played in 27.1% of club games here. Answer with 3.e4: stakes a claim in the centre. You come out a little better.",1300],
+ ["If 2…e6","d4 Nf6 Nc3 e6 e4 d5 e5 Nfd7 f4 c5 Nf3","Played in 23.2% of club games here. Answer with 3.e4: stakes a claim in the centre. You come out a little better.",1300]],
+"taimanov":[
+ ["If 3.Bc4","e4 c5 Nf3 e6 Bc4 a6 a4 Nc6 d3 d5 Ba2 Nf6","Played in 13.7% of club games here. Answer with 3…a6: takes the b5 square away from White's bishop. The position is balanced and comfortable to play.",1700],
+ ["If 3.c3","e4 c5 Nf3 e6 c3 d5 exd5 exd5 d4 Nf6 Bb5+ Bd7","Played in 13.2% of club games here. Answer with 3…d5: challenges the pawn on e4. The position is balanced and comfortable to play.",1700],
+ ["If 3.Nc3","e4 c5 Nf3 e6 Nc3 a6 d4 cxd4 Nxd4 Qc7 Bd3 d6","Played in 9.9% of club games here. Answer with 3…a6: takes the b5 square away from White's knight. A normal position for this opening: your opponent has a little more space, you have a solid game.",1700]],
+"ponziani":[
+ ["If 3…Bc5","e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb4+ Nc3 Nf6 Bd3","Played in 26.5% of club games here. Answer with 4.d4: attacks the bishop on c5, and piles up on the pawn on e5. You come out clearly better.",1400]],
+"petrov":[
+ ["If 4.Bc4","e4 e5 Nf3 Nf6 Nc3 Nc6 Bc4 Bc5 d3 d6 Bg5 h6 Bxf6 Qxf6","Played in 42.1% of club games here. Answer with 4…Bc5: develops the bishop toward the centre, and clears the way to castle. The position is balanced and comfortable to play.",1500]],
+"kalash":[
+ ["If 5.Nxc6","e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 e5 Nxc6 bxc6 Nc3 Nf6 Bc4 Bb4 O-O O-O","Played in 38.7% of club games here. Answer with 5…bxc6: wins the knight on c6 for free. The position is balanced and comfortable to play.",1800]],
+"ruy":[
+ ["If 4…b5","e4 e5 Nf3 Nc6 Bb5 a6 Ba4 b5 Bb3 Nf6 O-O Bc5 c3 d6 a4","Played in 30.6% of club games here. Answer with 5.Bb3: moves the bishop out of attack. You come out a little better.",1800]],
+"vsflank":[
+ ["If 2.Bg2","g4 d5 Bg2 Bxg4 c4 c6 cxd5 cxd5 Qb3 Nf6","Played in 73.5% of club games here. Answer with 2…Bxg4: wins the pawn on g4. You come out clearly better.",1300]],
+"classdutch":[
+ ["If 3.Nc3","d4 f5 c4 Nf6 Nc3 e6 Bg5 Be7 e3 O-O Qc2 Ne4","Played in 72.8% of club games here. Answer with 3…e6: supports the pawn on f5. A normal position for this opening: your opponent has a little more space, you have a solid game.",1700]],
+"nimzodef":[
+ ["If 2.Bc4","e4 Nc6 Bc4 e6 Nf3 d5 exd5 exd5 Be2 Nf6","Played in 8.7% of club games here. Answer with 2…e6: opens a diagonal for the bishop. The position is balanced and comfortable to play.",1500]],
+"qg":[
+ ["If 3…c6","d4 d5 c4 e6 Nc3 c6 Nf3 Nf6 Bg5 Be7 e3 O-O Qc2","Played in 12% of club games here. Answer with 4.Nf3: develops the knight toward the centre. You come out a little better.",1400]],
+"larsen":[
+ ["If 2…Nc6","b3 d5 Bb2 Nc6 e3 e5 Bb5 Bd6 f4 Qh4+ g3","Played in 27.6% of club games here. Answer with 3.e3: opens a diagonal for the bishop. The position is balanced and comfortable to play.",1400]]};
+
+// Chess Lab — opening database, part 6: closing repertoire gaps found by tools/fill-gaps.mjs.
+// (1) White courses against Black defences that had no White answer. Their lines are the main lines of the matching
+//     Black courses (same theory), chosen so that White follows one consistent system.
+// (2) GAP_LINES (data/opening-gaps.js): answers to popular opponent replies that no course covered, generated from
+//     1.5M club games (what players actually play) and checked with Stockfish — merged here as "when they deviate" lines.
+{const pick=(id,i,name,idea)=>{const l=COURSES.find(c=>c.id===id).lines[i];return[name||l[0],l[1],idea,l[3]]};
+COURSES.push(
+{id:'vsscandi',name:'Anti-Scandinavian (as White)',side:'w',grp:'w',eco:'B01',desc:'Meet 1...d5 with 2.exd5 and 3.Nc3: gain time on the queen and develop with a comfortable space edge.',lines:[
+ pick('scandi',0,'Main: 3...Qa5','Develop with tempo against the queen: Nc3, d4, Nf3 and Bc4, then Bd2 and castling with a pleasant space edge.'),
+ pick('scandi',1,'3...Qd6','Gain time with Be3 and Qd2, then castle long; the d6 queen can become a target for Nb5 or Bf4.'),
+ pick('scandi',2,'2...Nf6','Take the centre back: d4 and Nf3, then c4 kicks the knight, followed by Nc3, Be3 and h3 for a big space advantage.')]},
+{id:'vspetrov',name:'Anti-Petrov (as White)',side:'w',grp:'w',eco:'C42–C43',desc:'Against 2...Nf6, take on e5 and keep a small, lasting edge in the Classical lines — and know how to punish 3...Nxe4?.',lines:[
+ pick('petrov',0,'Classical 5.d4','Take on e5, drive the knight back, then d4, Bd3, castling and c4 to pressure Black’s centre — a small but lasting edge.'),
+ pick('petrov',3,'If 3...Nxe4?','Copying with 3...Nxe4? is a mistake: 4.Qe2! pins along the e-file, Black has to find ...Qe7 just to get the piece back, and White keeps the initiative.')]},
+{id:'vskid',name:'vs King’s Indian & Grünfeld (as White)',side:'w',grp:'w',eco:'D70–E99',desc:'Against ...g6, take the whole centre with Nc3 and e4: the Classical King’s Indian and the Grünfeld Exchange.',lines:[
+ pick('kid',0,'Classical: Mar del Plata','Build the centre with Nc3, e4, Nf3 and Be2, close it with d5, then race on the queenside with c5 while Black storms the kingside.'),
+ pick('grunfeld',0,'Grünfeld Exchange: 7.Nf3','Against ...d5, take the centre with cxd5 and e4. In the Rb1 line White gives up the a2 pawn for fast development and a big centre.')]});
+// (2) merge the generated gap answers as deviation lines (flag 's', ply where they leave the main lines, main move there)
+for(const id in (typeof GAP_LINES==='object'?GAP_LINES:{})){const c=COURSES.find(x=>x.id===id);if(!c)continue;
+  const mains=c.lines.filter(l=>!l[4]).map(l=>l[1].trim().split(/\s+/)),have=new Set(c.lines.map(l=>l[1].trim()));
+  for(const[name,moves,idea,elo]of GAP_LINES[id]){if(have.has(moves.trim()))continue;const t=moves.trim().split(/\s+/);let dev=0,main='';
+    for(const m of mains){let k=0;while(k<t.length&&k<m.length&&t[k]===m[k])k++;if(k>dev){dev=k;main=m[k]||''}}
+    c.lines.push([name,moves,idea,elo,'s',dev,main])}}
 for(const c of COURSES){const main=c.lines.filter(l=>!l[4]);c.elo=Math.round(main.reduce((s,l)=>s+l[3],0)/main.length/50)*50;
   const idx=c.lines.map((l,i)=>i);c.ord=idx.filter(i=>!c.lines[i][4]).sort((a,b)=>c.lines[a][3]-c.lines[b][3]).concat(idx.filter(i=>c.lines[i][4]).sort((a,b)=>c.lines[a][3]-c.lines[b][3]))}}
 
@@ -2011,7 +2228,7 @@ $('modes').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(
 $('lines').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b){endShuffle();open(S.c,+b.dataset.l,S.mode)}});
 $('lsel').addEventListener('change',e=>{endShuffle();open(S.c,+e.target.value,S.mode)});
 $('lprev').onclick=()=>{endShuffle();const o=S.c.ord.indexOf(S.i);if(o>0)open(S.c,S.c.ord[o-1],S.mode)};$('lnext').onclick=()=>{endShuffle();const o=S.c.ord.indexOf(S.i);if(o<S.c.ord.length-1)open(S.c,S.c.ord[o+1],S.mode)};
-$('back').onclick=()=>{clearTimeout(S.timer);S.queue=[];endShuffle();if(S.kind==='play'){saveCur();playHome()}else if(S.kind==='lesson')learnHome();else if(S.kind==='pz')pzHome();else home()};
+$('back').onclick=()=>{clearTimeout(S.timer);S.queue=[];endShuffle();if(S.kind==='play'){saveCur();playHome()}else if(S.kind==='lesson'){const c=LS.l&&LS.l.guide&&COURSES.find(x=>x.id===LS.l.guide);if(c)open(c,c.ord[0],'learn');else learnHome()}else if(S.kind==='pz')pzHome();else home()};
 $('sstop').onclick=()=>{endShuffle();ui()};
 $('cshuf').onclick=()=>startShuffle(S.c.lines.map((l,i)=>[S.c,i]),S.c.name);
 document.addEventListener('keydown',e=>{if($('study').classList.contains('hide')||S.mode!=='explore'||e.target.tagName==='SELECT')return;if(e.key==='ArrowLeft')go(S.view-1);if(e.key==='ArrowRight')go(S.view+1)});
@@ -2045,7 +2262,7 @@ let tab='open',pzLvl='all',pzTh='all',pzPh='all';
 const SHORT=matchMedia('(max-width:950px) and (orientation:landscape) and (max-height:560px)');  // phones held sideways
 function setTabs(){for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.t===tab)}
 function setStudy(){if(S.kind!=='play'&&typeof RV!=='undefined'&&RV.on)stopReview();  // a game review never carries over to a puzzle, lesson or line
-  if(SHORT.matches)setTimeout(()=>{const b=$('bwrap');if(!$('study').classList.contains('hide')&&b.getBoundingClientRect().top>8)b.scrollIntoView({block:'start'})},60);const pz=S.kind!=='open',le=S.kind==='lesson';for(const e of document.querySelectorAll('.oc'))e.classList.toggle('hide',pz);$('moves').classList.toggle('hide',le);$('learnhome').classList.add('hide');$('playhome').classList.add('hide');$('back').textContent=S.kind==='play'||S.kind==='online'?'← Play':le?'← All lessons':S.kind==='pz'?'← All puzzles':'← All openings'}
+  if(SHORT.matches)setTimeout(()=>{const b=$('bwrap');if(!$('study').classList.contains('hide')&&b.getBoundingClientRect().top>8)b.scrollIntoView({block:'start'})},60);const pz=S.kind!=='open',le=S.kind==='lesson';for(const e of document.querySelectorAll('.oc'))e.classList.toggle('hide',pz);$('moves').classList.toggle('hide',le);$('learnhome').classList.add('hide');$('playhome').classList.add('hide');$('back').textContent=S.kind==='play'||S.kind==='online'?'← Play':le?(LS.l&&LS.l.guide?'← Back to the course':'← All lessons'):S.kind==='pz'?'← All puzzles':'← All openings'}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;clearTimeout(S.timer);if(RV.on)stopReview();endShuffle();if(b.dataset.t!=='pz')genStop();if(b.dataset.t==='learn'){learnHome();return}if(b.dataset.t==='play'){playHome();return}if(b.dataset.t==='pz')pzHome();else home()});
 const PZ=PUZZLES.map((z,k)=>{const P0=fromFen(z.fen);const side=z.u?P0.t:(P0.t==='w'?'b':'w');return Object.assign(z,{k,side,id:z.id||'p'+k})});
 if(!store.pz)store.pz={r:800,n:0,att:{},ok:{},streak:0,best:0};const PS=store.pz;
@@ -2381,7 +2598,7 @@ $('lshelf').addEventListener('click',e=>{const b=e.target.closest('[data-ls]');i
 function openLesson(l){genStop&&genStop();endShuffle();clearTimeout(S.timer);S.kind='lesson';S.mode='lesson';LS.l=l;
   S.c={id:'lesson',name:l.title,side:l.side||'w',ord:[0],lines:[[l.title,'','',0]]};S.i=0;
   for(const id of['home','pzhome','learnhome'])$(id).classList.add('hide');$('study').classList.remove('hide');window.scrollTo(0,0);setStudy();
-  $('cname').textContent=l.title;$('cdesc').textContent=`${LESSONS[l.ch].ch}${LESSONS[l.ch].lv?' ('+LESSONS[l.ch].lv+'+)':''} · ${l.desc}`;startStep(0)}
+  const ch=l.guide?{ch:'Opening guide'}:LESSONS[l.ch];$('cname').textContent=l.title;$('cdesc').textContent=`${ch.ch}${ch.lv?' ('+ch.lv+'+)':''} · ${l.desc}`;startStep(0)}
 function startStep(i){clearTimeout(S.timer);clearFx();const st=LS.l.steps[i];LS.si=i;LS.done=false;LS.fails=0;LS.moves=0;
   S.L={pos:[lfen(st.fen)],mv:[]};S.ply=0;S.view=0;S.sel=-1;S.done=st.t==='info';S.lock=false;S.preview=null;S.showHint=false;
   LS.stars=st.t==='stars'?new Set(st.stars.map(sqIdx)):null;LS.seq=st.t==='line'?st.line.split(' '):null;
@@ -2446,15 +2663,17 @@ function stepDone(msg){LS.done=true;S.done=true;const last=LS.si===LS.l.steps.le
 function lessonUI(){drawBoard();const st=LS.l.steps[LS.si],n=LS.l.steps.length;
   $('pl').textContent=`Step ${LS.si+1} of ${n}`;$('pr').textContent=st.t==='stars'?`Moves: ${LS.moves}`:st.t==='play'?`Moves: ${LS.moves}`:st.t==='line'?`Move ${Math.floor(S.ply/2)+1} of ${Math.ceil(LS.seq.length/2)}`:'';
   $('pbar').style.width=((LS.si+(LS.done||st.t==='info'?1:0))/n*100)+'%';
-  const last=LS.si===n-1,nextL=LFLAT[LFLAT.indexOf(LS.l)+1];let a='';
+  const last=LS.si===n-1,nextL=LS.l.guide?null:LFLAT[LFLAT.indexOf(LS.l)+1];let a='';
   if(st.t==='info'){a=last?(st.link?`<button class="btn pri" id="l-link">${st.link==='pz'?'Go to Puzzles':'Go to Openings'}</button>`:'')+(nextL?`<button class="btn${st.link?'':' pri'}" id="l-nextl">Next lesson →</button>`:'')+'<button class="btn" id="l-home">All lessons</button>':(st.link?`<button class="btn" id="l-link">${st.link==='pz'?'Go to Puzzles':'Go to Openings'}</button>`:'')+'<button class="btn pri" id="l-next">Next →</button>';
     if(last&&!store.learn[LS.l.id]){store.learn[LS.l.id]=1;save()}}
   else if(LS.done)a=last?(nextL?`<button class="btn pri" id="l-nextl">Next lesson →</button>`:'')+'<button class="btn" id="l-home">All lessons</button>':'<button class="btn pri" id="l-next">Next →</button>';
   else a=`<button class="btn" id="l-hint">Hint</button><button class="btn" id="l-redo">Restart</button>`;
+  if(LS.l.guide&&last&&(st.t==='info'||LS.done))a='<button class="btn pri" id="l-guide-go">Start learning the lines →</button>';
   if(LS.si>0)a=`<button class="btn" id="l-prev">←</button>`+a;
   $('acts').innerHTML=a;$('why').classList.add('hide');}
 $('acts').addEventListener('click',e=>{if(S.kind!=='lesson')return;const id=e.target.id,st=LS.l.steps[LS.si];
   if(id==='l-next')startStep(LS.si+1);if(id==='l-prev')startStep(LS.si-1);if(id==='l-redo')startStep(LS.si);
+  if(id==='l-guide-go'){const c=COURSES.find(x=>x.id===LS.l.guide);if(c){tab='open';setTabs();open(c,c.ord[0],stat(c,c.ord[0])==='new'?'learn':'drill')}return}
   if(id==='l-home')learnHome();if(id==='l-nextl')openLesson(LFLAT[LFLAT.indexOf(LS.l)+1]);
   if(id==='l-link'){if(st.link==='pz')pzHome();else home()}
   if(id==='l-hint'){coach('Hint',st.t==='line'?lineHint(st):st.hint||(st.t==='stars'?'Plan a route: which star can you reach in one move?':'Look carefully at every piece.'))}});
@@ -2507,12 +2726,12 @@ function sfInit(){if(PL.sfState!=='idle')return;PL.sfState='loading';const srcs=
 const uci=m=>sqName(m.from)+sqName(m.to)+(m.promo?m.promo.toLowerCase():'');
 function engineMove(P,cb,hint){
   const viaBuiltin=()=>{const w=worker();w.onmessage=e=>{const d=e.data;cb(legal(P).find(m=>m.from===d.from&&m.to===d.to&&(m.promo||null)===d.promo))};
-    w.postMessage({P,elo:PL.elo,sans:S.L.mv.map(x=>x.san),hint:!!hint})};
+    w.postMessage({P,elo:PL.elo,sans:S.L.mv.map(x=>x.san),hint:!!hint,course:PL.course||null})};
   if(hint||!useSF(PL.elo))return viaBuiltin();
   // book moves first (so Stockfish bots also play real openings), via the built-in worker
-  if(S.L.mv.length<16){const w=worker();w.onmessage=e=>{const d=e.data;if(d.none)return sfMove(P,cb,viaBuiltin);
+  if(S.L.mv.length<(PL.course?24:16)){const w=worker();w.onmessage=e=>{const d=e.data;if(d.none)return sfMove(P,cb,viaBuiltin);
       cb(legal(P).find(x=>x.from===d.from&&x.to===d.to&&(x.promo||null)===d.promo))};
-    w.postMessage({P,sans:S.L.mv.map(x=>x.san),bookOnly:true});return}
+    w.postMessage({P,sans:S.L.mv.map(x=>x.san),bookOnly:true,course:PL.course||null});return}
   sfMove(P,cb,viaBuiltin)}
 function sfMove(P,cb,fallback){sfInit();
   const go=()=>{if(PL.sfState!=='ready')return fallback();const sk=SKILL(PL.elo),ms=150+sk*70;
@@ -2523,15 +2742,15 @@ function sfMove(P,cb,fallback){sfInit();
 // ---- game ----
 function startGame(resume){clearTimeout(S.timer);clearFx();endShuffle();stopReview();
   const g=resume||{elo:PL.elo,col:PL.col==='r'?(Math.random()<.5?'w':'b'):PL.col,sans:[]};
-  PL.elo=g.elo;PL.user=g.col;PL.opp=g.opp||'';PL.over=null;PL.thinking=false;
+  PL.elo=g.elo;PL.user=g.col;PL.opp=g.opp||'';PL.course=g.course||null;PL.over=null;PL.thinking=false;
   S.kind='play';S.mode='play';S.c={id:'play',name:'Game',side:PL.user,ord:[0],lines:[['Game','','',0]]};S.i=0;S.done=false;S.sel=-1;S.preview=null;S.showHint=false;
   let P=startPos();S.L={pos:[P],mv:[]};for(const s of g.sans){const m=parseSan(P,s);if(!m)break;S.L.mv.push({m,san:toSan(P,m)});P=make(P,m);S.L.pos.push(P)}S.ply=S.L.mv.length;S.view=S.ply;
   for(const id of['home','pzhome','learnhome','playhome'])$(id).classList.add('hide');$('study').classList.remove('hide');window.scrollTo(0,0);setStudy();
-  const b=band(PL.elo);$('cname').textContent=PL.opp?`You vs ${PL.opp}`:`${b[1]} · ${PL.elo}`;$('cdesc').textContent=PL.opp?'Online game':b[2];
+  const b=band(PL.elo),pc=PL.course&&COURSES.find(c=>c.id===PL.course);$('cname').textContent=PL.opp?`You vs ${PL.opp}`:`${b[1]} · ${PL.elo}`;$('cdesc').textContent=PL.opp?'Online game':pc?`Practising the ${pc.name}: the bot plays this course’s lines, then plays on at its normal strength.`:b[2];
   if(useSF(PL.elo))sfInit();
   if(g.review){PL.over=g.review;PL.bookName='';S.done=true;S.lock=false;opening();ui();return}
   saveCur();next()}
-function saveCur(){store.play.cur=PL.over?null:{elo:PL.elo,col:PL.user,sans:S.L.mv.map(x=>x.san)};save()}
+function saveCur(){store.play.cur=PL.over?null:{elo:PL.elo,col:PL.user,sans:S.L.mv.map(x=>x.san),course:PL.course||undefined};save()}
 // Result of a finished game as White's score (1, 0.5 or 0), or null while it's still going. Shared with online games.
 function resultOf(G){const P=G.pos.at(-1),L=legal(P);
   if(!L.length)return inCheck(P,P.t)?{r:P.t==='w'?0:1,how:'Checkmate'}:{r:.5,how:'Stalemate'};
@@ -2564,7 +2783,7 @@ function playHook(){if(S.kind!=='play')return;
   $('acts').innerHTML=PL.over?'<button class="btn pri" id="g-again">Rematch</button><button class="btn" id="g-an">Game review</button><button class="btn" id="g-new">New opponent</button>':
     `<button class="btn" id="g-hint" ${PL.thinking?'disabled':''}>Hint</button><button class="btn" id="g-undo" ${PL.thinking||S.L.mv.length<2?'disabled':''}>Takeback</button><button class="btn" id="g-resign" ${PL.thinking?'disabled':''}>Resign</button>`}
 $('acts').addEventListener('click',e=>{if(S.kind!=='play')return;const id=e.target.id;
-  if(id==='g-again')startGame({elo:PL.elo,col:PL.user,sans:[]});
+  if(id==='g-again')startGame({elo:PL.elo,col:PL.user,sans:[],course:PL.course||undefined});
   if(id==='g-new')playHome();
   if(id==='g-an')startReview();
   if(id==='g-kp')nextKey(-1);
@@ -3140,6 +3359,80 @@ $('recs').addEventListener('click',e=>{const b=e.target.closest('[data-rec]');if
   else if(x.lesson){tab='learn';setTabs();openLesson(lessonById(x.lesson))}
   else{pzTh=x.pz;pzLvl='all';pzPh='all';pzHome();nextPz()}});
 ui=(f=>function(){f();recRender()})(ui);
+
+// Chess Lab — the opening coach: friendlier, more explained learning of opening courses.
+//  • Guided tour: a short walk through how the opening starts, move by move in plain language, then its plans,
+//    then you play the first moves yourself (built on the lesson player in learn.js).
+//  • Wrong moves in Learn/Drill: says what's wrong with your move (the opponent's best reply, explained), or — if
+//    your move is fine — that it's playable but the course prefers another, and why.
+//  • "Why?": a fuller explanation of a move: what it does, what the opponent was threatening, the plan, what's next.
+const COACH={};
+const capS=s=>{s=String(s||'').trim();return s?s.charAt(0).toUpperCase()+s.slice(1)+(/[.!?]$/.test(s)?'':'.'):''};
+
+// ---- guided tour ----
+function guideFor(c){
+  const mains=c.ord.filter(i=>!c.lines[i][4]).map(i=>c.lines[i]),toks=mains.map(l=>l[1].trim().split(/\s+/));
+  let k=0;while(k<12&&toks.every(t=>t[k]&&t[k]===toks[0][k]))k++;
+  // the shared start of all main lines; if they split early, follow the course's flagship (first) line a little further
+  const flag=c.lines[0][1].trim().split(/\s+/),n=k>=4?k:Math.min(6,flag.length),L=parseLine(flag.slice(0,n).join(' ')),me=c.side,you=me==='w'?'White':'Black';
+  const devs=c.lines.filter(l=>l[4]).length,steps=[];
+  steps.push({t:'info',fen:START_FEN,text:`Welcome to the ${c.name}! You play ${you}. ${capS(c.desc)} Let’s walk through how it starts — tap Next after each move.`});
+  L.mv.forEach((x,j)=>{const P=L.pos[j],mine=P.t===me,ex=capS(explain(P,x.m,L.mv[j-1]));
+    steps.push({t:'info',fen:toFen(L.pos[j+1]),marks:[['a',sqName(x.m.from),sqName(x.m.to),mine?'g':'b']],
+      text:mine?`Your move: ${num(j)}${x.san}. ${ex}`:`Your opponent answers ${num(j)}${x.san}. ${ex}`})});
+  const plans=mains.slice(0,4).map(l=>`${l[0]}: ${l[2]}`).join(' • ');
+  steps.push({t:'info',fen:toFen(L.pos.at(-1)),text:(k>=n?`That’s the ${c.name}. `:`That’s how the course’s main line, ${c.lines[0][0]}, starts — other lines branch off along the way. `)+`From here the course teaches ${mains.length} main line${mains.length>1?'s':''}, easiest first — • ${plans}`+(devs?` • Plus ${devs} “when they deviate” line${devs>1?'s':''}: what to do when your opponent leaves the main line.`:'')});
+  // you play the first moves yourself (the line step needs your move first)
+  const s0=me==='w'?0:1,seq=L.mv.slice(s0).map(x=>x.san);
+  if(seq.length>=2){const hints=[];for(let j=s0;j<L.mv.length;j+=2)hints.push(`Play ${L.mv[j].san}: ${lc(explain(L.pos[j],L.mv[j].m,L.mv[j-1]))}`);
+    steps.push({t:'line',fen:toFen(L.pos[s0]),line:seq.join(' '),hints,text:'Your turn: play the opening moves yourself. Tap Hint if you forget one.',ok:`Well done — that’s how the ${c.name} begins. Now learn the lines one by one.`})}
+  return{id:'guide-'+c.id,title:`${c.name}: guided tour`,desc:'A friendly walk through the first moves and the plans.',side:me,guide:c.id,steps}}
+function openGuide(c){S.queue=[];endShuffle();tab='open';setTabs();openLesson(guideFor(c))}
+$('guide').onclick=()=>{if(S.c&&S.kind==='open')openGuide(S.c)};
+// execution: play the opening in a real game — the bot answers with this course's lines (at your Play-tab bot level)
+$('cplay').onclick=()=>{if(!S.c||S.kind!=='open')return;const c=S.c;tab='play';setTabs();startGame({elo:PL.elo,col:c.side,sans:[],course:c.id})};
+// guide button looks inviting until the tour has been taken
+function guideBtn(){const b=$('guide');if(!b||S.kind!=='open'||!S.c)return;const done=store.learn&&store.learn['guide-'+S.c.id];
+  b.classList.toggle('pri',!done);b.textContent=done?'Guided tour':'New to this opening? Take the guided tour'}
+
+// ---- your move differs from the course ----
+// How much worse is your move than the course move? Evaluated like Game review (Stockfish when it's loaded, else the
+// built-in positional engine); the engine's best reply to your move is the "punishment" we show.
+let altTok=0;
+function judgeAlt(P,m,exp){const tok=++altTok,mine=toSan(P,m),Q=make(P,m),R=make(P,exp),sg=P.t==='w'?1:-1,a={mine,pending:true,d:0,r:null};
+  if(typeof sfInit==='function')sfInit();
+  const run=(pos,cb)=>{if(PL.sf)sfHandler=PL.sf.onmessage;evalPos(pos,cb)};
+  run(Q,e1=>run(R,e2=>{if(tok!==altTok||S.alt!==a)return;a.pending=false;a.d=sg*(e2.v-e1.v);
+    if(a.d>=120&&e1.m){const Q2=make(Q,e1.m),wins=e1.m.cap||(inCheck(Q2,Q2.t)&&!legal(Q2).length)||a.d>=250;if(wins)a.r={san:toSan(Q,e1.m),why:explain(Q,e1.m,{m})}}
+    if(S.kind==='open'&&S.wrong&&S.ply<S.L.mv.length)altCoach()}));
+  return a}
+// three levels: as good (another opening), less accurate, or loses something (with the opponent's punishing reply)
+function altCoach(){const a=S.alt;if(a.pending){coach('Let me look at that move…',`${a.mine} — checking it against the course move.`);return}
+  const san=S.L.mv[S.ply].san,why=lc(XP(S.ply)),show=S.mode==='learn'||S.wrong>=2,play=`${num(S.ply)}${san}: ${why}`;
+  if(a.r){const t=`${a.mine} runs into ${a.r.san} — ${lc(a.r.why)}`;
+    return show?coach('Careful — that loses something',`${t} In this line, play ${play}`):coach('That runs into trouble',`${t} Find a better move.`)}
+  if(a.d<50)return show?coach('Also a good move',`${a.mine} is fine too — it just leads to a different opening. This course plays ${play}`):coach('Also a good move',`${a.mine} is fine, but it isn’t the move this repertoire plays. Think about the plan and try again.`);
+  if(a.d>=120)return show?coach('Clearly worse',`${a.mine} gives the opponent an easy game. ${num(S.ply)}${san} is much better here: ${why}`):coach('Clearly worse',`${a.mine} gives the opponent an easy game. Find a better move.`);
+  show?coach('Playable, but less accurate',`${a.mine} is playable, but ${san} is better here: ${why}`):coach('Playable, but less accurate',`${a.mine} doesn’t lose anything, but there’s a better move that fits the plan. Try again.`)}
+tryMove=(f=>function(m,d){if(S.kind==='open'&&!S.done&&!S.lock&&S.mode!=='explore'&&S.L&&S.ply<S.L.mv.length){const exp=S.L.mv[S.ply].m;
+    S.alt=(m.from===exp.from&&m.to===exp.to&&(m.promo||'')===(exp.promo||''))?null:judgeAlt(S.L.pos[S.ply],m,exp)}
+  return f(m,d)})(tryMove);
+step=(f=>function(){f();if(S.kind==='open'&&S.alt&&S.wrong&&S.ply<S.L.mv.length&&S.L.pos[S.ply].t===userSide()){altCoach();ui()}})(step);
+
+// ---- "Why?" ----
+function whyText(i){const L=S.L,P=L.pos[i],x=L.mv[i],ln=S.c.lines[S.i],me=P.t,op=me==='w'?'b':'w',out=[`${num(i)}${x.san}: ${capS(XP(i))}`];
+  if(!inCheck(P,me)){const N=Object.assign({},P,{t:op,ep:-1});
+    try{const mt=mateIn1(N);if(mt)out.push(`It also stops a threat: ${COL(op)} wanted to give mate with ${toSan(N,mt)}.`);
+      else if(gqs(N,-1e9,1e9,0,0)-gmat(N)>=150){const r=gbest(N,2);if(r.m&&r.m.cap)out.push(`It also deals with a threat: otherwise ${COL(op)} could play ${toSan(N,r.m)} and win material.`)}}catch(e){}}
+  if(ln[2])out.push(`The plan in this line: ${capS(ln[2])}`);
+  const nx=L.mv[i+2];if(nx)out.push(`Next, you’ll usually play ${num(i+2)}${nx.san}.`);
+  return out.join(' ')}
+function whyIndex(){if(S.mode==='learn'&&S.ply<S.L.mv.length&&S.L.pos[S.ply].t===userSide())return S.ply;
+  for(let i=Math.min(S.ply,S.L.mv.length)-1;i>=0;i--)if(S.L.pos[i].t===userSide())return i;return -1}
+ui=(f=>function(){f();if(S.kind!=='open'||!S.L)return;guideBtn();
+  if(S.mode!=='explore'&&!S.done&&whyIndex()>=0&&!$('a-why'))$('acts').insertAdjacentHTML('beforeend','<button class="btn" id="a-why">Why?</button>')})(ui);
+$('acts').addEventListener('click',e=>{if(e.target.id!=='a-why'||S.kind!=='open')return;const i=whyIndex();if(i<0)return;
+  coach(S.mode==='learn'&&i===S.ply?`Why ${S.L.mv[i].san}?`:`Why ${S.L.mv[i].san} was played`,whyText(i))});
 
 
 // ---- master-game popularity at each course's branch point ----
