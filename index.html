@@ -44,9 +44,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .card{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;text-align:left;background:var(--panel);border:0;border-radius:16px;padding:12px;align-items:center;transition:transform .15s}
 .card:hover{transform:translateY(-2px)}
 .card h3{font-size:17px;margin-bottom:3px}.card small{color:var(--mut);font-size:13px;display:block}
-.mini{--u:1px;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);aspect-ratio:1;border-radius:6px;overflow:hidden;container-type:inline-size}
-.mini i{background:var(--lt);display:grid;place-items:center;font:normal calc(10.5*var(--u))/1 'Noto Sans Symbols 2','Segoe UI Symbol','DejaVu Sans',serif}
-.mini i.d{background:var(--dk)}
+.mini{--u:1px;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);aspect-ratio:1;border-radius:6px;overflow:hidden;container-type:inline-size;background:conic-gradient(var(--dk) 0 25%,var(--lt) 0 50%,var(--dk) 0 75%,var(--lt) 0) 0 0/25% 25%}
+.mini i{display:grid;place-items:center;font:normal calc(10.5*var(--u))/1 'Noto Sans Symbols 2','Segoe UI Symbol','DejaVu Sans',serif}
 .bar{height:6px;border-radius:9px;background:var(--line);margin-top:8px;overflow:hidden}.bar>s{display:block;height:100%;background:var(--acc);text-decoration:none}
 .tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--bg);margin-top:6px}
 .due{color:var(--acc)}
@@ -254,6 +253,8 @@ dialog:not([open]){display:none}
 .guidebtn{align-self:flex-start;min-height:40px}
 .gwarn{margin:0;font-size:14px;color:var(--acc)}.gwarn:empty{display:none}
 #gcourse{max-width:100%}
+.card{content-visibility:auto;contain-intrinsic-size:auto 120px}  /* off-screen cards aren't laid out until scrolled to */
+.pzmore{margin:12px 0 4px}
 </style></head><body>
 <main class="wrap">
 <header class="hdr"><div class="brand"><i aria-hidden="true"></i>Chess Lab</div><div class="hdrr"><div class="seg tabs" id="tabs"><button data-t="learn" aria-pressed="false">Learn</button><button data-t="open" aria-pressed="true">Openings</button><button data-t="pz" aria-pressed="false">Puzzles</button><button data-t="play" aria-pressed="false">Play</button></div><button class="chip acct hide" id="acct">Sign in</button></div></header>
@@ -2365,6 +2366,8 @@ const GRP={w:'White repertoire',e4:'Black vs 1.e4',d4:'Black vs 1.d4 & flank',tr
 const TIERS=[[0,1200,'Beginner','under 1200'],[1200,1600,'Intermediate','1200–1599'],[1600,2000,'Advanced','1600–1999'],[2000,1e4,'Expert','2000+']];
 const tier=e=>TIERS.findIndex(t=>e>=t[0]&&e<t[1]);
 const meter=e=>{const k=tier(e);return `<span class="mt" aria-hidden="true">${[0,1,2,3].map(j=>`<i class="${j<=k?'f':''}"></i>`).join('')}</span>`};
+// mini board for cards: the squares are one CSS background, only the pieces are elements (cheap to draw by the hundred)
+const miniSqs=(b,flip)=>{let h='';for(let k=0;k<64;k++){const p=b[flip?63-k:k];if(p)h+=`<i style="grid-area:${(k>>3)+1}/${(k&7)+1}">${glyph(p).replace('pc ','')}</i>`}return h};
 const lvTag=e=>`<span class="lv">${meter(e)}${TIERS[tier(e)][2]} <b>~${e}</b></span>`;
 let level='all',groupBy='level';
 let store={};try{store=JSON.parse(localStorage.getItem('olab1')||'{}')||{}}catch(e){}
@@ -2376,7 +2379,8 @@ const stat=(c,i)=>{const r=store[key(c,i)];return !r?'new':r.due<=Date.now()?'du
 const LBL={new:'New',due:'Review',ok:'Learned'};
 const cache={};
 const P=(c,i)=>cache[key(c,i)]||(cache[key(c,i)]=parseLine(c.lines[i][1]));
-const sig=c=>{const ps=c.lines.map((l,i)=>i).filter(i=>!c.lines[i][4]).map(i=>P(c,i));let n=0;while(ps.every(p=>p.mv[n]&&p.mv[n].san===ps[0].mv[n].san))n++;return ps[0].pos[Math.max(2,Math.min(n,10))]};
+const SIGC={};const sig=c=>SIGC[c.id]||(SIGC[c.id]=sig0(c));// signature position: where the main lines stop agreeing (2–10 plies) — found from the move text, so only one short line is parsed
+const sig0=c=>{const t=c.lines.filter(l=>!l[4]).map(l=>l[1].trim().split(/\s+/).map(x=>x.replace(/[+#]/g,'')));let n=0;while(t.every(x=>x[n]&&x[n]===t[0][n]))n++;return parseLine(t[0].slice(0,Math.max(2,Math.min(n,10))).join(' ')).pos.at(-1)};
 let filter='all',query='';
 
 function visible(){const ql=query.toLowerCase();return COURSES.filter(c=>(filter==='all'||c.grp===filter)&&(level==='all'||tier(c.elo)===+level)&&(!ql||(c.name+' '+c.eco+' '+c.lines.map(l=>l[0]).join(' ')).toLowerCase().includes(ql))).sort((a,b)=>a.elo-b.elo||a.name.localeCompare(b.name))}
@@ -2405,7 +2409,7 @@ function home(){tab='open';setTabs();$('learnhome').classList.add('hide');$('pla
   for(const[title,cs]of sections){
     if(!cs.length)continue;
     html+=`<h2 class="grp">${title}</h2><div class="grid">`+cs.map(c=>{const n=c.lines.length,nd=c.lines.filter(x=>x[4]).length,l=c.lines.filter((x,i)=>stat(c,i)!=='new').length,d=c.lines.filter((x,i)=>stat(c,i)==='due').length;const b=sig(c).b;
-      const sqs=Array.from({length:64},(_,k)=>{const s=c.side==='b'?63-k:k;const dk=((s>>3)+(s&7))%2;return `<i class="${dk?'d':''}">${b[s]?glyph(b[s]).replace('pc ',''):''}</i>`}).join('');
+      const sqs=miniSqs(b,c.side==='b');
       return `<button class="card" data-c="${c.id}" style="animation-delay:${Math.min(ci++,16)*30}ms"><div class="mini">${sqs}</div><div><h3>${c.name}</h3><small>${c.eco} · ${n-nd} lines${nd?` + ${nd} deviation${nd>1?'s':''}`:''}</small>${lvTag(c.elo)}<br><span class="tag">${c.side==='w'?'As White':'As Black'}</span>${d?` <span class="tag due">${d} due</span>`:''}<div class="bar"><s style="width:${l/n*100}%"></s></div></div></button>`}).join('')+'</div>';
   }
   $('shelf').innerHTML=html||'<p>No openings match that search.</p>';
@@ -2415,7 +2419,7 @@ $('lvl').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)
 $('shufpool').addEventListener('click',e=>{const b=e.target.closest('[data-sp]');if(b){shufPool=b.dataset.sp;home()}});
 $('shufgo').addEventListener('click',()=>{const cs=visible();startShuffle(shufLines(cs),cs.length===COURSES.length?'All openings':cs.length===1?cs[0].name:cs.length+' openings')});
 $('grpby').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b){groupBy=b.dataset.g;home()}});
-$('q').addEventListener('input',e=>{query=e.target.value.trim();home()});
+let qT=0;$('q').addEventListener('input',e=>{clearTimeout(qT);qT=setTimeout(()=>{query=e.target.value.trim();home()},150)});
 $('qform').addEventListener('submit',e=>{e.preventDefault();$('q').blur()});
 $('shelf').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=COURSES.find(x=>x.id===b.dataset.c);S.queue=[];endShuffle();
   let i=c.ord.find(k=>stat(c,k)==='due');if(i===undefined)i=c.ord.find(k=>stat(c,k)==='new');
@@ -2585,7 +2589,7 @@ function endDrag(e){if(!drag)return;ghost.style.display='none';const d=drag;drag
 board.addEventListener('pointerup',endDrag);board.addEventListener('pointercancel',e=>{drag=null;ghost.style.display='none';drawBoard()});
 
 // ---- puzzles ----
-let tab='open',pzLvl='all',pzTh='all',pzPh='all',pzCat='all';
+let tab='open',pzLvl='all',pzTh='all',pzPh='all',pzCat='all',PZMORE={};  // PZMORE: cards shown per level group
 const SHORT=matchMedia('(max-width:950px) and (orientation:landscape) and (max-height:560px)');  // phones held sideways
 function setTabs(){for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.t===tab)}
 function setStudy(){if(S.kind!=='play'&&typeof RV!=='undefined'&&RV.on)stopReview();  // a game review never carries over to a puzzle, lesson or line
@@ -2609,18 +2613,18 @@ function pzHome(){tab='pz';setTabs();$('learnhome').classList.add('hide');$('pla
   $('pzinfo').textContent=pool.length?`Serves puzzles near your rating (${Math.round(PS.r)}) from the ${pool.length} shown below, unsolved ones first.`:'No puzzles match these filters.';
   $('pzgo').disabled=!pool.length;
   let html='',ci=0;
-  for(const[k,t]of TIERS.entries()){const cs=pool.filter(z=>tier(z.r)===k);if(!cs.length)continue;
-    html+=`<h2 class="grp">${t[2]}<small>${t[3]}</small></h2><div class="grid">`+cs.map(z=>pzCard(z,ci++)).join('')+'</div>'}
+  for(const[k,t]of TIERS.entries()){const cs=pool.filter(z=>tier(z.r)===k);if(!cs.length)continue;const show=PZMORE[k]||24,rest=cs.length-show;
+    html+=`<h2 class="grp">${t[2]}<small>${t[3]} · ${cs.length}</small></h2><div class="grid">`+cs.slice(0,show).map(z=>pzCard(z,ci++)).join('')+'</div>'+(rest>0?`<button class="chip pzmore" data-more="${k}">Show ${Math.min(48,rest)} more (${rest} left)</button>`:'')}
   $('pzshelf').innerHTML=html;genRender()}
 function pzCard(z,ci){{const b=fromFen(z.fen);const P1=z.u?b:make(b,parseFrom(b,z.moves.split(' ')[0]).mv[0].m);
-      const sqs=Array.from({length:64},(_,q)=>{const s=z.side==='b'?63-q:q;const dk=((s>>3)+(s&7))%2;return `<i class="${dk?'d':''}">${P1.b[s]?glyph(P1.b[s]).replace('pc ',''):''}</i>`}).join('');
+      const sqs=miniSqs(P1.b,z.side==='b');
       const st=z.gen?(z.solved?'<span class="res ok">Solved</span>':'<span class="res">Unrated</span>'):PS.ok[z.id]?'<span class="res ok">Solved</span>':PS.att[z.id]!==undefined?'<span class="res no">Missed</span>':'';
       return `<button class="card" data-z="${z.k}" style="animation-delay:${Math.min(ci,16)*30}ms"><div class="mini">${sqs}</div><div><h3>${z.name||z.th}</h3><small>${z.side==='w'?'White':'Black'} to move · ${z.src}${z.line?': '+z.line:''}${z.mv?' · move '+z.mv:''}${/^l/.test(z.id||'')?' · real game':''}</small>${lvTag(z.r)}<br>${st}</div></button>`}}
-$('pzlvl').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){pzLvl=b.dataset.v;pzHome()}});
-$('pzth').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(b){pzTh=b.dataset.th;pzHome()}});
-$('pzph').addEventListener('click',e=>{const b=e.target.closest('[data-ph]');if(b){pzPh=b.dataset.ph;pzHome()}});
-$('pzcat').addEventListener('click',e=>{const b=e.target.closest('[data-pc2]');if(b){pzCat=b.dataset.pc2;pzHome()}});
-$('pzshelf').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(b)openPz(+b.dataset.z)});
+$('pzlvl').addEventListener('click',e=>{PZMORE={};const b=e.target.closest('[data-v]');if(b){pzLvl=b.dataset.v;pzHome()}});
+$('pzth').addEventListener('click',e=>{PZMORE={};const b=e.target.closest('[data-th]');if(b){pzTh=b.dataset.th;pzHome()}});
+$('pzph').addEventListener('click',e=>{PZMORE={};const b=e.target.closest('[data-ph]');if(b){pzPh=b.dataset.ph;pzHome()}});
+$('pzcat').addEventListener('click',e=>{PZMORE={};const b=e.target.closest('[data-pc2]');if(b){pzCat=b.dataset.pc2;pzHome()}});
+$('pzshelf').addEventListener('click',e=>{const m=e.target.closest('[data-more]');if(m){const k=+m.dataset.more;PZMORE[k]=(PZMORE[k]||24)+48;const y=scrollY;pzHome();scrollTo(0,y);return}const b=e.target.closest('[data-z]');if(b)openPz(+b.dataset.z)});
 $('pzgo').addEventListener('click',()=>nextPz());
 function nextPz(){if(S.kind==='pz'&&PZ[S.pz]&&PZ[S.pz].gen){pzHome();genStart();$('gen').scrollIntoView({block:'start'});return}let pool=pzPool();if(!pool.length)pool=PZ.filter(z=>!z.gen);const fresh=pool.filter(z=>PS.att[z.id]===undefined&&z.k!==S.pz);const miss=pool.filter(z=>!PS.ok[z.id]&&z.k!==S.pz);
   const src=fresh.length?fresh:miss.length?miss:pool.filter(z=>z.k!==S.pz).length?pool.filter(z=>z.k!==S.pz):pool;
@@ -2943,7 +2947,7 @@ function learnHome(){tab='learn';setTabs();for(const id of['study','home','pzhom
   const adv=LESSONS.findIndex(c=>c.lv);if(adv>=0){$('lstats').insertAdjacentHTML('beforeend','<button class="btn" id="ladv">Intermediate & advanced (1200+)</button>');$('ladv').onclick=()=>document.getElementById('lch'+adv).scrollIntoView({behavior:'smooth',block:'start'})}
   let h='',ci=0;
   LESSONS.forEach((c,k)=>{h+=`<h2 class="grp" id="lch${k}">${k+1}. ${c.ch}${c.lv?` <span class="lvb">${c.lv}+</span>`:''}</h2><div class="grid">`+c.items.map(l=>{const P=lfen(l.steps.find(s=>s.t!=='info')?.fen||l.steps[0].fen);
-      const sqs=Array.from({length:64},(_,q)=>{const dk=((q>>3)+(q&7))%2;return `<i class="${dk?'d':''}">${P.b[q]?glyph(P.b[q]).replace('pc ',''):''}</i>`}).join('');
+      const sqs=miniSqs(P.b,false);
       return `<button class="card" data-ls="${l.id}" style="animation-delay:${Math.min(ci++,16)*30}ms"><div class="mini">${sqs}</div><div><h3>${l.title}</h3><small>${l.desc}</small>${store.learn[l.id]?'<span class="res ok">✓ Done</span>':`<span class="tag">${l.steps.length} step${l.steps.length>1?'s':''}</span>`}</div></button>`}).join('')+'</div>'});
   $('lshelf').innerHTML=h}
 $('lshelf').addEventListener('click',e=>{const b=e.target.closest('[data-ls]');if(b)openLesson(LFLAT.find(l=>l.id===b.dataset.ls))});

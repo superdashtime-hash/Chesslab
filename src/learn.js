@@ -168,7 +168,7 @@ function learnHome(){tab='learn';setTabs();for(const id of['study','home','pzhom
   const adv=LESSONS.findIndex(c=>c.lv);if(adv>=0){$('lstats').insertAdjacentHTML('beforeend','<button class="btn" id="ladv">Intermediate & advanced (1200+)</button>');$('ladv').onclick=()=>document.getElementById('lch'+adv).scrollIntoView({behavior:'smooth',block:'start'})}
   let h='',ci=0;
   LESSONS.forEach((c,k)=>{h+=`<h2 class="grp" id="lch${k}">${k+1}. ${c.ch}${c.lv?` <span class="lvb">${c.lv}+</span>`:''}</h2><div class="grid">`+c.items.map(l=>{const P=lfen(l.steps.find(s=>s.t!=='info')?.fen||l.steps[0].fen);
-      const sqs=Array.from({length:64},(_,q)=>{const dk=((q>>3)+(q&7))%2;return `<i class="${dk?'d':''}">${P.b[q]?glyph(P.b[q]).replace('pc ',''):''}</i>`}).join('');
+      const sqs=miniSqs(P.b,false);
       return `<button class="card" data-ls="${l.id}" style="animation-delay:${Math.min(ci++,16)*30}ms"><div class="mini">${sqs}</div><div><h3>${l.title}</h3><small>${l.desc}</small>${store.learn[l.id]?'<span class="res ok">✓ Done</span>':`<span class="tag">${l.steps.length} step${l.steps.length>1?'s':''}</span>`}</div></button>`}).join('')+'</div>'});
   $('lshelf').innerHTML=h}
 $('lshelf').addEventListener('click',e=>{const b=e.target.closest('[data-ls]');if(b)openLesson(LFLAT.find(l=>l.id===b.dataset.ls))});
