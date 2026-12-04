@@ -35,7 +35,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .btn{border:0;border-radius:12px;min-height:44px;padding:0 18px;font-weight:600;background:var(--panel)}
 .btn.pri{background:var(--acc);color:#fff}.btn:disabled{opacity:.45;cursor:default}
 .tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px;align-items:center}
-.tools input{flex:1 1 220px;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font:16px Inter,sans-serif;background:var(--bg);color:var(--ink)}
+.qform{flex:1 1 220px;display:flex;margin:0}.tools input{flex:1 1 220px;width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font:16px Inter,sans-serif;background:var(--bg);color:var(--ink)}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
 .chip{border:1px solid var(--line);background:none;border-radius:999px;min-height:40px;padding:0 14px;font-size:14px;font-weight:600}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -312,7 +312,7 @@ dialog:not([open]){display:none}
     <div class="stats" id="stats"></div>
   </div>
   <div class="tools">
-    <input id="q" type="search" placeholder="Search openings or lines — e.g. Najdorf, Marshall, Stonewall" aria-label="Search openings">
+    <form role="search" id="qform" class="qform" autocomplete="off"><input id="q" name="opening-search" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" placeholder="Search openings or lines — e.g. Najdorf, Marshall, Stonewall" aria-label="Search openings"></form>
   </div>
   <div class="ctl"><span>Plays</span><div class="chips" id="chips"></div></div>
   <div class="ctl"><span>Level</span><div class="chips" id="lvl"></div></div>
@@ -365,16 +365,17 @@ dialog:not([open]){display:none}
     <p class="muted" id="loemail"></p>
     <p class="lmsg ok" id="losync" role="status"></p>
     <label class="lbl" for="lrename">Name your opponents see</label>
-    <div class="ojoin"><input class="inp" id="lrename" maxlength="40" autocomplete="nickname"><button class="btn" id="lsave">Save</button></div>
+    <form class="ojoin" id="lrenform" autocomplete="off"><input class="inp" id="lrename" name="display-name" maxlength="40" autocomplete="nickname" data-1p-ignore data-lpignore="true"><button class="btn" id="lsave" type="submit">Save</button></form>
     <p class="lmsg ok" id="lomsg" role="status"></p>
     <button class="btn" id="lsignout">Sign out</button>
     <button class="lnk ldanger" id="ldelopen">Delete account…</button>
     <div class="ldel hide" id="ldelbox">
       <h3>Delete your account?</h3>
       <p class="muted">This permanently deletes your Chess Lab account and the progress saved in it. Progress on this device stays. Online games you played keep your display name. This can’t be undone.</p>
-      <input class="inp hide" id="ldelpw" type="password" placeholder="Your password" autocomplete="current-password" aria-label="Password">
+      <form id="ldelform" autocomplete="on"><input type="email" id="ldeluser" name="username" autocomplete="username" hidden aria-hidden="true" tabindex="-1">
+      <input class="inp hide" id="ldelpw" name="password" type="password" placeholder="Your password" autocomplete="current-password" aria-label="Password">
       <p class="lmsg" id="ldelmsg" role="alert"></p>
-      <div class="row"><button class="btn" id="ldelno">Keep my account</button><button class="btn danger" id="ldelyes">Delete account</button></div>
+      <div class="row"><button class="btn" id="ldelno" type="button">Keep my account</button><button class="btn danger" id="ldelyes" type="submit">Delete account</button></div></form>
     </div>
     <p class="lpriv"><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>
   </div>
@@ -466,6 +467,7 @@ $('shufpool').addEventListener('click',e=>{const b=e.target.closest('[data-sp]')
 $('shufgo').addEventListener('click',()=>{const cs=visible();startShuffle(shufLines(cs),cs.length===COURSES.length?'All openings':cs.length===1?cs[0].name:cs.length+' openings')});
 $('grpby').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b){groupBy=b.dataset.g;home()}});
 $('q').addEventListener('input',e=>{query=e.target.value.trim();home()});
+$('qform').addEventListener('submit',e=>{e.preventDefault();$('q').blur()});
 $('shelf').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=COURSES.find(x=>x.id===b.dataset.c);S.queue=[];endShuffle();
   let i=c.ord.find(k=>stat(c,k)==='due');if(i===undefined)i=c.ord.find(k=>stat(c,k)==='new');
   open(c,i===undefined?c.ord[0]:i,i!==undefined&&stat(c,i)==='due'?'drill':'learn')});

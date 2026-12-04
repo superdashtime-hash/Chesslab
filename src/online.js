@@ -92,9 +92,11 @@ $('lsignout').onclick=async()=>{if(S.kind==='online')onLeave();await syncPush();
 const providerOf=u=>((u.providerData||[]).map(x=>x.providerId).find(x=>x==='apple.com'||x==='google.com'))||'password';
 function delMsg(t,ok){const m=$('ldelmsg');m.textContent=t;m.classList.toggle('ok',!!ok)}
 $('ldelopen').onclick=()=>{const u=ON.user;if(!u)return;$('ldelbox').classList.remove('hide');$('ldelopen').classList.add('hide');
-  const pw=providerOf(u)==='password';$('ldelpw').classList.toggle('hide',!pw);$('ldelpw').value='';
+  const pw=providerOf(u)==='password';$('ldelpw').classList.toggle('hide',!pw);$('ldelpw').value='';$('ldeluser').value=u.email||'';
   delMsg(pw?'Enter your password to confirm.':`You’ll be asked to confirm with ${providerOf(u)==='apple.com'?'Apple':'Google'}.`)};
 $('ldelno').onclick=()=>{$('ldelbox').classList.add('hide');$('ldelopen').classList.remove('hide')};
+$('ldelform').addEventListener('submit',e=>e.preventDefault());
+$('lrenform').addEventListener('submit',e=>e.preventDefault());
 $('ldelyes').onclick=async()=>{const u=ON.user;if(!u)return;const pid=providerOf(u),kind=pid==='apple.com'?'apple':'google';
   if(pid==='password'&&!$('ldelpw').value){delMsg('Enter your password to confirm.');return}
   $('ldelyes').disabled=true;delMsg('Deleting your account…');let nativeUser=false;
