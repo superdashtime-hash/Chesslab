@@ -286,6 +286,7 @@ dialog:not([open]){display:none}
     <div><h1>Puzzles</h1><p>Tactics from real games that started with the openings in this app — mostly from the Lichess puzzle database, with their real ratings. Every puzzle has one winning answer. Your rating adjusts as you solve.</p></div>
     <div class="stats pzst" id="pzstats"></div>
   </div>
+  <div class="ctl"><span>Category</span><div class="chips" id="pzcat"></div></div>
   <div class="ctl"><span>Phase</span><div class="chips" id="pzph"></div></div>
   <div class="ctl"><span>Level</span><div class="chips" id="pzlvl"></div></div>
   <div class="ctl"><span>Theme</span><div class="chips" id="pzth"></div></div>
@@ -636,7 +637,7 @@ function endDrag(e){if(!drag)return;ghost.style.display='none';const d=drag;drag
 board.addEventListener('pointerup',endDrag);board.addEventListener('pointercancel',e=>{drag=null;ghost.style.display='none';drawBoard()});
 
 // ---- puzzles ----
-let tab='open',pzLvl='all',pzTh='all',pzPh='all';
+let tab='open',pzLvl='all',pzTh='all',pzPh='all',pzCat='all';
 const SHORT=matchMedia('(max-width:950px) and (orientation:landscape) and (max-height:560px)');  // phones held sideways
 function setTabs(){for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.t===tab)}
 function setStudy(){if(S.kind!=='play'&&typeof RV!=='undefined'&&RV.on)stopReview();  // a game review never carries over to a puzzle, lesson or line
@@ -645,10 +646,13 @@ $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!
 const PZ=PUZZLES.map((z,k)=>{const P0=fromFen(z.fen);const side=z.u?P0.t:(P0.t==='w'?'b':'w');return Object.assign(z,{k,side,id:z.id||'p'+k})});
 if(!store.pz)store.pz={r:800,n:0,att:{},ok:{},streak:0,best:0};const PS=store.pz;
 const thList=[...new Set(PZ.map(z=>z.th))].sort((a,b)=>(a.startsWith('Mate')?0:1)-(b.startsWith('Mate')?0:1)||a.localeCompare(b));
-const pzPool=()=>PZ.filter(z=>!z.gen&&(pzPh==='all'||z.ph===pzPh)&&(pzLvl==='all'||tier(z.r)===+pzLvl)&&(pzTh==='all'||z.th===pzTh));
+const pzPool=()=>PZ.filter(z=>!z.gen&&(pzCat==='all'||(z.cat||[]).includes(pzCat))&&(pzPh==='all'||z.ph===pzPh)&&(pzLvl==='all'||tier(z.r)===+pzLvl)&&(pzTh==='all'||z.th===pzTh));
 function pzHome(){tab='pz';setTabs();$('learnhome').classList.add('hide');$('playhome').classList.add('hide');$('study').classList.add('hide');$('home').classList.add('hide');$('pzhome').classList.remove('hide');
   const base=PZ.filter(z=>!z.gen),solved=base.filter(z=>PS.ok[z.id]).length;
   $('pzstats').innerHTML=`<div class="stat"><b>${Math.round(PS.r)}</b><span>puzzle rating</span></div><div class="stat"><b>${solved}/${base.length}</b><span>solved</span></div><div class="stat"><b>${PS.streak}</b><span>streak (best ${PS.best})</span></div>`;
+  const PCATS=['From your openings','Sacrifices','Attack on the king','Defence','Quiet moves','In-between moves','Zugzwang','Endgames','Promotion','Mating patterns','Special moves'];
+  const nCat=k=>PZ.filter(z=>!z.gen&&(z.cat||[]).includes(k)).length;
+  $('pzcat').innerHTML=[['all','All']].concat(PCATS.filter(k=>nCat(k)).map(k=>[k,`${k} (${nCat(k)})`])).map(([k,t])=>`<button class="chip" data-pc2="${esc(k)}" aria-pressed="${pzCat===k}">${t}</button>`).join('');
   const nPh=k=>PZ.filter(z=>!z.gen&&z.ph===k).length;
   $('pzph').innerHTML=[['all','All puzzles'],['open','Opening'],['mid','After the opening'],['end','Endgame']].filter(([k])=>k==='all'||nPh(k)).map(([k,t])=>`<button class="chip" data-ph="${k}" aria-pressed="${pzPh===k}">${t}${k==='all'?'':` (${nPh(k)})`}</button>`).join('');
   $('pzlvl').innerHTML=[['all','All levels'],...TIERS.map((t,k)=>[String(k),t[2]])].map(([k,t])=>`<button class="chip" data-v="${k}" aria-pressed="${pzLvl===k}">${t}</button>`).join('');
@@ -667,6 +671,7 @@ function pzCard(z,ci){{const b=fromFen(z.fen);const P1=z.u?b:make(b,parseFrom(b,
 $('pzlvl').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){pzLvl=b.dataset.v;pzHome()}});
 $('pzth').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(b){pzTh=b.dataset.th;pzHome()}});
 $('pzph').addEventListener('click',e=>{const b=e.target.closest('[data-ph]');if(b){pzPh=b.dataset.ph;pzHome()}});
+$('pzcat').addEventListener('click',e=>{const b=e.target.closest('[data-pc2]');if(b){pzCat=b.dataset.pc2;pzHome()}});
 $('pzshelf').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(b)openPz(+b.dataset.z)});
 $('pzgo').addEventListener('click',()=>nextPz());
 function nextPz(){if(S.kind==='pz'&&PZ[S.pz]&&PZ[S.pz].gen){pzHome();genStart();$('gen').scrollIntoView({block:'start'});return}let pool=pzPool();if(!pool.length)pool=PZ.filter(z=>!z.gen);const fresh=pool.filter(z=>PS.att[z.id]===undefined&&z.k!==S.pz);const miss=pool.filter(z=>!PS.ok[z.id]&&z.k!==S.pz);

@@ -9,6 +9,11 @@ binary (set `STOCKFISH=/path/to/stockfish` if it isn't on your PATH).
 python3 tools/lichess/filter-puzzles.py cand.jsonl          # stream the puzzle DB, keep popular, well-tested ones
 node tools/lichess/pick-puzzles.mjs cand.jsonl picked.json  # balanced by level and theme; Stockfish realism check
 ```
+Motif collections (sacrifices, endgames, mating patterns… whatever the opening) and their category tags:
+```bash
+python3 tools/lichess/filter-themes.py motifs.jsonl         # stream the puzzle DB by theme
+node tools/lichess/pick-motifs.mjs motifs.jsonl picked-motifs.json have-ids.json   # quotas per motif and level
+```
 The realism check keeps a puzzle only if, before the opponent's mistake, the game was still competitive
 (|eval| ≤ 2.5 pawns for the solver, material within 3 points). Then merge `picked.json` into `data/puzzles.js`
 (each puzzle keeps its Lichess id as `"l<id>"`).

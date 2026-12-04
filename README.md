@@ -36,7 +36,13 @@ A Chessly-style chess trainer that runs entirely in the browser. **Learn the gam
 ![Study](docs/screenshots/study.png)
 
 ### 🧩 Puzzles
-- **366 puzzles, almost all from real games:** 330 come from the [Lichess puzzle database](https://database.lichess.org/#puzzles) (CC0). They were picked from games that started with openings covered here, from popular, well-tested puzzles, and are balanced across levels and 20 themes (mates, forks, pins, skewers, back-rank mates, discovered attacks, deflection…). Their ratings are real Lichess puzzle ratings. Each was also checked with Stockfish for realism: the game was still competitive before the blunder. After solving one, you can open the original game on Lichess.
+- **663 puzzles, almost all from real games** in the [Lichess puzzle database](https://database.lichess.org/#puzzles) (CC0), with their real Lichess ratings. They come in **categories**, not just openings:
+  - sacrifices, attack on the king, defence (find the save), quiet moves, in-between moves, zugzwang;
+  - endgames (pawn, rook, queen, minor pieces), promotion;
+  - named mating patterns (smothered, Arabian, Anastasia, hook, Boden, back rank…), special moves (en passant, castling);
+  - *From your openings*: positions from games that began with the openings in the courses.
+
+  All were chosen from popular, well-tested puzzles, and Stockfish checked each one for realism. In the middlegame the game must still be competitive before the blunder; endgame puzzles may already be winning, since converting is the skill; defence puzzles may start worse. After solving one, you can open the original game on Lichess.
 - **Phase filter:** *Opening*, *After the opening* (middlegame) or *Endgame*. The middlegame set also includes 36 puzzles mined with Stockfish from games continued out of the course lines (`tools/mine-middlegame.mjs`).
 - Puzzle rating (Elo-style), streaks, level and theme filters (mate in 1–5, forks, skewers, back rank, win material…).
 - Wrong move? The board **plays the opponent's best reply with an arrow and explains why it works**, then lets you try again.

@@ -109,5 +109,5 @@ $('recs').addEventListener('click',e=>{const b=e.target.closest('[data-rec]');if
   if(S.kind==='online')onLeave();clearTimeout(S.timer);clearFx();stopReview();S.queue=[];endShuffle();$('recs').classList.add('hide');window.scrollTo(0,0);
   if(x.line){tab='open';setTabs();open(x.line.c,x.line.i,stat(x.line.c,x.line.i)==='new'?'learn':'drill')}
   else if(x.lesson){tab='learn';setTabs();openLesson(lessonById(x.lesson))}
-  else{pzTh=x.pz;pzLvl='all';pzPh='all';pzHome();nextPz()}});
+  else{pzTh=x.pz;pzLvl='all';pzPh='all';pzCat='all';pzHome();nextPz()}});
 ui=(f=>function(){f();recRender()})(ui);

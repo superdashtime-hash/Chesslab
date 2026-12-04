@@ -405,3 +405,12 @@ test('puzzle generator: options filter puzzles, and a generated puzzle obeys the
   const P0 = L.pos[0], V = { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 0 }, mat = (s) => P0.b.reduce((a, p) => a + (p && (p < 'a' ? 'w' : 'b') === s ? V[p.toUpperCase()] : 0), 0);
   assert.ok(Math.abs(mat('w') - mat('b')) <= 3, 'realistic: material was close before the mistake');
 });
+
+test('puzzles: motif categories beyond the openings', () => {
+  const n = (k) => C.PUZZLES.filter((z) => (z.cat || []).includes(k)).length;
+  for (const z of C.PUZZLES) assert.ok(Array.isArray(z.cat) && z.cat.length, `${z.id}: has categories`);
+  for (const [k, min] of [['Sacrifices', 40], ['Attack on the king', 30], ['Defence', 20], ['Quiet moves', 20], ['In-between moves', 15], ['Zugzwang', 10],
+    ['Endgames', 60], ['Promotion', 20], ['Mating patterns', 40], ['Special moves', 5], ['From your openings', 300]]) assert.ok(n(k) >= min, `${k}: ${n(k)} puzzles`);
+  assert.ok(C.PUZZLES.filter((z) => !(z.cat || []).includes('From your openings')).length >= 150, 'plenty of puzzles not tied to the openings');
+  for (const nm of ['Smothered mate', 'Arabian mate', 'Anastasia’s mate', 'Boden’s mate']) assert.ok(C.PUZZLES.some((z) => z.name === nm), nm);
+});
