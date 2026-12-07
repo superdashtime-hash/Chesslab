@@ -125,7 +125,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .hdr{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
 .brand{font:800 22px Archivo,sans-serif;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
 .brand i{width:28px;height:28px;border-radius:7px;background:conic-gradient(var(--dk) 0 25%,var(--lt) 0 50%,var(--dk) 0 75%,var(--lt) 0);background-size:14px 14px;box-shadow:inset 0 0 0 2px var(--ink)}
-.tabs{display:inline-grid;grid-template-columns:repeat(4,1fr);width:auto;min-width:min(100%,380px)}.tabs button{padding:0 10px}
+.tabs{display:inline-grid;grid-template-columns:repeat(5,auto);width:auto;min-width:min(100%,380px)}.tabs button{padding:0 10px}
 .star{position:absolute;z-index:2;font:normal calc(7.4*var(--u))/1 sans-serif;color:#ffb800;text-shadow:0 calc(.3*var(--u)) calc(.6*var(--u)) rgba(0,0,0,.35);animation:twinkle 1.6s ease-in-out infinite alternate;pointer-events:none}@keyframes twinkle{to{transform:scale(1.12) rotate(8deg)}}
 .pzst b.up{color:var(--ok)}.pzst b.dn{color:var(--acc)}
 .card .res{font-size:12px;font-weight:700}.res.ok{color:var(--ok)}.res.no{color:var(--acc)}
@@ -266,7 +266,7 @@ dialog:not([open]){display:none}
 .pzmore{margin:12px 0 4px}
 </style></head><body>
 <main class="wrap">
-<header class="hdr"><div class="brand"><i aria-hidden="true"></i>Chess Lab</div><div class="hdrr"><div class="seg tabs" id="tabs"><button data-t="learn" aria-pressed="false">Learn</button><button data-t="open" aria-pressed="true">Openings</button><button data-t="pz" aria-pressed="false">Puzzles</button><button data-t="play" aria-pressed="false">Play</button></div><button class="chip acct hide" id="acct">Sign in</button></div></header>
+<header class="hdr"><div class="brand"><i aria-hidden="true"></i>Chess Lab</div><div class="hdrr"><div class="seg tabs" id="tabs"><button data-t="learn" aria-pressed="false">Learn</button><button data-t="open" aria-pressed="true">Openings</button><button data-t="def" aria-pressed="false">Defence</button><button data-t="pz" aria-pressed="false">Puzzles</button><button data-t="play" aria-pressed="false">Play</button></div><button class="chip acct hide" id="acct">Sign in</button></div></header>
 <section id="playhome" class="hide">
   <div class="top">
     <div><h1>Play</h1><p>Play full games against bots rated from 100 to 3000. Bots open with real lines from the opening courses; you can take back moves, ask for a hint, and analyse the game with explanations afterwards.</p></div>
@@ -284,6 +284,14 @@ dialog:not([open]){display:none}
   <h2 class="grp">Play a friend online</h2>
   <div class="pset" id="online"></div>
   <h2 class="grp">Recent games</h2><div id="phist"></div>
+</section>
+<section id="defhome" class="hide">
+  <div class="top">
+    <div><h1>Defence</h1><p>What to do when your opponent plays a popular opening, attack or trap: their idea, the critical moment (and the tempting mistake), the set-up that meets it, and plans — plus general defensive skills. Every line is checked with Stockfish.</p></div>
+    <div class="stats" id="dstats"></div>
+  </div>
+  <div class="chips" id="dchips"></div>
+  <div id="dshelf"></div>
 </section>
 <section id="learnhome" class="hide">
   <div class="top">
@@ -621,7 +629,7 @@ $('modes').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(
 $('lines').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b){endShuffle();open(S.c,+b.dataset.l,S.mode)}});
 $('lsel').addEventListener('change',e=>{endShuffle();open(S.c,+e.target.value,S.mode)});
 $('lprev').onclick=()=>{endShuffle();const o=S.c.ord.indexOf(S.i);if(o>0)open(S.c,S.c.ord[o-1],S.mode)};$('lnext').onclick=()=>{endShuffle();const o=S.c.ord.indexOf(S.i);if(o<S.c.ord.length-1)open(S.c,S.c.ord[o+1],S.mode)};
-$('back').onclick=()=>{clearTimeout(S.timer);S.queue=[];endShuffle();if(S.kind==='play'){saveCur();playHome()}else if(S.kind==='lesson'){const c=LS.l&&LS.l.guide&&COURSES.find(x=>x.id===LS.l.guide);if(c)open(c,c.ord[0],'learn');else learnHome()}else if(S.kind==='pz')pzHome();else home()};
+$('back').onclick=()=>{clearTimeout(S.timer);S.queue=[];endShuffle();if(S.kind==='play'){saveCur();playHome()}else if(S.kind==='lesson'){const c=LS.l&&LS.l.guide&&COURSES.find(x=>x.id===LS.l.guide);if(c)open(c,c.ord[0],'learn');else if(LS.l&&LS.l.def)defHome();else learnHome()}else if(S.kind==='pz')pzHome();else home()};
 $('sstop').onclick=()=>{endShuffle();ui()};
 $('cshuf').onclick=()=>startShuffle(S.c.lines.map((l,i)=>[S.c,i]),S.c.name);
 document.addEventListener('keydown',e=>{if($('study').classList.contains('hide')||S.mode!=='explore'||e.target.tagName==='SELECT')return;if(e.key==='ArrowLeft')go(S.view-1);if(e.key==='ArrowRight')go(S.view+1)});
@@ -655,8 +663,8 @@ let tab='open',pzLvl='all',pzTh='all',pzPh='all',pzCat='all',PZMORE={};  // PZMO
 const SHORT=matchMedia('(max-width:950px) and (orientation:landscape) and (max-height:560px)');  // phones held sideways
 function setTabs(){for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.t===tab)}
 function setStudy(){if(S.kind!=='play'&&typeof RV!=='undefined'&&RV.on)stopReview();  // a game review never carries over to a puzzle, lesson or line
-  if(SHORT.matches)setTimeout(()=>{const b=$('bwrap');if(!$('study').classList.contains('hide')&&b.getBoundingClientRect().top>8)b.scrollIntoView({block:'start'})},60);const pz=S.kind!=='open',le=S.kind==='lesson';for(const e of document.querySelectorAll('.oc'))e.classList.toggle('hide',pz);$('moves').classList.toggle('hide',le);$('learnhome').classList.add('hide');$('playhome').classList.add('hide');$('back').textContent=S.kind==='play'||S.kind==='online'?'← Play':le?(LS.l&&LS.l.guide?'← Back to the course':'← All lessons'):S.kind==='pz'?'← All puzzles':'← All openings'}
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;clearTimeout(S.timer);if(RV.on)stopReview();endShuffle();if(b.dataset.t!=='pz')genStop();if(b.dataset.t==='learn'){learnHome();return}if(b.dataset.t==='play'){playHome();return}if(b.dataset.t==='pz')pzHome();else home()});
+  if(SHORT.matches)setTimeout(()=>{const b=$('bwrap');if(!$('study').classList.contains('hide')&&b.getBoundingClientRect().top>8)b.scrollIntoView({block:'start'})},60);const pz=S.kind!=='open',le=S.kind==='lesson';for(const e of document.querySelectorAll('.oc'))e.classList.toggle('hide',pz);$('moves').classList.toggle('hide',le);$('learnhome').classList.add('hide');$('playhome').classList.add('hide');$('back').textContent=S.kind==='play'||S.kind==='online'?'← Play':le?(LS.l&&LS.l.guide?'← Back to the course':LS.l&&LS.l.def?'← Defence':'← All lessons'):S.kind==='pz'?'← All puzzles':'← All openings'}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;clearTimeout(S.timer);if(RV.on)stopReview();endShuffle();if(b.dataset.t!=='pz')genStop();if(b.dataset.t==='learn'){learnHome();return}if(b.dataset.t==='def'){defHome();return}if(b.dataset.t==='play'){playHome();return}if(b.dataset.t==='pz')pzHome();else home()});
 const PZ=PUZZLES.map((z,k)=>{const P0=fromFen(z.fen);const side=z.u?P0.t:(P0.t==='w'?'b':'w');return Object.assign(z,{k,side,id:z.id||'p'+k})});
 if(!store.pz)store.pz={r:800,n:0,att:{},ok:{},streak:0,best:0};const PS=store.pz;
 const thList=[...new Set(PZ.map(z=>z.th))].sort((a,b)=>(a.startsWith('Mate')?0:1)-(b.startsWith('Mate')?0:1)||a.localeCompare(b));
@@ -850,6 +858,9 @@ function tryAgain(silent){if(!S.preview)return;clearTimeout(S.timer);const PV=S.
 /*@include src/coach.js*/
 /*@include data/rating-check.js*/
 /*@include src/rating.js*/
+/*@include src/defense-data.js*/
+/*@include data/defense-pop.js*/
+/*@include src/defense.js*/
 
 // ---- master-game popularity at each course's branch point ----
 const pct=(r,t)=>Math.round((r[1]+r[2]+r[3])/t*1000)/10;

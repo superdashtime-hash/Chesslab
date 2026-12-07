@@ -448,3 +448,24 @@ test('rating check: test positions and calibration', () => {
   assert.ok(at(2000)[0] > at(1000)[0] + 0.05, 'best-move rate rises with rating');
   assert.ok(at(2000).at(-1) < at(1000).at(-1), 'big blunders fall with rating');
 });
+
+test('defence tab: every entry and skill is legal and well-formed', () => {
+  const ctx = {}; new Function('ctx', readFileSync(join(ROOT, 'src/defense-data.js'), 'utf8') + ';' + readFileSync(join(ROOT, 'data/defense-pop.js'), 'utf8') + ';ctx.DEF=DEF;ctx.DSKILL=DSKILL;ctx.POP=DEF_POP;')(ctx);
+  const ids = new Set(), seq = (s, from) => C.parseFrom(from || C.startPos(), s);
+  for (const d of ctx.DEF) {
+    assert.ok(!ids.has(d.id), `${d.id}: unique`); ids.add(d.id);
+    assert.ok(['e4', 'd4', 'w'].includes(d.grp) && (d.grp === 'w') === (d.you === 'w'), `${d.id}: group matches your colour`);
+    seq(d.start); for (const p of [].concat(d.pop || [])) seq(p);
+    assert.ok(d.line.startsWith(d.start.split(' ')[0]) && seq(d.line).mv.length > d.start.split(' ').length, `${d.id}: the line continues the opening`);
+    if (d.crit) { const P = seq(d.crit.at).pos.at(-1); assert.equal(P.t, d.you, `${d.id}: critical moment is your move`);
+      for (const m of d.crit.ok) assert.ok(C.parseSan(P, m), `${d.id}: ${m} legal`);
+      if (d.crit.bad) { const m = C.parseSan(P, d.crit.bad); assert.ok(m && d.crit.badWhy, `${d.id}: tempting move legal and explained`); seq(d.crit.punish, C.make(P, m)); } }
+    for (const id of d.courses || []) assert.ok(C.COURSES.some((c) => c.id === id), `${d.id}: course ${id} exists`);
+    assert.ok(typeof ctx.POP[d.id] === 'number', `${d.id}: has a popularity figure`);
+    assert.ok(d.plans.length >= 2 && d.idea && d.short, `${d.id}: explained`);
+  }
+  for (const k of ctx.DSKILL) { const P = k.fen ? C.fromFen(k.fen) : seq(k.at).pos.at(-1);
+    for (const m of k.ok) assert.ok(C.parseSan(P, m), `${k.id}: ${m} legal`);
+    if (k.bad) seq(k.punish, C.make(P, C.parseSan(P, k.bad))); assert.ok(k.intro && k.sum && k.short, `${k.id}: explained`); }
+  assert.ok(ctx.DEF.length >= 20 && ctx.DSKILL.length >= 5);
+});

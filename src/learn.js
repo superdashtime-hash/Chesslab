@@ -175,7 +175,7 @@ $('lshelf').addEventListener('click',e=>{const b=e.target.closest('[data-ls]');i
 function openLesson(l){genStop&&genStop();endShuffle();clearTimeout(S.timer);S.kind='lesson';S.mode='lesson';LS.l=l;
   S.c={id:'lesson',name:l.title,side:l.side||'w',ord:[0],lines:[[l.title,'','',0]]};S.i=0;
   for(const id of['home','pzhome','learnhome'])$(id).classList.add('hide');$('study').classList.remove('hide');window.scrollTo(0,0);setStudy();
-  const ch=l.guide?{ch:'Opening guide'}:LESSONS[l.ch];$('cname').textContent=l.title;$('cdesc').textContent=`${ch.ch}${ch.lv?' ('+ch.lv+'+)':''} · ${l.desc}`;startStep(0)}
+  const ch=l.guide?{ch:'Opening guide'}:l.def?{ch:'Defence'}:LESSONS[l.ch];$('cname').textContent=l.title;$('cdesc').textContent=`${ch.ch}${ch.lv?' ('+ch.lv+'+)':''} · ${l.desc}`;startStep(0)}
 function startStep(i){clearTimeout(S.timer);clearFx();const st=LS.l.steps[i];LS.si=i;LS.done=false;LS.fails=0;LS.moves=0;
   S.L={pos:[lfen(st.fen)],mv:[]};S.ply=0;S.view=0;S.sel=-1;S.done=st.t==='info';S.lock=false;S.preview=null;S.showHint=false;
   LS.stars=st.t==='stars'?new Set(st.stars.map(sqIdx)):null;LS.seq=st.t==='line'?st.line.split(' '):null;

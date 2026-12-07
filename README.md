@@ -88,6 +88,13 @@ After a game (or from any game in *Recent games*), **Game review** works like Ch
 - each move is rated **Brilliant, Best, Excellent, Good, Book, Inaccuracy, Mistake, Miss or Blunder**, with a badge on the board, the engine's better move drawn as a green arrow and an explanation of both;
 - **◀ Key moment / Key moment ▶** jumps between blunders, mistakes, misses and brilliancies.
 
+### 🛡️ Defence
+A tab organised by what your **opponent** plays: 22 popular openings, attacks and traps — as Black against 1.e4 (Scholar's mate attempts, the Fried Liver, Italian, Ruy Lopez, Scotch, Vienna, King's Gambit, centre gambits, Smith-Morra, Grand Prix), as Black against 1.d4 and others (London/Jobava, Queen's Gambit, Colle/Stonewall, Blackmar-Diemer), and as White against Black's tricks (Englund, Blackburne Shilling, Albin/Lasker trap, Stafford, Budapest, Latvian, Fishing Pole, Siberian trap).
+- Each one: the opponent's idea, how often club players meet it (counted in 14,000 rated Lichess games), the **critical moment** — find the safe move; the tempting mistake gets its own explanation and the trap is shown — then the set-up to play yourself with hints, plans, a link to the matching course and **Practise it vs a bot** from that opening.
+- **Defensive skills:** check the threat first, threats that come back, pins, back-rank “luft”, development before material — plus a link to the Defence puzzles.
+- After a game you didn't win, *What to work on next* suggests the Defence lesson for the opening your opponent played.
+- Every critical moment and line is checked with Stockfish (`tools/check-defense.mjs`).
+
 ### 📏 Rating check
 **What rating are you most likely?** On the Play tab, play your move in 24 real positions from rated Lichess games (15 critical ones and 9 calm ones, so you can't tell where the trap is). Stockfish analysed every legal move in them, and 26,000 moves by players of every rating show how often each level finds the best move, slips or blunders in such positions. Your answers give a probability for every rating; you get the most likely one, an 80% range and a chart, plus a review of each position with your move and the best one.
 - **Checked on held-out games:** for a single check the typical error is about 250 points, and the 80% range contains the true rating about 79% of the time.
@@ -189,6 +196,8 @@ src/
   openings-6.js            ← White courses vs Scandinavian, Petrov, KID/Grünfeld; merges data/opening-gaps.js
   coach.js                 ← opening coach: guided tours, feedback on your moves, “Why?”, practice vs bot
   rating.js                ← Rating check: "what rating am I most likely?" test on the Play tab
+  defense-data.js          ← Defence tab content (openings, traps, skills)
+  defense.js               ← Defence tab: lessons built from that content, the tab page, hooks
   engine.js                ← alpha-beta search, quiescence, puzzle analysis & rating
   explain.js               ← rule-based move explanations and puzzle refutations
   learn.js                 ← Learn tab lessons and UI
@@ -205,6 +214,7 @@ data/
   master-stats.js          ← top replies at each course's branch point (Lichess masters database)
   after-book.js            ← "After the book" lessons (tools/after-book.mjs, Stockfish)
   rating-check.js          ← Rating check positions and calibration (tools/rating-check.mjs)
+  defense-pop.js           ← how often club players meet each Defence entry (tools/check-defense.mjs pop)
 tools/
   build.mjs                ← resolves includes → index.html, and builds sw.js
   build-app.mjs            ← copies the app into www/ for Capacitor
@@ -217,6 +227,7 @@ tools/
   fill-gaps.mjs            ← finds popular replies no course answers and writes data/opening-gaps.js (dev only)
   after-book.mjs           ← writes data/after-book.js: positions, plans and verdicts after each course's main line (dev only, Stockfish)
   rating-check.mjs         ← samples real rated games, calibrates the Rating check and picks its positions (dev only, Stockfish)
+  check-defense.mjs        ← Stockfish check of the Defence content; counts popularity (dev only)
   lichess/                 ← import real-game puzzles and rated games from database.lichess.org (dev only)
   add-puzzles.mjs          ← merge mined puzzles into data/puzzles.js
   lib/load.mjs             ← loads the browser sources into Node for tools/tests

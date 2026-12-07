@@ -7,7 +7,7 @@ const REC={key:null,list:[]};
 const recToks=new Map();
 const sanKey=s=>s.replace(/[+#!?]/g,'');
 function lineToks(c,i){const id=c.id+':'+i;if(!recToks.has(id))recToks.set(id,c.lines[i][1].trim().split(/\s+/).map(sanKey));return recToks.get(id)}
-const lessonById=id=>LFLAT.find(l=>l.id===id);
+const lessonById=id=>LFLAT.find(l=>l.id===id)||(typeof defLessonById==='function'?defLessonById(id):undefined);
 const lessonDone=id=>!!(store.learn&&store.learn[id]);
 const hasTheme=th=>PZ.some(z=>!z.gen&&z.th===th);
 const moveNo=i=>Math.floor(i/2)+1;
