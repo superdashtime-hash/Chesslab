@@ -429,3 +429,22 @@ test('after the book: every course has a legal, explained continuation', () => {
     assert.ok(d.facts.length >= 1 && d.hint && d.verdict, `${c.id}: explained`);
   }
 });
+
+test('rating check: test positions and calibration', () => {
+  const src = readFileSync(join(ROOT, 'data/rating-check.js'), 'utf8'), ctx = {};
+  new Function('ctx', src + ';ctx.BINS=RC_BINS;ctx.GRID=RC_GRID;ctx.CAL=RC_CAL;ctx.POS=RC_POS;')(ctx);
+  assert.ok(ctx.POS.filter((z) => z.t === 'c').length >= 60 && ctx.POS.filter((z) => z.t === 'q').length >= 30, 'enough critical and calm positions');
+  for (const z of ctx.POS) {
+    const P = C.fromFen(z.fen), sans = C.legal(P).map((m) => C.toSan(P, m));
+    assert.equal(Object.keys(z.mv).sort().join(), [...sans].sort().join(), `${z.fen}: every legal move is scored`);
+    assert.ok(Object.values(z.mv).includes(0), `${z.fen}: has a best move`);
+  }
+  for (const t of ['c', 'q']) {
+    assert.equal(ctx.CAL[t].length, ctx.GRID.length);
+    for (const row of ctx.CAL[t]) assert.ok(Math.abs(row.reduce((a, b) => a + b, 0) - 1) < 0.01 && row.length === ctx.BINS.length + 1);
+  }
+  // stronger players find the best move more often and blunder less in critical positions
+  const at = (r) => ctx.CAL.c[ctx.GRID.indexOf(r)];
+  assert.ok(at(2000)[0] > at(1000)[0] + 0.05, 'best-move rate rises with rating');
+  assert.ok(at(2000).at(-1) < at(1000).at(-1), 'big blunders fall with rating');
+});

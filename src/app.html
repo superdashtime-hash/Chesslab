@@ -215,6 +215,15 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #lout .ojoin{margin-bottom:12px}
 .recs{background:var(--panel);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
 .recs h3{font-size:17px}
+.rccard{margin-top:16px;background:var(--panel);border-radius:16px;padding:16px 18px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.rccard h3{font-size:17px;margin-bottom:4px}.rccard p{color:var(--mut);font-size:14px;max-width:52ch}.rccard .rcsub{color:var(--ink);margin-top:6px}
+.rcres .rcsub{font-size:14px;color:var(--mut)}.rcres .rcsub b{color:var(--ink)}.rcnote{font-size:12.5px;color:var(--mut);line-height:1.45}
+.rcchart{width:100%;height:auto;display:block}.rcchart .a{fill:var(--acc);opacity:.18}.rcchart .l{fill:none;stroke:var(--acc);stroke-width:2}.rcchart text{font-size:10px;fill:var(--mut)}
+.rccnt{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}.rccnt i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.rclist{display:flex;flex-direction:column;gap:4px;max-height:340px;overflow:auto}
+.rclist button{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;text-align:left;padding:7px 10px;border-radius:10px;background:transparent;border:1px solid var(--line);color:var(--ink);font:inherit;font-size:13.5px;cursor:pointer}
+.rclist button.on{border-color:var(--acc);background:var(--accs)}.rclist .rvi{width:22px;height:22px;font-size:11px}
+.rcres .row{display:flex;gap:8px;flex-wrap:wrap}
 .rec{display:flex;flex-direction:column;gap:10px;align-items:flex-start;background:var(--bg);border-radius:12px;padding:12px 14px}
 .rec>div{width:100%}.rec small{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--acc)}
 .rec b{display:block;font:700 16px Archivo,sans-serif;margin:2px 0}.rec p{margin:0;font-size:14px;color:var(--mut)}
@@ -271,6 +280,7 @@ dialog:not([open]){display:none}
     <button class="btn pri" id="pgo">Play</button>
     <p class="eng" id="peng"></p>
   </div>
+  <div class="rccard" id="rccard"></div>
   <h2 class="grp">Play a friend online</h2>
   <div class="pset" id="online"></div>
   <h2 class="grp">Recent games</h2><div id="phist"></div>
@@ -333,7 +343,7 @@ dialog:not([open]){display:none}
     <div class="row oc"><button class="btn guidebtn" id="guide">Guided tour</button><button class="btn guidebtn" id="abook">After the book</button><button class="btn guidebtn" id="cplay">Play it vs a bot</button></div>
     <div class="lnav oc"><button class="ib" id="lprev" aria-label="Previous line">‹</button><select id="lsel" aria-label="Choose line"></select><button class="ib" id="lnext" aria-label="Next line">›</button></div>
     <div class="seg oc" id="modes"><button data-m="learn">Learn</button><button data-m="drill">Drill</button><button data-m="explore">Explore</button></div>
-    <div class="coach" id="coach"><b id="ch"></b><p id="cp"></p></div><div id="review" class="hide"></div><div id="recs" class="recs hide"></div>
+    <div class="coach" id="coach"><b id="ch"></b><p id="cp"></p></div><div id="review" class="hide"></div><div id="recs" class="recs hide"></div><div id="rcres" class="recs rcres hide"></div>
     <div class="why hide" id="why"></div>
     <div class="prog"><span id="pl"></span><span id="pr"></span></div>
     <div class="bar"><s id="pbar" style="width:0"></s></div>
@@ -838,6 +848,8 @@ function tryAgain(silent){if(!S.preview)return;clearTimeout(S.timer);const PV=S.
 /*@include src/recommend.js*/
 /*@include data/after-book.js*/
 /*@include src/coach.js*/
+/*@include data/rating-check.js*/
+/*@include src/rating.js*/
 
 // ---- master-game popularity at each course's branch point ----
 const pct=(r,t)=>Math.round((r[1]+r[2]+r[3])/t*1000)/10;

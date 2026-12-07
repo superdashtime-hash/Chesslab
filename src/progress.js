@@ -8,6 +8,8 @@ function mergeProgress(a,b){a=a||{};b=b||{};const out={};
     if(k==='learn'&&isObj(x)&&isObj(y))out[k]=Object.assign({},y,x);
     else if(k==='pz'&&isObj(x)&&isObj(y))out[k]=mergePz(x,y);
     else if(k==='play'&&isObj(x)&&isObj(y))out[k]=mergePlay(x,y);
+    else if(k==='rcAns'&&Array.isArray(x)&&Array.isArray(y))out[k]=uniqBy([...y,...x],r=>r&&r.d+':'+r.k,1e9).sort((p,q)=>p.d-q.d).slice(-96);
+    else if(k==='rc'&&Array.isArray(x)&&Array.isArray(y))out[k]=uniqBy([...y,...x],r=>r&&r.t,20).sort((p,q)=>p.t-q.t);
     else if(k==='gen'&&Array.isArray(x)&&Array.isArray(y))out[k]=uniqBy([...y,...x],g=>g&&g.id,40);
     else if(k.includes(':')&&isObj(x)&&isObj(y))out[k]=newerLine(x,y);
     else out[k]=x}

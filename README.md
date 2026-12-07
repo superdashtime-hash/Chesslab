@@ -88,6 +88,12 @@ After a game (or from any game in *Recent games*), **Game review** works like Ch
 - each move is rated **Brilliant, Best, Excellent, Good, Book, Inaccuracy, Mistake, Miss or Blunder**, with a badge on the board, the engine's better move drawn as a green arrow and an explanation of both;
 - **◀ Key moment / Key moment ▶** jumps between blunders, mistakes, misses and brilliancies.
 
+### 📏 Rating check
+**What rating are you most likely?** On the Play tab, play your move in 24 real positions from rated Lichess games (15 critical ones and 9 calm ones, so you can't tell where the trap is). Stockfish analysed every legal move in them, and 26,000 moves by players of every rating show how often each level finds the best move, slips or blunders in such positions. Your answers give a probability for every rating; you get the most likely one, an 80% range and a chart, plus a review of each position with your move and the best one.
+- **Checked on held-out games:** for a single check the typical error is about 250 points, and the 80% range contains the true rating about 79% of the time.
+- **It gets steadier:** your last 96 answers (about four checks) are combined, along with your reviewed games' *played like* rating.
+- Ratings are on the Lichess rapid scale. A calm test without a clock can read a little high.
+
 ### 🖊️ Board
 Lichess-style annotations: **right-click and drag for arrows, right-click a square for a circle** (Shift/Alt/Ctrl change colour). On touch devices use the **Draw** toggle. Smooth piece animations, tap-or-drag moves, light/dark theme, works great on phones.
 
@@ -182,6 +188,7 @@ src/
   openings-5.js            ← answers to the top-5 master replies; computes course ratings/order
   openings-6.js            ← White courses vs Scandinavian, Petrov, KID/Grünfeld; merges data/opening-gaps.js
   coach.js                 ← opening coach: guided tours, feedback on your moves, “Why?”, practice vs bot
+  rating.js                ← Rating check: "what rating am I most likely?" test on the Play tab
   engine.js                ← alpha-beta search, quiescence, puzzle analysis & rating
   explain.js               ← rule-based move explanations and puzzle refutations
   learn.js                 ← Learn tab lessons and UI
@@ -197,6 +204,7 @@ data/
   puzzles.js               ← the puzzle set
   master-stats.js          ← top replies at each course's branch point (Lichess masters database)
   after-book.js            ← "After the book" lessons (tools/after-book.mjs, Stockfish)
+  rating-check.js          ← Rating check positions and calibration (tools/rating-check.mjs)
 tools/
   build.mjs                ← resolves includes → index.html, and builds sw.js
   build-app.mjs            ← copies the app into www/ for Capacitor
@@ -208,6 +216,7 @@ tools/
   audit-openings.mjs       ← Stockfish audit of every move the courses teach (dev only)
   fill-gaps.mjs            ← finds popular replies no course answers and writes data/opening-gaps.js (dev only)
   after-book.mjs           ← writes data/after-book.js: positions, plans and verdicts after each course's main line (dev only, Stockfish)
+  rating-check.mjs         ← samples real rated games, calibrates the Rating check and picks its positions (dev only, Stockfish)
   lichess/                 ← import real-game puzzles and rated games from database.lichess.org (dev only)
   add-puzzles.mjs          ← merge mined puzzles into data/puzzles.js
   lib/load.mjs             ← loads the browser sources into Node for tools/tests
