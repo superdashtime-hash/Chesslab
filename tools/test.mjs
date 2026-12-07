@@ -454,7 +454,7 @@ test('defence tab: every entry and skill is legal and well-formed', () => {
   const ids = new Set(), seq = (s, from) => C.parseFrom(from || C.startPos(), s);
   for (const d of ctx.DEF) {
     assert.ok(!ids.has(d.id), `${d.id}: unique`); ids.add(d.id);
-    assert.ok(['e4', 'd4', 'w'].includes(d.grp) && (d.grp === 'w') === (d.you === 'w'), `${d.id}: group matches your colour`);
+    assert.ok(['e4', 'd4', 'w', 'wd'].includes(d.grp) && d.grp.startsWith('w') === (d.you === 'w'), `${d.id}: group matches your colour`);
     seq(d.start); for (const p of [].concat(d.pop || [])) seq(p);
     assert.ok(d.line.startsWith(d.start.split(' ')[0]) && seq(d.line).mv.length > d.start.split(' ').length, `${d.id}: the line continues the opening`);
     if (d.crit) { const P = seq(d.crit.at).pos.at(-1); assert.equal(P.t, d.you, `${d.id}: critical moment is your move`);

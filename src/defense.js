@@ -5,7 +5,7 @@
 let DEFF='all';
 const defPop=d=>typeof DEF_POP!=='undefined'&&DEF_POP[d.id]||0;
 const defPopTxt=d=>{const p=defPop(d);return p>=0.1?`Seen in ~${p<1?p.toFixed(1):Math.round(p*10)/10}% of club games`:'Rare — but it costs games'};
-const DGRP={e4:'You’re Black against 1.e4',d4:'You’re Black against 1.d4 and others',w:'You’re White: Black’s traps and gambits'};
+const DGRP={e4:'You’re Black against 1.e4',d4:'You’re Black against 1.d4 and others',w:'You’re White: Black’s traps and gambits',wd:'You’re White against Black’s main defences'};
 // moves with numbers, starting at ply k
 const defFmt=(k,sans)=>sans.map((s,j)=>((k+j)%2===0?num(k+j):j===0?num(k+j):'')+s).join(' ');
 function defLesson(d){const me=d.you,you=me==='w'?'White':'Black',L0=parseFrom(startPos(),d.start),P0=L0.pos.at(-1),steps=[],tip=d.tips||{};
@@ -14,7 +14,7 @@ function defLesson(d){const me=d.you,you=me==='w'?'White':'Black',L0=parseFrom(s
   if(d.crit){const C0=parseFrom(startPos(),d.crit.at),P=C0.pos.at(-1),k=C0.mv.length,c=d.crit,best=parseSan(P,c.ok[0]);
     steps.push({t:'task',fen:toFen(P),goal:'san',san:c.ok,hint:c.hint,bad:c.bad,badWhy:c.badWhy,
       text:`Critical moment (after ${defFmt(Math.max(0,k-1),[C0.mv[k-1].san])}). ${capS(c.threat)} What do you play?`,
-      ok:`Good defence. ${num(k)}${c.ok[0]}: ${lc(explain(P,best,C0.mv[k-1]))}`+(c.ok.length>1?` Also fine: ${c.ok.slice(1).join(', ')}.`:'')});
+      ok:`${d.grp==='wd'?'Well spotted.':'Good defence.'} ${num(k)}${c.ok[0]}: ${lc(explain(P,best,C0.mv[k-1]))}`+(c.ok.length>1?` Also fine: ${c.ok.slice(1).join(', ')}.`:'')});
     if(c.bad){const T=parseFrom(make(P,parseSan(P,c.bad)),c.punish),E=T.pos.at(-1),lt=T.mv.at(-1).m;
       steps.push({t:'info',fen:toFen(E),marks:[['a',sqName(lt.from),sqName(lt.to),'r']],text:`The trap: ${defFmt(k,[c.bad+'?'])} ${defFmt(k+1,T.mv.map(x=>x.san))}. ${capS(c.badWhy)}`})}}
   // play the set-up yourself (the line step starts on your move)
@@ -42,7 +42,7 @@ function defHome(){tab='def';setTabs();if(typeof genStop==='function')genStop();
   const card=(id,P,flip,title,sub,tag)=>`<button class="card" data-def="${id}"><div class="mini">${miniSqs(P.b,flip)}</div><div><h3>${title}</h3><small>${sub}</small>${store.learn&&store.learn['def-'+id]?'<span class="res ok">✓ Done</span>':`<span class="tag">${tag}</span>`}</div></button>`;
   let h='';
   if(DEFF==='all'||DEFF==='sk')h+=`<h2 class="grp">Defensive skills</h2><div class="grid">`+DSKILL.map(k=>{const P=k.fen?fromFen(k.fen):parseFrom(startPos(),k.at).pos.at(-1);return card(k.id,P,P.t==='b',k.name,k.short,'Skill')}).join('')+'</div>';
-  for(const g of['e4','d4','w']){if(DEFF!=='all'&&DEFF!==g)continue;const list=DEF.filter(d=>d.grp===g).sort((a,b)=>defPop(b)-defPop(a));
+  for(const g of['e4','d4','wd','w']){if(DEFF!=='all'&&DEFF!==g&&!(DEFF==='w'&&g==='wd'))continue;const list=DEF.filter(d=>d.grp===g).sort((a,b)=>defPop(b)-defPop(a));
     h+=`<h2 class="grp">${DGRP[g]}</h2><div class="grid">`+list.map(d=>{const P=parseFrom(startPos(),d.crit?d.crit.at:d.start).pos.at(-1);return card(d.id,P,d.you==='b',d.name,d.short,defPopTxt(d))}).join('')+'</div>'}
   $('dshelf').innerHTML=h}
 $('dshelf').addEventListener('click',e=>{const b=e.target.closest('[data-def]');if(b)defOpen(defLessonById('def-'+b.dataset.def))});
