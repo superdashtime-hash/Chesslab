@@ -56,7 +56,7 @@ function think(P,maxDepth,ms){TT.clear();killers=[];hist={};nodes=0;stop=false;d
 // moves (tools/calibrate-bots.mjs). The app uses these up to 600, and as the fallback for every level when Stockfish
 // can't load. [rating, chance of a random move, search depth, ±noise in centipawns] or [rating, 't', depth, think ms].
 const LV=[[100,.28,2,100],[200,.22,2,100],[300,.16,2,100],[400,.11,2,90],[500,.09,2,90],[600,.05,2,80],[700,.035,2,60],
-  [800,.025,2,45],[900,.01,2,30],[1000,0,2,15],[1100,0,3,90],[1250,0,3,50],[1500,0,3,0],[1750,'t',4,500],[2000,'t',7,1500]];
+  [800,.025,2,45],[900,.01,2,30],[1000,0,2,15],[1100,0,3,90],[1250,0,3,50],[1400,0,3,0],[1500,'t',4,500],[1600,'t',7,1500]];
 // course practice ("Play it vs a bot"): prefer that course's lines, deeper, at any strength; else the whole book
 function bookMove(sans,P,elo,course){if(course){if(sans.length>=24)return null;const m=bookFrom(COURSES.filter(c=>c.id===course),sans,P);return m||bookMove(sans,P,elo)}
   if(elo<500||sans.length>=16)return null;return bookFrom(COURSES,sans,P)}

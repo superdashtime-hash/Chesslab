@@ -3,9 +3,11 @@
 // Two measurements:
 //  • measure — the "plays like" rating of a Stockfish 10 skill level, on the Rating check's scale: the bot answers a pool of
 //    positions from real rated games, and the human calibration in data/rating-check.js (how players of each rating moved
-//    in such positions) turns its answers into a rating. This is how SKILL() in src/play.js was fitted.
-//  • match — bot vs bot games. The built-in engine's levels are placed this way, against those Stockfish levels: its
-//    weakening (random moves) makes it look much better move by move than it is in games, so "measure" overrates it.
+//    in such positions) turns its answers into a rating. This anchors Stockfish's skills 0–4 (SKC in src/play.js).
+//  • match — bot vs bot games. Everything else is placed this way, from those anchors: higher Stockfish skills and the
+//    built-in engine both look much better move by move than they play (their mistakes are rarer but bigger than a
+//    human's), so "measure" overrates them. Results used for SKC: skills 0→1→2→3→4 +168, +70, +191, +228 (games agree
+//    with "measure"), 4 vs 8 +241, 8 vs 12 +301, 12 vs 16 and 16 vs 20 about +600 each (40 games per match).
 //
 //   node tools/calibrate-bots.mjs pool samples.json pool.json          positions (from tools/rating-check.mjs sample),
 //                                                                       every legal move analysed with Stockfish 16
@@ -30,7 +32,7 @@ let seed = 7; const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.i
 const uci = (m) => C.sqName(m.from) + C.sqName(m.to) + (m.promo ? m.promo.toLowerCase() : '');
 // the Play tab's own level settings, read from src/play.js
 const playSrc = readFileSync(join(ROOT, 'src/play.js'), 'utf8'), grab = (re) => { const m = playSrc.match(re); if (!m) throw new Error('src/play.js changed: ' + re); return m[1]; };
-const SKILL = eval(grab(/const SKILL=(e=>[^;]+);/)), useSF = eval(grab(/const useSF=(e=>[^;]+);/)), MS = eval('sk=>' + grab(/ms=([^;,]+sk\*\d+)[;,]/));
+const SKILL = new Function(grab(/^(const SKC=.*)$/m) + '\n' + grab(/^(const SKILL=.*)$/m) + '\nreturn SKILL;')(), useSF = eval(grab(/const useSF=(e=>[^;]+);/)), MS = eval('sk=>' + grab(/ms=([^;,]+sk\*\d+)[;,]/));
 const E = load({ play: true }); let sf10;
 // one move by a bot spec
 async function botMove(spec, P) {

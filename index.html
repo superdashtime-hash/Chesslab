@@ -458,7 +458,7 @@ function think(P,maxDepth,ms){TT.clear();killers=[];hist={};nodes=0;stop=false;d
 // moves (tools/calibrate-bots.mjs). The app uses these up to 600, and as the fallback for every level when Stockfish
 // can't load. [rating, chance of a random move, search depth, ±noise in centipawns] or [rating, 't', depth, think ms].
 const LV=[[100,.28,2,100],[200,.22,2,100],[300,.16,2,100],[400,.11,2,90],[500,.09,2,90],[600,.05,2,80],[700,.035,2,60],
-  [800,.025,2,45],[900,.01,2,30],[1000,0,2,15],[1100,0,3,90],[1250,0,3,50],[1500,0,3,0],[1750,'t',4,500],[2000,'t',7,1500]];
+  [800,.025,2,45],[900,.01,2,30],[1000,0,2,15],[1100,0,3,90],[1250,0,3,50],[1400,0,3,0],[1500,'t',4,500],[1600,'t',7,1500]];
 // course practice ("Play it vs a bot"): prefer that course's lines, deeper, at any strength; else the whole book
 function bookMove(sans,P,elo,course){if(course){if(sans.length>=24)return null;const m=bookFrom(COURSES.filter(c=>c.id===course),sans,P);return m||bookMove(sans,P,elo)}
   if(elo<500||sans.length>=16)return null;return bookFrom(COURSES,sans,P)}
@@ -3070,9 +3070,12 @@ const band=e=>BANDS.filter(b=>e>=b[0]).at(-1);
 if(!store.play||typeof store.play!=='object')store.play={elo:800,col:'w',games:[]};
 const PL={elo:store.play.elo||800,col:store.play.col||'w',w:null,sf:null,sfState:'idle',thinking:false,over:null,user:'w',bookName:'',opp:''};
 const oppName=()=>PL.opp||band(PL.elo)[1];
-// Stockfish 10's Skill Level plays like ~610 + 198 × skill on the Lichess scale (measured on real players' moves, up to
-// skill 9 ≈ 2400); above that the skill rises to 20 at 3000. Fractional skills mix the two neighbouring levels move by move.
-const SKILL=e=>e<=2400?Math.max(0,(e-610)/198):Math.min(20,9+(e-2400)/600*11);
+// Stockfish 10 Skill Level ↔ rating (Lichess scale), from tools/calibrate-bots.mjs: skills 0–4 were rated on real
+// players' moves (and agree with bot-vs-bot games); higher skills were placed by games against them — move by move they
+// look stronger than they play. [rating, skill] points; ratings in between use fractional skills, which mix the two
+// neighbouring levels move by move.
+const SKC=[[630,0],[860,1],[910,2],[1085,3],[1290,4],[1530,8],[1830,12],[2450,16],[3000,20]];
+const SKILL=e=>{if(e<=SKC[0][0])return 0;for(let i=1;i<SKC.length;i++){const[a,x]=SKC[i-1],[b,y]=SKC[i];if(e<=b)return x+(y-x)*(e-a)/(b-a)}return 20};
 const useSF=e=>e>=700;
 function playHome(){tab='play';if(typeof stopReview==='function')stopReview();setTabs();genStop();for(const id of['study','home','pzhome','learnhome'])$(id).classList.add('hide');$('playhome').classList.remove('hide');
   const g=store.play.games,w=g.filter(x=>x.r===1).length,d=g.filter(x=>x.r===.5).length,l=g.filter(x=>x.r===0).length;
@@ -3084,7 +3087,7 @@ function playHome(){tab='play';if(typeof stopReview==='function')stopReview();se
   $('phist').innerHTML=g.length?'<div class="lines">'+g.slice(-12).reverse().map((x,k)=>`<div class="gh${x.sans?' rvable':''}" ${x.sans?`data-g="${g.length-1-k}"`:''}><span><b>${x.r===1?'Won':x.r===0?'Lost':'Draw'}</b> vs ${x.opp?esc(x.opp)+' (online)':band(x.elo)[1]+' '+x.elo} · as ${x.col==='w'?'White':'Black'}</span><span>${esc(x.how)}${x.op?' · '+esc(x.op):''} · ${Math.ceil(x.n/2)} moves${x.sans?' · <u>Review</u>':''}</span></div>`).join('')+'</div>':'<p class="muted">No games yet — pick an opponent and press Play.</p>'}
 function pRender(){const e=PL.elo,b=band(e);$('pelo').textContent=e;$('pname').textContent=b[1];$('pdesc').textContent=b[2];
   $('prange').style.setProperty('--p',((e-100)/2900*100)+'%');
-  $('peng').textContent=useSF(e)?(PL.sfState==='failed'?'Stockfish couldn’t load, so the built-in engine (about 2000 at most) plays this level.':`Plays with Stockfish 10 at skill ${Math.round(SKILL(e)*10)/10}/20 (loaded on first use). Falls back to the built-in engine if it can’t load.`):'Plays with Chess Lab’s built-in engine.'}
+  $('peng').textContent=useSF(e)?(PL.sfState==='failed'?'Stockfish couldn’t load, so the built-in engine (about 1500 at most) plays this level.':`Plays with Stockfish 10 at skill ${Math.round(SKILL(e)*10)/10}/20 (loaded on first use). Falls back to the built-in engine if it can’t load.`):'Plays with Chess Lab’s built-in engine.'}
 $('prange').addEventListener('input',e=>{PL.elo=+e.target.value;store.play.elo=PL.elo;save();pRender()});
 $('pcol').addEventListener('click',e=>{const b=e.target.closest('[data-pc]');if(b){PL.col=b.dataset.pc;store.play.col=PL.col;save();playHome()}});
 $('pgo').onclick=()=>startGame(null);
