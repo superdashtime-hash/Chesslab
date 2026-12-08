@@ -1,7 +1,7 @@
 // Chess Lab service worker: makes the website installable and usable offline.
 // Built by tools/build.mjs into /sw.js with VERSION set from the app's contents, so every deploy
 // replaces the cache. Not used inside the native (Capacitor) app, which ships its files itself.
-const VERSION = 'ba76b294fda8', CACHE = 'chesslab-' + VERSION, RUNTIME = 'chesslab-runtime';
+const VERSION = '5a26c88031d5', CACHE = 'chesslab-' + VERSION, RUNTIME = 'chesslab-runtime';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'privacy.html', 'icons/icon-192.png', 'icons/icon-512.png',
   'icons/apple-touch-icon.png', 'icons/favicon.svg', 'vendor/stockfish/stockfish.wasm.js', 'vendor/stockfish/stockfish.wasm'];
 // Firebase SDK modules, fonts and the Stockfish CDN fallback are cached as they're used.

@@ -140,6 +140,9 @@ test('play engine: finds tactics and plays legal moves at every level', () => {
     const m = E.choose(P, elo, []);
     assert.ok(E.legal(P).some((x) => x.from === m.from && x.to === m.to), `level ${elo} played an illegal move`);
   }
+  // weak levels: without noise or random moves, the bounded search still finds the tactic
+  for (const [fen, san] of [['6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - -', 'Re8#'], ['r3k3/8/8/1N6/8/8/8/4K3 w - -', 'Nc7+']]) {
+    const Q = E.fromFen(fen); assert.equal(E.toSan(Q, E.noisy(Q, E.legal(Q), 0, 3, 0)), san); }
   // the bots follow the opening database early on
   const S0 = E.startPos(), first = E.toSan(S0, E.choose(S0, 1200, []));
   assert.ok(['e4', 'd4', 'c4', 'Nf3', 'f4', 'b3', 'b4', 'g4'].includes(first), `unexpected book move ${first}`);

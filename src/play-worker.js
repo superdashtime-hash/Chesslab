@@ -52,9 +52,11 @@ function think(P,maxDepth,ms){TT.clear();killers=[];hist={};nodes=0;stop=false;d
     for(const m of ord){const v=-search(make(P,m),d-1,-1e9,-a,1);if(stop)break;if(v>curV){curV=v;cur=m}if(v>a)a=v}
     if(stop&&d>1)break;if(cur){best=cur;bestV=curV}if(Math.abs(bestV)>MATE2-100)break;if(Date.now()>deadline)break}
   return{m:best,v:bestV}}
-// Elo → playing style. Below ~1400 the engine plays shallow and noisy, with some random moves.
-const LV=[[100,.6,1,500],[200,.45,1,400],[300,.33,1,300],[400,.24,1,250],[500,.17,2,200],[600,.12,2,150],[700,.08,2,120],[800,.05,2,90],
-  [900,.035,3,70],[1000,.02,3,50],[1100,.01,3,35],[1200,.005,3,25],[1300,0,3,15]];
+// Rating → playing style, measured in games against Stockfish 10 levels whose ratings were calibrated on real players'
+// moves (tools/calibrate-bots.mjs). The app uses these up to 600, and as the fallback for every level when Stockfish
+// can't load. [rating, chance of a random move, search depth, ±noise in centipawns] or [rating, 't', depth, think ms].
+const LV=[[100,.28,2,100],[200,.22,2,100],[300,.16,2,100],[400,.11,2,90],[500,.09,2,90],[600,.05,2,80],[700,.035,2,60],
+  [800,.025,2,45],[900,.01,2,30],[1000,0,2,15],[1100,0,3,90],[1250,0,3,50],[1500,0,3,0],[1750,'t',4,500],[2000,'t',7,1500]];
 // course practice ("Play it vs a bot"): prefer that course's lines, deeper, at any strength; else the whole book
 function bookMove(sans,P,elo,course){if(course){if(sans.length>=24)return null;const m=bookFrom(COURSES.filter(c=>c.id===course),sans,P);return m||bookMove(sans,P,elo)}
   if(elo<500||sans.length>=16)return null;return bookFrom(COURSES,sans,P)}
@@ -64,11 +66,13 @@ function bookFrom(pool,sans,P){const opts=[];
   if(!opts.length)return null;let r=Math.random()*opts.reduce((s,o)=>s+o.w,0);for(const o of opts){r-=o.w;if(r<=0)return parseSan(P,o.san)}return null}
 function choose(P,elo,sans,course){const L=legal(P);if(L.length===1)return L[0];
   const bk=bookMove(sans,P,elo,course);if(bk)return bk;
-  if(elo>=1400){const depth=elo>=1600?7:elo>=1500?5:4,ms=elo>=1600?1500:elo>=1500?900:500;return think(P,depth,ms).m}
   const lv=LV.reduce((p,x)=>Math.abs(x[0]-elo)<Math.abs(p[0]-elo)?x:p);
-  if(Math.random()<lv[1])return L[Math.floor(Math.random()*L.length)];
+  return lv[1]==='t'?think(P,lv[2],lv[3]).m:noisy(P,L,lv[1],lv[2],lv[3])}
+// a weak move choice: a random move with probability p, else the best of a depth-limited search with ±noise centipawns
+function noisy(P,L,p,depth,noise){if(Math.random()<p)return L[Math.floor(Math.random()*L.length)];
   deadline=Date.now()+4000;stop=false;TT.clear();let best=null,bs=-1e9;
-  for(const m of L){const v=-search(make(P,m),lv[2]-1,-1e9,1e9,1)+(Math.random()*2-1)*lv[3];if(v>bs){bs=v;best=m}}
+  // a move only matters if its score + its noise beats the best so far, so search each with that as the lower bound
+  for(const m of L){const r=(Math.random()*2-1)*noise,a=bs-r,v=-search(make(P,m),depth-1,-1e9,a>-1e8?-a:1e9,1);if(v>a&&v+r>bs){bs=v+r;best=m}}
   return best||L[0]}
 onmessage=e=>{const{P,elo,sans,hint,bookOnly,analyse,ms,course}=e.data;
   if(analyse){const r=think(P,9,ms||450);postMessage({from:r.m.from,to:r.m.to,promo:r.m.promo||null,v:r.v});return}

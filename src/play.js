@@ -1,6 +1,6 @@
 // Chess Lab — Play tab: games against bots rated 100–3000.
-// Built-in engine (src/play-worker.js) for every level; Stockfish 10 (bundled in vendor/stockfish) takes over
-// from 1500 up when it's available, with automatic fallback to the built-in engine.
+// Built-in engine (src/play-worker.js) up to 600; Stockfish 10 (bundled in vendor/stockfish) plays from 700 up when it's
+// available, with automatic fallback to the built-in engine. Levels are calibrated with tools/calibrate-bots.mjs.
 const SF_URL='https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js';
 const BANDS=[[100,'Sprout','Still learning how the pieces move. Hangs pieces often.'],[500,'Scout','Knows the rules and the basics, but blunders regularly.'],
   [900,'Knightly','Develops pieces and spots simple tactics. Still makes mistakes.'],[1300,'Tactician','Rarely hangs material and punishes loose pieces.'],
@@ -11,8 +11,10 @@ const band=e=>BANDS.filter(b=>e>=b[0]).at(-1);
 if(!store.play||typeof store.play!=='object')store.play={elo:800,col:'w',games:[]};
 const PL={elo:store.play.elo||800,col:store.play.col||'w',w:null,sf:null,sfState:'idle',thinking:false,over:null,user:'w',bookName:'',opp:''};
 const oppName=()=>PL.opp||band(PL.elo)[1];
-const SKILL=e=>Math.max(0,Math.min(20,Math.round((e-1500)/75)));
-const useSF=e=>e>=1500;
+// Stockfish 10's Skill Level plays like ~610 + 198 × skill on the Lichess scale (measured on real players' moves, up to
+// skill 9 ≈ 2400); above that the skill rises to 20 at 3000. Fractional skills mix the two neighbouring levels move by move.
+const SKILL=e=>e<=2400?Math.max(0,(e-610)/198):Math.min(20,9+(e-2400)/600*11);
+const useSF=e=>e>=700;
 function playHome(){tab='play';if(typeof stopReview==='function')stopReview();setTabs();genStop();for(const id of['study','home','pzhome','learnhome'])$(id).classList.add('hide');$('playhome').classList.remove('hide');
   const g=store.play.games,w=g.filter(x=>x.r===1).length,d=g.filter(x=>x.r===.5).length,l=g.filter(x=>x.r===0).length;
   const st=typeof strengthEstimate==='function'&&strengthEstimate();
@@ -23,7 +25,7 @@ function playHome(){tab='play';if(typeof stopReview==='function')stopReview();se
   $('phist').innerHTML=g.length?'<div class="lines">'+g.slice(-12).reverse().map((x,k)=>`<div class="gh${x.sans?' rvable':''}" ${x.sans?`data-g="${g.length-1-k}"`:''}><span><b>${x.r===1?'Won':x.r===0?'Lost':'Draw'}</b> vs ${x.opp?esc(x.opp)+' (online)':band(x.elo)[1]+' '+x.elo} · as ${x.col==='w'?'White':'Black'}</span><span>${esc(x.how)}${x.op?' · '+esc(x.op):''} · ${Math.ceil(x.n/2)} moves${x.sans?' · <u>Review</u>':''}</span></div>`).join('')+'</div>':'<p class="muted">No games yet — pick an opponent and press Play.</p>'}
 function pRender(){const e=PL.elo,b=band(e);$('pelo').textContent=e;$('pname').textContent=b[1];$('pdesc').textContent=b[2];
   $('prange').style.setProperty('--p',((e-100)/2900*100)+'%');
-  $('peng').textContent=useSF(e)?(PL.sfState==='failed'?'Stockfish couldn’t load, so the built-in engine (about 1500–1700 at most) plays this level.':`Plays with Stockfish 10 at skill ${SKILL(e)}/20 (loaded on first use). Falls back to the built-in engine if it can’t load.`):'Plays with Chess Lab’s built-in engine.'}
+  $('peng').textContent=useSF(e)?(PL.sfState==='failed'?'Stockfish couldn’t load, so the built-in engine (about 2000 at most) plays this level.':`Plays with Stockfish 10 at skill ${Math.round(SKILL(e)*10)/10}/20 (loaded on first use). Falls back to the built-in engine if it can’t load.`):'Plays with Chess Lab’s built-in engine.'}
 $('prange').addEventListener('input',e=>{PL.elo=+e.target.value;store.play.elo=PL.elo;save();pRender()});
 $('pcol').addEventListener('click',e=>{const b=e.target.closest('[data-pc]');if(b){PL.col=b.dataset.pc;store.play.col=PL.col;save();playHome()}});
 $('pgo').onclick=()=>startGame(null);
@@ -54,7 +56,7 @@ function engineMove(P,cb,hint){
     w.postMessage({P,sans:S.L.mv.map(x=>x.san),bookOnly:true,course:PL.course||null});return}
   sfMove(P,cb,viaBuiltin)}
 function sfMove(P,cb,fallback){sfInit();
-  const go=()=>{if(PL.sfState!=='ready')return fallback();const sk=SKILL(PL.elo),ms=150+sk*70;
+  const go=()=>{if(PL.sfState!=='ready')return fallback();const f=SKILL(PL.elo),sk=Math.floor(f)+(Math.random()<f%1?1:0),ms=150+sk*70;
     const guard=setTimeout(()=>{if(PL.sfCb){PL.sfCb=null;PL.sfState='failed';fallback()}},ms+8000);
     PL.sfCb=u=>{clearTimeout(guard);const m=u&&legal(P).find(x=>uci(x)===u);if(m)cb(m);else fallback()};
     PL.sf.postMessage('setoption name Skill Level value '+sk);PL.sf.postMessage('position startpos moves '+S.L.mv.map(x=>uci(x.m)).join(' '));PL.sf.postMessage('go movetime '+ms)};

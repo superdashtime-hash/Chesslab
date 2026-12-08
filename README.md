@@ -63,7 +63,8 @@ A Chessly-style chess trainer that runs entirely in the browser. **Learn the gam
 
 ### ♟️ Play
 - Full games against **bots rated 100–3000**, picked with a slider. Weak bots play shallow and noisy and blunder like real beginners; stronger bots search deeper.
-- **Stockfish 10** (bundled in `vendor/stockfish`, WebAssembly where supported, run as a Web Worker) plays the levels from 1500 up, mapped to its *Skill Level* 0–20 and a think-time limit. If it can't load, the built-in engine takes over automatically, though it tops out at around 1500–1700.
+- **Stockfish 10** (bundled in `vendor/stockfish`, WebAssembly where supported, run as a Web Worker) plays the levels from 700 up, mapped to its *Skill Level* and a think-time limit; the built-in engine plays 100–600. If Stockfish can't load, the built-in engine takes over automatically, though it tops out at around 2000.
+- **Calibrated ratings** (Lichess rapid/classical scale, `tools/calibrate-bots.mjs`): each Stockfish skill level answered 500 positions from rated Lichess games and was rated against how 26,000 real moves by players of every rating went (the Rating check's calibration) — it plays like about 610 + 198 × skill, up to ~2400; the levels in between mix two neighbouring skills move by move. The built-in engine's levels were then placed by playing hundreds of games against those Stockfish levels, and checked with matches between neighbouring levels (200 points apart → the stronger bot scores ~75%). Above ~2500 there's no human data to compare with, so 2600–3000 simply step up to full skill. Bots think a little less deeply on slow phones.
 - Bots open with real lines from the opening database. You get takebacks, hints, resign, resume an unfinished game and opening names. Records and recent games are saved.
 
 ### 🌐 Play friends online
@@ -223,6 +224,7 @@ tools/
   mine-puzzles.mjs         ← mine new puzzles from the opening lines
   mine-middlegame.mjs      ← mine "After the opening" puzzles with Stockfish (dev only)
   calibrate-elo.mjs        ← calibrates the “played like” rating estimate on rated games
+  calibrate-bots.mjs       ← measures and calibrates the Play bots' ratings (dev only, Stockfish 16 + the bundled Stockfish 10)
   audit-openings.mjs       ← Stockfish audit of every move the courses teach (dev only)
   fill-gaps.mjs            ← finds popular replies no course answers and writes data/opening-gaps.js (dev only)
   after-book.mjs           ← writes data/after-book.js: positions, plans and verdicts after each course's main line (dev only, Stockfish)
@@ -231,6 +233,7 @@ tools/
   lichess/                 ← import real-game puzzles and rated games from database.lichess.org (dev only)
   add-puzzles.mjs          ← merge mined puzzles into data/puzzles.js
   lib/load.mjs             ← loads the browser sources into Node for tools/tests
+  lib/sf10.mjs             ← runs the bundled Stockfish 10 in Node (for calibrate-bots.mjs)
 docs/screenshots/          ← README images
 database.rules.json        ← Realtime Database security rules for online games and synced progress
 firebase.json              ← Firebase CLI config (rules deploy + local emulators)
