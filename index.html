@@ -127,6 +127,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .brand i{width:28px;height:28px;border-radius:7px;background:conic-gradient(var(--dk) 0 25%,var(--lt) 0 50%,var(--dk) 0 75%,var(--lt) 0);background-size:14px 14px;box-shadow:inset 0 0 0 2px var(--ink)}
 .tabs{display:inline-grid;grid-template-columns:repeat(5,auto);width:auto;min-width:min(100%,380px)}.tabs button{padding:0 10px}
 .star{position:absolute;z-index:2;font:normal calc(7.4*var(--u))/1 sans-serif;color:#ffb800;text-shadow:0 calc(.3*var(--u)) calc(.6*var(--u)) rgba(0,0,0,.35);animation:twinkle 1.6s ease-in-out infinite alternate;pointer-events:none}@keyframes twinkle{to{transform:scale(1.12) rotate(8deg)}}
+.pzlearn{display:grid;gap:10px;margin:0 0 14px;padding:10px 14px;border-radius:12px;background:var(--panel);font-size:13.5px}.pzlearn>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.pzlearn>div>span{flex:1 1 220px}.pzlearn>div+div{border-top:1px solid #8882;padding-top:10px}.pzlearn .chip{padding:5px 12px}
 .pzst b.up{color:var(--ok)}.pzst b.dn{color:var(--acc)}
 .card .res{font-size:12px;font-weight:700}.res.ok{color:var(--ok)}.res.no{color:var(--acc)}
 .delta{display:inline-block;margin-left:6px;font-weight:700}.delta.up{color:var(--ok)}.delta.dn{color:var(--acc)}
@@ -310,6 +311,7 @@ dialog:not([open]){display:none}
     <div><h1>Puzzles</h1><p>Tactics from real games that started with the openings in this app — mostly from the Lichess puzzle database, with their real ratings. Every puzzle has one winning answer. Your rating adjusts as you solve.</p></div>
     <div class="stats pzst" id="pzstats"></div>
   </div>
+  <div class="pzlearn hide" id="pzlearn"></div>
   <div class="ctl"><span>Category</span><div class="chips" id="pzcat"></div></div>
   <div class="ctl"><span>Phase</span><div class="chips" id="pzph"></div></div>
   <div class="ctl"><span>Level</span><div class="chips" id="pzlvl"></div></div>
@@ -2510,7 +2512,7 @@ function open(c,i,mode){S.kind='open';S.recall=false;setStudy();S.c=c;S.i=i;S.mo
   $('cname').textContent=c.name;$('cdesc').textContent=c.desc;
   $('lsel').innerHTML=c.ord.map((k,j)=>`<option value="${k}">${j+1}. ${c.lines[k][4]?'↳ ':''}${c.lines[k][0]} (~${c.lines[k][3]})</option>`).join('');
   restart()}
-function restart(){clearTimeout(S.timer);clearFx();S.preview=null;S.ply=0;S.view=S.mode==='explore'?S.L.mv.length:0;S.sel=-1;S.mist=0;S.wrong=0;S.done=false;S.lock=false;S.lf=0;S.ce=S.kind==='open'&&S.mode==='learn'?chunkEnd(0):0;S.missed=new Set();S.clean=new Set();S.fb='';S.showHint=hintOn();
+function restart(){clearTimeout(S.timer);clearFx();S.preview=null;S.ply=0;S.view=S.mode==='explore'?S.L.mv.length:0;S.sel=-1;S.mist=0;S.wrong=0;S.hl=0;S.done=false;S.lock=false;S.lf=0;S.ce=S.kind==='open'&&S.mode==='learn'?chunkEnd(0):0;S.missed=new Set();S.clean=new Set();S.fb='';S.showHint=hintOn();
   $('lsel').value=S.i;for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.m===S.mode);
   if(S.mode==='explore'){S.view=0;exCoach()}
   ui();if(S.mode!=='explore')step()}
@@ -2557,7 +2559,7 @@ function tryMove(m,dragged){
   if(S.kind==='lesson'){lessonMove(m,dragged);return}
   const exp=S.L.mv[S.ply].m;S.sel=-1;
   if(S.kind==='pz'&&S.ply===S.L.mv.length-1&&(m.from!==exp.from||m.to!==exp.to)){const n=make(S.L.pos[S.ply],m);if(inCheck(n,n.t)&&!legal(n).length&&PZ[S.pz].th.startsWith('Mate')){S.L={pos:S.L.pos.slice(0,S.ply+1).concat([n]),mv:S.L.mv.slice(0,S.ply).concat([{m,san:toSan(S.L.pos[S.ply],m)}])};m=S.L.mv[S.ply].m;return tryMove(m,dragged)}}
-  if(m.from===exp.from&&m.to===exp.to&&(m.promo||'')===(exp.promo||'')){if(S.kind==='open'&&S.mode==='drill'){if(S.wrong||S.showHint)S.fb=`${num(S.ply)}${S.L.mv[S.ply].san} — ${lc(XP(S.ply))}`;else S.clean.add(S.ply)}animMove(m,S.L.pos[S.ply],{noSlide:dragged});S.ply++;S.wrong=0;S.ref=null;flash(m.to,'good');badge(m.to,1);ui();step()}
+  if(m.from===exp.from&&m.to===exp.to&&(m.promo||'')===(exp.promo||'')){if(S.kind==='open'&&S.mode==='drill'){if(S.wrong||S.showHint)S.fb=`${num(S.ply)}${S.L.mv[S.ply].san} — ${lc(XP(S.ply))}`;else S.clean.add(S.ply)}animMove(m,S.L.pos[S.ply],{noSlide:dragged});S.ply++;S.wrong=0;S.hl=0;S.ref=null;flash(m.to,'good');badge(m.to,1);ui();step()}
   else if(S.kind==='pz'){pzFail();S.wrong++;S.mist++;wrongPreview(m,dragged)}
   else{if(S.mode==='drill')S.missed.add(S.ply);S.wrong++;S.mist++;flash(m.from,'bad');badge(m.from,0);board.classList.remove('shake');void board.offsetWidth;board.classList.add('shake');step()}
 }
@@ -2587,7 +2589,7 @@ function ui(){if(S.kind==='lesson'){lessonUI();return}
   $('moves').innerHTML=h;const mv=$('moves'),cur=mv.querySelector('.cur');if(cur){const t=cur.offsetTop-mv.offsetTop;if(t<mv.scrollTop||t>mv.scrollTop+mv.clientHeight-34)mv.scrollTop=t-mv.clientHeight/2}
   const oi=S.c.ord.indexOf(S.i),last=oi>=S.c.ord.length-1;let a='';
   if(S.kind==='pz'&&S.preview)a=`<button class="btn pri" id="a-try">Try again</button><button class="btn" id="a-hint">Hint</button><button class="btn" id="a-sol">Solution</button>`;
-  else if(S.kind==='pz'&&S.mode!=='explore')a=S.done?`<button class="btn" id="a-re">Retry</button><button class="btn" id="a-an">Analyse</button><button class="btn pri" id="a-pz">${PZ[S.pz]&&PZ[S.pz].gen?'Generate another →':'Next puzzle →'}</button>`:`<button class="btn" id="a-hint" ${S.showHint?'disabled':''}>Hint</button><button class="btn" id="a-sol">Solution</button>`;
+  else if(S.kind==='pz'&&S.mode!=='explore')a=S.done?`<button class="btn" id="a-re">Retry</button><button class="btn" id="a-an">Analyse</button><button class="btn pri" id="a-pz">${PZ[S.pz]&&PZ[S.pz].gen?'Generate another →':'Next puzzle →'}</button>`:`<button class="btn" id="a-hint" ${S.showHint?'disabled':''}>${S.hl?'More help':'Hint'}</button><button class="btn" id="a-sol">Solution</button>`;
   else if(S.mode==='explore')a=(S.kind==='pz'?`<button class="btn pri" id="a-pz">Next →</button>`:'')+`<div class="navg"><button class="btn" id="a-first" aria-label="First move">⏮</button><button class="btn" id="a-prev" aria-label="Previous move">◀</button><button class="btn" id="a-next" aria-label="Next move">▶</button><button class="btn" id="a-end" aria-label="Last move">⏭</button></div>`;
   else if(S.done&&S.kind==='open'&&S.mode==='learn')a=`<button class="btn pri" id="a-drill">Start now</button>`;
   else if(S.done&&S.shuffle)a=(S.mode==='learn'?`<button class="btn" id="a-drill">Drill it now</button>`:'')+`<button class="btn pri" id="a-sh">Next random →</button>`;
@@ -2601,7 +2603,7 @@ function ui(){if(S.kind==='lesson'){lessonUI();return}
 }
 $('acts').addEventListener('click',e=>{const id=e.target.id;
   if(id==='a-try')tryAgain();
-  if(id==='a-hint'){if(S.preview)tryAgain(true);if(S.kind==='pz')pzFail();S.showHint=true;if(S.mode==='drill'){S.mist++;if(S.kind==='open')S.missed.add(S.ply)}ui()}
+  if(id==='a-hint'){if(S.preview)tryAgain(true);if(S.kind==='pz'){pzFail();pzHint();return}S.showHint=true;if(S.mode==='drill'){S.mist++;if(S.kind==='open')S.missed.add(S.ply)}ui()}
   if(id==='a-re')restart();
   if(id==='a-drill'){S.recall=S.mode==='learn'&&S.kind==='open';S.mode='drill';restart()}
   if(id==='a-nl'){const n=S.c.ord[S.c.ord.indexOf(S.i)+1];open(S.c,n,S.mode==='drill'&&stat(S.c,n)==='new'?'learn':S.mode)}
@@ -2666,6 +2668,10 @@ function pzHome(){tab='pz';setTabs();$('learnhome').classList.add('hide');$('pla
   $('pzph').innerHTML=[['all','All puzzles'],['open','Opening'],['mid','After the opening'],['end','Endgame']].filter(([k])=>k==='all'||nPh(k)).map(([k,t])=>`<button class="chip" data-ph="${k}" aria-pressed="${pzPh===k}">${t}${k==='all'?'':` (${nPh(k)})`}</button>`).join('');
   $('pzlvl').innerHTML=[['all','All levels'],...TIERS.map((t,k)=>[String(k),t[2]])].map(([k,t])=>`<button class="chip" data-v="${k}" aria-pressed="${pzLvl===k}">${t}</button>`).join('');
   $('pzth').innerHTML=[['all','All themes'],...thList.map(t=>[t,t])].map(([k,t])=>`<button class="chip" data-th="${k}" aria-pressed="${pzTh===k}">${t}</button>`).join('');
+  {const due=pzDue(),ths=Object.entries(PS.ths||{}).filter(([t,v])=>v[0]>=3&&TIP[t]).map(([t,v])=>[t,v[1]/v[0]]).sort((a,b)=>a[1]-b[1]).filter(x=>x[1]<.8).slice(0,3);
+    let h='';if(due.length)h+=`<div><span><b>${due.length} missed puzzle${due.length>1?'s':''}</b> ready for another try — re-solving is how patterns stick.</span><button class="btn pri" id="pzrev">Review missed</button></div>`;
+    if(ths.length)h+=`<div><span><b>Weakest themes</b> (solved without help):</span>${ths.map(([t,r])=>`<button class="chip" data-wth="${esc(t)}">${t} · ${Math.round(r*100)}%</button>`).join('')}</div>`;
+    $('pzlearn').innerHTML=h;$('pzlearn').classList.toggle('hide',!h)}
   const pool=pzPool().sort((a,b)=>a.r-b.r);
   $('pzinfo').textContent=pool.length?`Serves puzzles near your rating (${Math.round(PS.r)}) from the ${pool.length} shown below, unsolved ones first.`:'No puzzles match these filters.';
   $('pzgo').disabled=!pool.length;
@@ -2683,21 +2689,59 @@ $('pzph').addEventListener('click',e=>{PZMORE={};const b=e.target.closest('[data
 $('pzcat').addEventListener('click',e=>{PZMORE={};const b=e.target.closest('[data-pc2]');if(b){pzCat=b.dataset.pc2;pzHome()}});
 $('pzshelf').addEventListener('click',e=>{const m=e.target.closest('[data-more]');if(m){const k=+m.dataset.more;PZMORE[k]=(PZMORE[k]||24)+48;const y=scrollY;pzHome();scrollTo(0,y);return}const b=e.target.closest('[data-z]');if(b)openPz(+b.dataset.z)});
 $('pzgo').addEventListener('click',()=>nextPz());
-function nextPz(){if(S.kind==='pz'&&PZ[S.pz]&&PZ[S.pz].gen){pzHome();genStart();$('gen').scrollIntoView({block:'start'});return}let pool=pzPool();if(!pool.length)pool=PZ.filter(z=>!z.gen);const fresh=pool.filter(z=>PS.att[z.id]===undefined&&z.k!==S.pz);const miss=pool.filter(z=>!PS.ok[z.id]&&z.k!==S.pz);
+$('pzlearn').addEventListener('click',e=>{if(e.target.id==='pzrev'){pzRev=true;const d=pzDue();if(d.length)openPz(d[0].k);return}
+  const b=e.target.closest('[data-wth]');if(b){PZMORE={};pzTh=b.dataset.wth;pzCat='all';pzPh='all';pzLvl='all';pzHome();$('pzgo').scrollIntoView({block:'center'})}});
+function nextPz(){if(S.kind==='pz'&&PZ[S.pz]&&PZ[S.pz].gen){pzHome();genStart();$('gen').scrollIntoView({block:'start'});return}
+  {const due=pzDue().filter(z=>z.k!==S.pz);pzN++;if(due.length&&(pzRev||pzN%3===0)){openPz(due[0].k);return}pzRev=false}
+  let pool=pzPool();if(!pool.length)pool=PZ.filter(z=>!z.gen);const fresh=pool.filter(z=>PS.att[z.id]===undefined&&z.k!==S.pz);const miss=pool.filter(z=>!PS.ok[z.id]&&z.k!==S.pz);
   const src=fresh.length?fresh:miss.length?miss:pool.filter(z=>z.k!==S.pz).length?pool.filter(z=>z.k!==S.pz):pool;
   const near=src.slice().sort((a,b)=>Math.abs(a.r-PS.r)-Math.abs(b.r-PS.r)).slice(0,4);openPz(near[Math.floor(Math.random()*near.length)].k)}
-function openPz(k){const z=PZ[k];endShuffle();S.kind='pz';S.pz=k;S.failed=false;S.rated=!z.gen&&PS.att[z.id]===undefined;S.delta=0;
+let pzN=0,pzRev=false;
+function openPz(k){const z=PZ[k];endShuffle();S.kind='pz';S.pz=k;S.failed=false;S.counted=0;S.rated=!z.gen&&PS.att[z.id]===undefined;S.delta=0;
   S.c={id:'pz',name:'Puzzle',side:z.side,ord:[0],lines:[[z.name||z.th,z.moves,'',z.r]]};S.i=0;S.mode='drill';S.L=parseFrom(fromFen(z.fen),z.moves);
   $('home').classList.add('hide');$('pzhome').classList.add('hide');$('study').classList.remove('hide');window.scrollTo(0,0);setStudy();
   $('cname').textContent=z.name||z.th;$('cdesc').textContent=z.gen?`${z.th} · generated · ~${z.r} · from ${z.src} (${z.line})`:`${z.th} · rated ~${z.r} · from ${z.src}`;
   restart()}
 function eloUpd(win){const z=PZ[S.pz],E=1/(1+10**((z.r-PS.r)/400)),K=PS.n<15?48:24,d=Math.round(K*((win?1:0)-E));PS.r=Math.max(100,PS.r+d);PS.n++;S.delta=d;return d}
-function pzFail(){if(S.failed)return;S.failed=true;const z=PZ[S.pz];if(z.gen)return;if(S.rated){PS.att[z.id]=0;eloUpd(false)}PS.streak=0;save()}
+function pzFail(){if(S.failed)return;S.failed=true;const z=PZ[S.pz];if(z.gen)return;(PS.rv=PS.rv||{})[z.id]={s:0,due:Date.now()+DAY};if(S.rated){PS.att[z.id]=0;eloUpd(false)}PS.streak=0;save()}
 function pzFinish(){S.done=true;S.showHint=false;const z=PZ[S.pz];
   if(z.gen){if(!S.failed){z.solved=1;const g=store.gen.find(x=>x.id===z.id);if(g)g.solved=1;setTimeout(()=>confetti(80),260)}save();coach(S.failed?'Solved with help':'Puzzle solved!',S.failed?'Generated puzzles are unrated — try another.':'Nice find. Generate another to keep going.',!S.failed);ui();return}
-  if(!S.failed){if(S.rated){PS.att[z.id]=1;eloUpd(true)}PS.ok[z.id]=1;PS.streak++;PS.best=Math.max(PS.best,PS.streak);setTimeout(()=>confetti(80),260)}
-  save();const d=S.delta,dt=S.rated||d?` Rating ${Math.round(PS.r)} (${d>=0?'+':''}${d}).`:' (Already attempted, so it’s unrated.)';
-  coach(S.failed?'Solved with help':'Puzzle solved!',(S.failed?'Try the next one — you’ll get it.':'Streak: '+PS.streak+'.')+dt,!S.failed);ui()}
+  const rv=PS.rv=PS.rv||{},r=rv[z.id],wasDue=r&&!S.failed&&r.due<=Date.now()+6e4;let rt='';
+  if(!S.counted){S.counted=1;const t=(PS.ths=PS.ths||{})[z.th]=PS.ths[z.th]||[0,0];t[0]++;if(!S.failed)t[1]++}
+  if(!S.failed){if(S.rated){PS.att[z.id]=1;eloUpd(true)}PS.ok[z.id]=1;PS.streak++;PS.best=Math.max(PS.best,PS.streak);setTimeout(()=>confetti(80),260)
+    if(wasDue){r.s++;if(r.s>=3){delete rv[z.id];rt=' Mastered — it leaves your review list.'}else{r.due=Date.now()+PZIV[r.s]*DAY;rt=` Review solved — it comes back once more in ${PZIV[r.s]} days.`}}}
+  else rt=' It comes back tomorrow for another try — re-solving missed puzzles is how the pattern sticks.';
+  save();const d=S.delta,dt=S.rated||d?` Rating ${Math.round(PS.r)} (${d>=0?'+':''}${d}).`:wasDue?'':' (Already attempted, so it’s unrated.)';
+  coach(S.failed?'Solved with help':'Puzzle solved!',(S.failed?'Read “Why it works” below.':'Streak: '+PS.streak+'.')+dt+rt,!S.failed);ui()}
+// missed puzzles return after 1 day, then 3 and 7 days; solved cleanly three times in a row, they're mastered
+const PZIV=[1,3,7];
+const pzDue=()=>{const rv=PS.rv||{},now=Date.now();return PZ.filter(z=>!z.gen&&rv[z.id]&&rv[z.id].due<=now).sort((a,b)=>rv[a.id].due-rv[b.id].due)};
+// graded hints: 1) what to look for (the pattern), 2) which piece, 3) the arrow
+const TIP={
+ 'Mate in 1':['Try every check: which one leaves the king no square, no block and no capture?','Check every check — mate in one often comes from a piece the king can’t capture or block.'],
+ 'Mate in 2':['Start with forcing moves — checks first, then captures. Where can the king run?','Short mates are chains of checks that take away the king’s squares one by one; a sacrifice often opens the door.'],
+ 'Back rank':['The king is boxed in behind its own pawns. Can a rook or queen reach its back rank?','A king stuck behind its own pawns is mated by a rook or queen on the back rank — and that’s why you give your own king “luft”.'],
+ 'Fork':['Is there a square where one piece attacks two targets at once (king, queen, loose pieces)?','Fork: one piece hits two targets and only one can be saved. Knights and queens fork best; checks that also attack are the strongest.'],
+ 'Pin':['Is a piece standing in front of its king or queen on a line? Attack it or pile up on it.','A pinned piece can’t (or shouldn’t) move — attack it again, or use the pin to win it.'],
+ 'Skewer':['Can you attack a valuable piece so that, when it moves, the piece behind it falls?','Skewer: the reverse of a pin — the valuable piece is in front, must move, and exposes the one behind.'],
+ 'X-ray':['Look through pieces: which line would open up if a piece in between moved or was exchanged?','X-ray: a rook, bishop or queen still controls its line through another piece.'],
+ 'Discovered attack':['Which of your pieces blocks a line from your rook, bishop or queen? Moving it attacks twice.','Discovered attack: moving one piece unveils an attack by another — two threats in one move.'],
+ 'Double check':['Can a moving piece give check while it also uncovers a second check?','Double check can only be answered by moving the king — even a piece left hanging can deliver it.'],
+ 'Hanging piece':['Is any enemy piece undefended, or attacked more times than it’s defended?','Count attackers and defenders before every move — free material is the most common tactic of all.'],
+ 'Win material':['Look at checks, captures and threats: which forcing move wins something?','Forcing moves (checks, captures, threats) first — they limit the replies and make tactics calculable.'],
+ 'Trapped piece':['Does an enemy piece have no safe square? Attack it.','A piece with no retreat can be hunted down — watch pieces on the rim and deep in enemy territory.'],
+ 'Deflection':['Which enemy piece has an important job — guarding a square or a piece? Force it away.','Deflection: lure a defender away from its duty, then take what it was guarding.'],
+ 'Decoy':['Can a sacrifice lure an enemy piece (often the king) onto a bad square?','Decoy: a sacrifice drags a piece onto a square where it gets forked, pinned or mated.'],
+ 'Removing the defender':['What protects the key piece or square? Capture or chase that defender.','Remove the guard: take out the defender, and what it protected falls.'],
+ 'Interference':['Can you drop a piece between two enemy pieces that protect each other?','Interference: block the line between a defender and what it defends.'],
+ 'Clearance':['Is one of your own pieces in the way of a strong move? Move it away — with a threat.','Clearance: move a piece out of the way, with tempo, to open a square or line for another.'],
+ 'Promotion':['How can your pawn reach the last rank? Remove or deflect whatever stops it.','A pawn about to promote is worth almost a queen — sacrifices to push it through are common.']};
+TIP['Mate in 3']=TIP['Mate in 4']=TIP['Mate in 5']=TIP['Mate in 2'];
+function pzHint(){const z=PZ[S.pz],m=S.L.mv[S.ply].m,first=S.ply===(z.u?0:1);S.hl=(S.hl||0)+1;
+  if(S.hl===1){ui();coach(`Hint · ${z.th}`,first&&TIP[z.th]?TIP[z.th][0]:'Keep forcing: look for checks, captures and threats that continue the attack.');return}
+  if(S.hl===2){ui();const p=S.L.pos[S.ply].b[m.from].toUpperCase();ANN.key=annKey();ANN.circles.clear();ANN.circles.set(m.from,'g');annDraw();
+    coach('Hint · the piece',`Move ${p==='K'?'the king':PCN[p]} on ${sqName(m.from)}. Where does it do the most damage?`);return}
+  S.showHint=true;ui();coach('Hint · the move','Follow the arrow — then read why it works.')}
 
 // ---- experimental generator ----
 const GEN=Object.assign({diff:'medium',side:'any',course:'any',theme:'any',len:'any',phase:'any',realistic:true,count:1},store.genOpts||{},{ws:[],iv:0,t0:0,agg:{},got:[]});
@@ -2777,7 +2821,7 @@ function pzSummary(){const z=PZ[S.pz],L=S.L,s0=z.u?0:1,me=userSide();
 function whyPanel(){const w=$('why'),pzDone=S.kind==='pz'&&(S.done||S.mode==='explore'),ex=S.mode==='explore';
   if(!pzDone&&!ex){w.classList.add('hide');return}
   const n=S.L.mv.length,upto=ex?n:n,me=userSide();
-  let h=`<h4>${S.kind==='pz'?'Why it works':'Move by move'}</h4>`;if(S.kind==='pz')h+=`<p class="sum">${pzSummary()}</p>`;
+  let h=`<h4>${S.kind==='pz'?'Why it works':'Move by move'}</h4>`;if(S.kind==='pz'){h+=`<p class="sum">${pzSummary()}</p>`;const tp=TIP[PZ[S.pz].th];if(tp){const th=PZ[S.pz].th;h+=`<p class="sum"><b>The pattern — ${th}:</b> ${tp[1].replace(new RegExp('^'+th.replace(/[-]/g,'\\-')+': ','i'),'').replace(/^./,c=>c.toUpperCase())}</p>`}}
   {const z=PZ[S.pz];if(S.kind==='pz'&&z&&/^l/.test(z.id||''))h+=`<p class="sum lsrc">From a real game${z.mv?` (move ${z.mv})`:''} · <a href="https://lichess.org/training/${z.id.slice(1)}" target="_blank" rel="noopener">see it on Lichess</a></p>`}
   for(let i=0;i<upto;i++){const cur=ex&&i===S.view-1;const tx=S.kind==='pz'&&i===0&&!PZ[S.pz].u?`The mistake — it allows ${S.L.mv[1].san}.`:XP(i);h+=`<button data-wv="${i+1}" class="${cur?'cur':''} ${S.L.pos[i].t===me?'me':''}"><b>${num(i)}${S.L.mv[i].san}</b><span>${tx}</span></button>`}
   w.innerHTML=h;w.classList.remove('hide');const c=w.querySelector('.cur');if(c){const t=c.offsetTop-w.offsetTop;if(t<w.scrollTop||t>w.scrollTop+w.clientHeight-40)w.scrollTop=t-w.clientHeight/2}}
@@ -3483,7 +3527,7 @@ function newerLine(x,y){
   return(x.due||0)>=(y.due||0)?x:y}
 // Puzzle stats: rating and streak from whichever side has solved more; attempts and solves combined.
 function mergePz(x,y){const[m,o]=(x.n||0)>=(y.n||0)?[x,y]:[y,x];
-  return Object.assign({},o,m,{att:Object.assign({},o.att,m.att),ok:Object.assign({},o.ok,m.ok),best:Math.max(x.best||0,y.best||0)})}
+  return Object.assign({},o,m,{att:Object.assign({},o.att,m.att),ok:Object.assign({},o.ok,m.ok),rv:Object.assign({},o.rv,m.rv),best:Math.max(x.best||0,y.best||0)})}
 function mergePlay(x,y){
   const games=uniqBy([...(y.games||[]),...(x.games||[])],g=>g&&(g.oc||g.at+'|'+(g.sans||'')),1e9).sort((p,q)=>(p.at||0)-(q.at||0)).slice(-60);
   return Object.assign({},y,x,{games,cur:'cur' in x?x.cur:(y.cur||null)})}

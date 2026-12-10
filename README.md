@@ -51,7 +51,10 @@ A Chessly-style chess trainer that runs entirely in the browser. **Learn the gam
 - **Phase filter:** *Opening*, *After the opening* (middlegame) or *Endgame*. The middlegame set also includes 36 puzzles mined with Stockfish from games continued out of the course lines (`tools/mine-middlegame.mjs`).
 - Puzzle rating (Elo-style), streaks, level and theme filters (mate in 1–5, forks, skewers, back rank, win material…).
 - Wrong move? The board **plays the opponent's best reply with an arrow and explains why it works**, then lets you try again.
-- "Why it works" summary after each puzzle, with material count and mating-pattern names.
+- "Why it works" summary after each puzzle, with material count and mating-pattern names, plus **the pattern** behind it (fork, pin, deflection…) in one sentence you can reuse in your own games.
+- **Hints in three steps:** first what to look for (the pattern's question, e.g. "which enemy piece has an important job?"), then which piece to move, then the arrow — so you still find most of it yourself.
+- **Missed puzzles come back** after 1 day, then 3 and 7 days, until you solve them cleanly; "Review missed" on the Puzzles page, and every third puzzle of a run is a due review.
+- **Weakest themes:** your solve rate per theme; the weakest ones are one tap away.
 - **Puzzle generator (experimental):** creates brand-new puzzles on your device, in Web Workers. You choose:
   - difficulty (Easy / Medium / Hard);
   - theme (mate in 1, mate in 2+, fork, hanging piece, win material);

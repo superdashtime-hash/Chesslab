@@ -21,7 +21,7 @@ function newerLine(x,y){
   return(x.due||0)>=(y.due||0)?x:y}
 // Puzzle stats: rating and streak from whichever side has solved more; attempts and solves combined.
 function mergePz(x,y){const[m,o]=(x.n||0)>=(y.n||0)?[x,y]:[y,x];
-  return Object.assign({},o,m,{att:Object.assign({},o.att,m.att),ok:Object.assign({},o.ok,m.ok),best:Math.max(x.best||0,y.best||0)})}
+  return Object.assign({},o,m,{att:Object.assign({},o.att,m.att),ok:Object.assign({},o.ok,m.ok),rv:Object.assign({},o.rv,m.rv),best:Math.max(x.best||0,y.best||0)})}
 function mergePlay(x,y){
   const games=uniqBy([...(y.games||[]),...(x.games||[])],g=>g&&(g.oc||g.at+'|'+(g.sans||'')),1e9).sort((p,q)=>(p.at||0)-(q.at||0)).slice(-60);
   return Object.assign({},y,x,{games,cur:'cur' in x?x.cur:(y.cur||null)})}
