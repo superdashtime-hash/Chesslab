@@ -88,6 +88,10 @@ After a game (or from any game in *Recent games*), **Game review** works like Ch
 - **“Played like ~rating”** for both sides. It compares the game with 26,000 rated Lichess rapid and classical games, using the average win chance lost per move in competitive positions. One game is a rough guide (typically within ~450 points), so the Play page also shows your average over your last 20 reviewed games (~300 points after 3 games, ~230 after 8). Ratings are on the Lichess scale. The estimate needs Stockfish; see `tools/lichess/README.md` for how it was calibrated;
 - each move is rated **Brilliant, Best, Excellent, Good, Book, Inaccuracy, Mistake, Miss or Blunder**, with a badge on the board, the engine's better move drawn as a green arrow and an explanation of both;
 - **◀ Key moment / Key moment ▶** jumps between blunders, mistakes, misses and brilliancies.
+- **Double-checked key moves:** after a quick pass (0.35 s per position), every move that seems to lose 5% or more is analysed again for 1.2 s. Tested on 40 rated Lichess games against Lichess's own evaluations, this cut false error flags by 20%, accuracy error from 8.5 to 7.6 points and raised move classes matching Lichess from 50% to 53% — about as precise as a 2.5 s search on every move;
+- **a short summary:** accuracy by phase (opening, middlegame, endgame), up to three key takeaways (hanging material, missed chances, a win not converted, weakest phase) and your three biggest mistakes with the better move;
+- **Retry:** replay any of your mistakes from that position and find a better move yourself; near-best moves count, with a hint after two tries;
+- each mistake explains the opponent's punishing reply (and whether they found it) and shows Stockfish's best line.
 
 ### 🛡️ Defence
 A tab organised by what your **opponent** plays: 37 popular openings, attacks and traps — as Black against 1.e4 (Scholar's mate attempts, the Fried Liver, Italian, Ruy Lopez, Scotch, Vienna, King's Gambit, centre gambits, Smith-Morra, Grand Prix — and White's attacks on your own defence: Caro-Kann Nd6# trap, Advance with h4 or g4, Fantasy, Panov; French Milner-Barry trap and Winawer Qg4; Dragon Yugoslav Attack; Pirc 150 Attack; Scandinavian Nd5 trick), as Black against 1.d4 and others (London/Jobava, Queen's Gambit, Colle/Stonewall, Blackmar-Diemer), and as White against Black's tricks (Englund, Blackburne Shilling, Albin/Lasker trap, Stafford, Budapest, Latvian, Fishing Pole, Siberian trap), and as White against Black's main defences (Caro-Kann, French, Sicilian Dragon, King's Indian, Pirc/Modern).
@@ -276,7 +280,7 @@ Issues and pull requests are welcome — especially opening-theory corrections, 
 
 - Bot ratings are approximate. Levels below ~1400 come from the built-in engine with tuned noise and blunder rates. Above that, the Elo → Stockfish skill mapping is an estimate, not calibrated against rated players. Stockfish is © the Stockfish authors and licensed under GPL-3.0. It's bundled unmodified in `vendor/stockfish/` with its licence and a link to its source, and runs as a separate Web Worker. The rest of Chess Lab is MIT.
 
-- Game Review classifications use win-chance thresholds similar to Chess.com's but aren't identical to them; a quick engine search per position (about 0.35–0.45 s) can disagree with a deep one. Without Stockfish, the built-in engine's evaluations are noticeably weaker.
+- Game Review classifications use win-chance thresholds similar to Chess.com's but aren't identical to them; a quick engine search per position (about 0.35 s, with a 1.2 s re-check of likely errors) can still disagree with a deep one. Without Stockfish, the built-in engine's evaluations are noticeably weaker.
 
 - Popularity stats come from the Lichess **masters** database (strong over-the-board games), fetched on 2026-11-30. Percentages are of the games covered by the eight most played replies. Club-level popularity can differ.
 

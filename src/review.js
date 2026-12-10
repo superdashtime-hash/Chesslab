@@ -4,7 +4,7 @@
 // pass re-checks the positions around every move that may have been an error, so verdicts and best moves are firmer.
 // The summary lists takeaways, accuracy by phase and your biggest mistakes, which you can retry on the board.
 const RV={on:false,ev:[],ev0:[],best:[],pv:[],cls:[],drop:[],drop0:[],acc:{},ph:{},n:0,done:false,gid:null,deep:null,retry:null};
-const QMS=350,DMS=1200,DCUT=3; // think time per position: first pass, deep re-check; re-check moves losing ≥ DCUT% (first pass)
+const QMS=350,DMS=1200,DCUT=5; // think time per position: first pass, deep re-check; re-check moves losing ≥ DCUT% (first pass)
 const WP=cp=>50+50*(2/(1+Math.exp(-0.00368208*cp))-1);              // win % for the side the eval is for
 const MACC=d=>Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*d)-3.1669)); // move accuracy from win% drop
 const CLS={brilliant:['Brilliant','!!','#1baca6'],best:['Best','★','#5c9d33'],excellent:['Excellent','!','#7bae4a'],good:['Good','✓','#93b55f'],
