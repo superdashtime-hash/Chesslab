@@ -112,7 +112,7 @@ function reviewPanel(){const el=$('review');document.body.classList.toggle('rvin
   if(RV.done&&RV.perf&&RV.perf[me]&&RV.perf[me].est!==undefined){const st=strengthEstimate();
     h+=`<p class="rvnote">“Played like” is a rough one-game guide (Lichess scale)${st?`; last ${st.n} games: <b>${perfShort(st)}</b> (${st.lo}–${st.hi})`:''}.</p>`}
   h+=`<svg id="rgraph" viewBox="0 0 400 90" preserveAspectRatio="none" role="img" aria-label="Evaluation graph"></svg>`;
-  h+='<div class="rvt">'+CORDER.filter(k=>cm[k]||co[k]).map(k=>`<div><b>${cm[k]||0}</b><span><span class="rvi" style="background:${CLS[k][2]}">${CLS[k][1]}</span>${CLS[k][0]}</span><b>${co[k]||0}</b></div>`).join('')+'</div>';
+  h+='<div class="rvt">'+CORDER.map(k=>`<div><b>${cm[k]||0}</b><span><span class="rvi" style="background:${CLS[k][2]}">${CLS[k][1]}</span>${CLS[k][0]}</span><b>${co[k]||0}</b></div>`).join('')+'</div>';
   h+='<div class="rvmoves">'+mv.map((x,i)=>{const c=RV.cls[i];return `${i%2===0?`<span class="rn">${i/2+1}.</span>`:''}<button data-rv="${i+1}" class="${S.view===i+1?'cur':''}">${c?`<span class="rvi" style="background:${CLS[c][2]}">${CLS[c][1]}</span>`:''}${x.san}</button>`}).join('')+'</div>';
   el.innerHTML=h;graph()}
 const BAD=['inaccuracy','mistake','miss','blunder'];
