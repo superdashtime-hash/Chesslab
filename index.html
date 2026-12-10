@@ -181,14 +181,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #rvbadge span{position:absolute;right:-9%;top:-9%;width:44%;height:44%;border-radius:50%;display:grid;place-items:center;color:#fff;font:800 clamp(9px,1.6vw,14px)/1 system-ui;box-shadow:0 1px 4px #0007;border:2px solid #fff;animation:rvpop .3s ease}
 @keyframes rvpop{from{transform:scale(0)}to{transform:scale(1)}}
 #review{margin:10px 0;padding:12px;border-radius:12px;background:var(--panel);display:grid;gap:10px}
-.rvhead{display:flex;justify-content:space-between;align-items:baseline}.rvhead h3{margin:0;font-size:16px}.rvhead span{font-size:12px;opacity:.7}
-.rvacc{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rvacc div{display:grid;justify-items:center;padding:8px;border-radius:10px;background:#0002}
-.rvacc b{font-size:26px;line-height:1.1}.rvacc small{font-size:11px;opacity:.7}
-#rgraph{width:100%;height:90px;border-radius:8px;cursor:pointer;display:block}
-.rvt{width:100%;border-collapse:collapse;font-size:13px}.rvt td{padding:3px 4px}.rvt td:first-child,.rvt td:last-child{width:32px;text-align:center;font-weight:700}
+.rvhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.rvhead h3{margin:0;font-size:16px}.rvhead span{font-size:12px;opacity:.7;text-align:right}
+.rvacc{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rvacc div{display:grid;justify-items:center;padding:6px;border-radius:10px;background:#0002}
+.rvacc b{font-size:22px;line-height:1.1}.rvacc small{font-size:11px;opacity:.7}
+#rgraph{width:100%;height:70px;border-radius:8px;cursor:pointer;display:block}
+.rvt{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:12.5px}.rvt>div{display:grid;grid-template-columns:22px 1fr 22px;align-items:center}.rvt b{text-align:center}.rving #moves{display:none}
 .rvt td:nth-child(2){display:flex;align-items:center;gap:8px}
 .rvi{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 3px;border-radius:9px;color:#fff;font:800 10px/1 system-ui;margin-right:4px;vertical-align:middle}
-.rvt .rvi{margin:0}
+.rvt .rvi{margin-right:4px}
 .rvmoves{display:grid;grid-template-columns:auto 1fr 1fr;gap:3px 6px;max-height:220px;overflow:auto;font-size:13px}
 .rvmoves .rn{opacity:.6;align-self:center}
 .rvmoves button{all:unset;cursor:pointer;padding:3px 6px;border-radius:6px;display:flex;align-items:center}
@@ -213,8 +213,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .lmsg{margin:0 0 12px;color:var(--acc);font-size:14px}.lmsg.ok{color:var(--ok)}.lmsg:empty{display:none}
 .lbl{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:4px 0 6px}
 #lout .ojoin{margin-bottom:12px}
-.recs{background:var(--panel);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
-.recs h3{font-size:17px}
+.recs{background:var(--panel);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.recs h3{font-size:15px}
 .rccard{margin-top:16px;background:var(--panel);border-radius:16px;padding:16px 18px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .rccard h3{font-size:17px;margin-bottom:4px}.rccard p{color:var(--mut);font-size:14px;max-width:52ch}.rccard .rcsub{color:var(--ink);margin-top:6px}
 .rcres .rcsub{font-size:14px;color:var(--mut)}.rcres .rcsub b{color:var(--ink)}.rcnote{font-size:12.5px;color:var(--mut);line-height:1.45}
@@ -224,10 +224,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .rclist button{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;text-align:left;padding:7px 10px;border-radius:10px;background:transparent;border:1px solid var(--line);color:var(--ink);font:inherit;font-size:13.5px;cursor:pointer}
 .rclist button.on{border-color:var(--acc);background:var(--accs)}.rclist .rvi{width:22px;height:22px;font-size:11px}
 .rcres .row{display:flex;gap:8px;flex-wrap:wrap}
-.rec{display:flex;flex-direction:column;gap:10px;align-items:flex-start;background:var(--bg);border-radius:12px;padding:12px 14px}
-.rec>div{width:100%}.rec small{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--acc)}
-.rec b{display:block;font:700 16px Archivo,sans-serif;margin:2px 0}.rec p{margin:0;font-size:14px;color:var(--mut)}
-.rec .btn{flex:none;min-height:40px}
+.rec{display:flex;gap:10px;align-items:center;background:var(--bg);border-radius:10px;padding:8px 10px}
+.rec>div{flex:1;min-width:0}.rec small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--acc)}
+.rec b{display:block;font:700 14px Archivo,sans-serif;margin:1px 0}.rec p{margin:0;font-size:12.5px;line-height:1.35;color:var(--mut)}
+.rec .btn{flex:none;min-height:34px;padding:6px 12px;font-size:13px}
 .lvb{display:inline-block;vertical-align:middle;font:700 12px Inter,sans-serif;padding:3px 9px;border-radius:99px;background:var(--acc);color:#fff;margin-left:6px}
 #ghost{--u:6px}
 @supports (width:1cqw){.board *,.mini *{--u:1cqw}}
@@ -257,12 +257,12 @@ dialog:not([open]){display:none}
 .ldel{margin-top:12px;border-top:1px solid var(--line);padding-top:14px}.ldel h3{font-size:18px}.ldel .muted{font-size:14px;margin:6px 0 12px}.ldel .inp{margin-bottom:10px}
 .btn.danger{background:#d32626;color:#fff}
 .lsrc{font-size:13px;color:var(--mut)}.lsrc a{color:inherit}
-.rvelo{display:block;margin-top:6px;font-size:12.5px;color:var(--mut)}.rvelo b{display:inline;font:700 14px Inter,sans-serif;color:var(--ink)}.rvelo i{display:block;font-style:normal;font-size:11.5px}
+.rvelo{display:block;margin-top:3px;font-size:12.5px;color:var(--mut)}.rvelo b{display:inline;font:700 14px Inter,sans-serif;color:var(--ink)}.rvelo i{display:block;font-style:normal;font-size:11.5px}
 .rvnote{margin:6px 0 0;font-size:12px;color:var(--mut)}
-.rvsum{display:grid;gap:8px;padding:10px 12px;border-radius:10px;background:#0002}.rvsum h4{margin:2px 0 0;font-size:13.5px}
-.rvsum ul{margin:0;padding-left:18px;display:grid;gap:5px;font-size:13px;line-height:1.4}
-.rvph{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px}.rvph div{display:grid;justify-items:center;padding:6px;border-radius:8px;background:#0002}.rvph b{font-size:18px}.rvph small{font-size:11px;opacity:.75}
-.rvmk{display:grid;gap:6px}.rvmk>div{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;font-size:13px}.rvmk span{color:var(--mut)}.rvmk .btn{padding:5px 12px;min-height:0;font-size:12.5px}
+.rvsum{display:grid;gap:6px;padding:8px 10px;border-radius:10px;background:#0002}
+.rvsum ul{margin:0;padding-left:16px;display:grid;gap:2px;font-size:12.5px;line-height:1.35}
+.rvph{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mut)}.rvph b{color:var(--ink)}
+.rvmk{display:grid;gap:3px}.rvmk>div{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;font-size:12.5px}.rvmk span{color:var(--mut)}.rvmk .btn{padding:3px 10px;min-height:0;font-size:12px}
 .rvmk .lnk{all:unset;cursor:pointer;font-weight:700;display:flex;align-items:center}.rvmk .lnk:hover{text-decoration:underline}
 .guidebtn{align-self:flex-start;min-height:40px}
 .gwarn{margin:0;font-size:14px;color:var(--acc)}.gwarn:empty{display:none}
@@ -3248,7 +3248,7 @@ function deepPass(){classify();const want=new Set();
     evalPos(S.L.pos[i],r=>{if(!RV.on||RV.gid!==S.L)return;RV.ev[i]=r.v;RV.best[i]=r.m;RV.pv[i]=r.pv;RV.deep.k++;classify();reviewPanel();evBar();if(RV.deep.k%3===0)exCoach();setTimeout(step,0)},DMS)};
   step()}
 function finishReview(){RV.done=true;classify();perfRecord();ui();exCoach()}
-function stopReview(){RV.on=false;RV.retry=null;$('bwrap').classList.remove('rev');$('evbar').classList.add('hide');$('rvbadge').classList.add('hide');$('review').classList.add('hide')}
+function stopReview(){RV.on=false;document.body.classList.remove('rving');RV.retry=null;$('bwrap').classList.remove('rev');$('evbar').classList.add('hide');$('rvbadge').classList.add('hide');$('review').classList.add('hide')}
 function bookPlies(){const sans=S.L.mv.map(x=>x.san);let n=0;
   for(const c of COURSES)for(const l of c.lines){const t=l[1].trim().split(/\s+/);let k=0;while(k<t.length&&k<sans.length&&t[k]===sans[k])k++;if(k>n)n=k}
   return Math.min(n,20)}
@@ -3290,19 +3290,19 @@ function evBar(){const el=$('evbar');if(!RV.on){el.classList.add('hide');return}
   const v=RV.ev[S.view];const w=v===undefined?50:Math.abs(v)>=9000?(v>0?100:0):WP(capV(v));
   el.querySelector('i').style.height=(flip()?w:100-w)+'%';el.classList.toggle('fl',flip());
   el.querySelector('span').textContent=v===undefined?'…':fmtEv(v);el.querySelector('span').className=(v||0)>=0?'wv':'bv'}
-function reviewPanel(){const el=$('review');if(!RV.on){el.classList.add('hide');return}el.classList.remove('hide');
+function reviewPanel(){const el=$('review');document.body.classList.toggle('rving',RV.on);if(!RV.on){el.classList.add('hide');return}el.classList.remove('hide');
   const me=PL.user,op=me==='w'?'b':'w',mv=S.L.mv,bName=oppName();
   const cnt=s=>{const o={};mv.forEach((x,i)=>{if(S.L.pos[i].t===s&&RV.cls[i])o[RV.cls[i]]=(o[RV.cls[i]]||0)+1});return o};
   const cm=cnt(me),co=cnt(op),prog=Math.min(RV.ev0.length,RV.n),dp=RV.deep;
-  const status=RV.done?(PL.sfState==='ready'?'Stockfish 10 · key moves double-checked':'Built-in engine'):dp?`Double-checking key moves ${dp.k}/${dp.n}…`:`Analysing ${prog}/${RV.n}…`;
+  const status=RV.done?(PL.sfState==='ready'?'Stockfish 10 · double-checked':'Built-in engine'):dp?`Double-checking key moves ${dp.k}/${dp.n}…`:`Analysing ${prog}/${RV.n}…`;
   let h=`<div class="rvhead"><h3>Game Review</h3><span>${status}</span></div>`;
   if(!RV.done)h+=`<div class="bar"><s style="width:${dp?(dp.k/Math.max(1,dp.n)*100):(prog/RV.n*100)}%"></s></div>`;
   h+=`<div class="rvacc"><div><small>You</small><b>${RV.acc[me]??'–'}</b><small>accuracy</small>${perfHtml(me)}</div><div><small>${PL.opp?esc(PL.opp):bName+' '+PL.elo}</small><b>${RV.acc[op]??'–'}</b><small>accuracy</small>${perfHtml(op)}</div></div>`;
   if(RV.done)h+=summaryHtml();
   if(RV.done&&RV.perf&&RV.perf[me]&&RV.perf[me].est!==undefined){const st=strengthEstimate();
-    h+=`<p class="rvnote">“Played like” compares this game with 26,000 rated Lichess games (Lichess rating scale). One game is only a rough guide${st?` — over your last ${st.n} reviewed games you’ve played like <b>${perfShort(st)}</b> (likely ${st.lo}–${st.hi}).`:'; review a few more games for a steadier estimate.'}</p>`}
+    h+=`<p class="rvnote">“Played like” is a rough one-game guide (Lichess scale)${st?`; last ${st.n} games: <b>${perfShort(st)}</b> (${st.lo}–${st.hi})`:''}.</p>`}
   h+=`<svg id="rgraph" viewBox="0 0 400 90" preserveAspectRatio="none" role="img" aria-label="Evaluation graph"></svg>`;
-  h+='<table class="rvt"><tbody>'+CORDER.map(k=>`<tr><td>${cm[k]||0}</td><td><span class="rvi" style="background:${CLS[k][2]}">${CLS[k][1]}</span>${CLS[k][0]}</td><td>${co[k]||0}</td></tr>`).join('')+'</tbody></table>';
+  h+='<div class="rvt">'+CORDER.filter(k=>cm[k]||co[k]).map(k=>`<div><b>${cm[k]||0}</b><span><span class="rvi" style="background:${CLS[k][2]}">${CLS[k][1]}</span>${CLS[k][0]}</span><b>${co[k]||0}</b></div>`).join('')+'</div>';
   h+='<div class="rvmoves">'+mv.map((x,i)=>{const c=RV.cls[i];return `${i%2===0?`<span class="rn">${i/2+1}.</span>`:''}<button data-rv="${i+1}" class="${S.view===i+1?'cur':''}">${c?`<span class="rvi" style="background:${CLS[c][2]}">${CLS[c][1]}</span>`:''}${x.san}</button>`}).join('')+'</div>';
   el.innerHTML=h;graph()}
 const BAD=['inaccuracy','mistake','miss','blunder'];
@@ -3313,21 +3313,20 @@ const replyTo=i=>RV.best[i+1]&&S.L.pos[i+1]?RV.best[i+1]:null;
 function takeaways(){const me=PL.user,mv=S.L.mv,out=[],errs=myErrors(),big=errs.filter(i=>RV.drop[i]>=10);
   const hung=big.filter(i=>{const r=replyTo(i);return r&&r.cap&&PMAT[r.cap.toUpperCase()]}).length;
   const missed=mv.filter((x,i)=>S.L.pos[i].t===me&&RV.cls[i]==='miss').length;
-  if(!big.length&&!missed)out.push(errs.length?'No mistakes or blunders — only small inaccuracies. Well played.':'A clean game: no inaccuracies, mistakes or blunders.');
-  if(hung)out.push(`You left material to be won ${hung} time${hung>1?'s':''}. Before each move, check every capture your opponent will have — a quick “what can they take?” prevents most blunders.`);
-  if(missed)out.push(`You missed ${missed} chance${missed>1?'s':''} to punish your opponent’s mistake. When they slip, look at checks, captures and threats first.`);
+  if(!big.length&&!missed)out.push(errs.length?'No mistakes or blunders. Well played.':'A clean game: no errors at all.');
+  if(hung)out.push(`Left material hanging ${hung}×: before each move, ask “what can they take?”`);
+  if(missed)out.push(`Missed ${missed} chance${missed>1?'s':''} to punish a mistake: when they slip, look at checks, captures and threats.`);
   // a winning position that slipped away
   let peak=-1,pk=0;mv.forEach((x,i)=>{if(RV.ev[i+1]===undefined)return;const w=WP((me==='w'?1:-1)*RV.ev[i+1]);if(w>peak&&i>=RV.book){peak=w;pk=i}});
-  const r=PL.over&&PL.over.r;if(peak>=85&&r!==1)out.push(`You were winning after ${num(pk)}${mv[pk].san} (${fmtEv(me==='w'?RV.ev[pk+1]:-RV.ev[pk+1])} for you) but didn’t convert. When ahead, trade pieces, remove the opponent’s counterplay and avoid unnecessary risks.`);
+  const r=PL.over&&PL.over.r;if(peak>=85&&r!==1)out.push(`Winning after ${num(pk)}${mv[pk].san} (${fmtEv(me==='w'?RV.ev[pk+1]:-RV.ev[pk+1])}) but not converted: when ahead, trade pieces and cut counterplay.`);
   const ph=RV.ph[me]||{},nm={o:'opening',m:'middlegame',e:'endgame'},have=Object.keys(nm).filter(k=>ph[k]!=null);
-  if(have.length>=2){const lo=have.reduce((a,k)=>ph[k]<ph[a]?k:a),hi=have.reduce((a,k)=>ph[k]>ph[a]?k:a);if(ph[hi]-ph[lo]>=8)out.push(`Your weakest phase was the ${nm[lo]} (${ph[lo]}% accuracy, against ${ph[hi]}% in the ${nm[hi]}).`)}
-  return out.slice(0,4)}
-function summaryHtml(){const me=PL.user,ph=RV.ph[me]||{},errs=myErrors().slice(0,4);
-  let h='<div class="rvsum"><h4>Key takeaways</h4><ul>'+takeaways().map(t=>`<li>${t}</li>`).join('')+'</ul>';
+  if(have.length>=2){const lo=have.reduce((a,k)=>ph[k]<ph[a]?k:a),hi=have.reduce((a,k)=>ph[k]>ph[a]?k:a);if(ph[hi]-ph[lo]>=8)out.push(`Weakest phase: the ${nm[lo]}.`)}
+  return out.slice(0,3)}
+function summaryHtml(){const me=PL.user,ph=RV.ph[me]||{},errs=myErrors().slice(0,3);
   const pb=[['o','Opening'],['m','Middlegame'],['e','Endgame']].filter(([k])=>ph[k]!=null);
-  if(pb.length)h+='<div class="rvph">'+pb.map(([k,t])=>`<div><small>${t}</small><b>${ph[k]}</b></div>`).join('')+'</div>';
-  if(errs.length){h+='<h4>Your biggest mistakes</h4><div class="rvmk">'+errs.map(i=>{const c=RV.cls[i],b=RV.best[i];
-      return `<div><button class="lnk" data-rv="${i+1}"><span class="rvi" style="background:${CLS[c][2]}">${CLS[c][1]}</span>${num(i)}${S.L.mv[i].san}</button><span>−${Math.round(RV.drop[i])}%${b?` · best ${esc(toSan(S.L.pos[i],b))}`:''}</span><button class="btn" data-retry="${i}">Retry</button></div>`}).join('')+'</div>'}
+  let h='<div class="rvsum">'+(pb.length?'<div class="rvph">'+pb.map(([k,t])=>`<span>${t} <b>${ph[k]}</b></span>`).join('')+'</div>':'')+'<ul>'+takeaways().map(t=>`<li>${t}</li>`).join('')+'</ul>';
+  if(errs.length){h+='<div class="rvmk">'+errs.map(i=>{const c=RV.cls[i],b=RV.best[i];
+      return `<div><button class="lnk" data-rv="${i+1}"><span class="rvi" style="background:${CLS[c][2]}">${CLS[c][1]}</span>${num(i)}${S.L.mv[i].san}</button><span>−${Math.round(RV.drop[i])}%${b?` · ${esc(toSan(S.L.pos[i],b))}`:''}</span><button class="btn" data-retry="${i}">Retry</button></div>`}).join('')+'</div>'}
   return h+'</div>'}
 function graph(){const s=$('rgraph');if(!s)return;const n=S.L.pos.length,W=400,H=90,X=i=>n>1?i/(n-1)*W:0,Y=v=>H-(v===undefined?50:Math.abs(v)>=9000?(v>0?100:0):WP(capV(v)))/100*H;
   let d=`M0 ${H} `;for(let i=0;i<n;i++)if(RV.ev[i]!==undefined)d+=`L${X(i).toFixed(1)} ${Y(RV.ev[i]).toFixed(1)} `;
