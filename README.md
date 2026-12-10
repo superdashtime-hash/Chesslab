@@ -24,13 +24,17 @@ A Chessly-style chess trainer that runs entirely in the browser. **Learn the gam
 - **Top 5 replies from real games:** each course shows the opponent's five most played moves at its key branch point, with percentages and White/draw/Black results from the **Lichess masters database**, and every reply played in at least 1% of games has a line answering it.
 - Every line and course is **ranked by difficulty** (suggested Elo, Beginner → Expert) and lines are ordered easiest first.
 - **Learn** (guided with arrows), **Drill** (from memory) and **Explore** (step through) modes.
+- **Learning that sticks** (built on retrieval practice and spacing):
+  - **in chunks:** Learn shows about four of your moves with arrows, then you replay the line from the start *without* arrows before the next four are added;
+  - **recall right away:** after learning, you play the whole line once from memory. Only then is it scheduled;
+  - **trouble moves:** moves you've missed in drills are remembered; next time you get a “tricky one” reminder before them, and after you correct a mistake the coach explains why the move is played.
 - **Opening coach:**
   - a **guided tour** of each opening walks through its first moves in plain language, explains its plans, then lets you play the moves yourself;
   - when you play a different move, the coach says whether it's *also good*, *playable but less accurate*, *clearly worse*, or *loses something* (with the opponent's punishing reply);
   - **Why?** explains a move: what it does, what it stops, the plan, and what comes next.
   - **After the book** — for every course, a lesson on what to do once the main line runs out: what the position is about (king safety, open files, pawn weaknesses, majorities, development), a task to find a good move (any of Stockfish's top choices within 0.3 pawns counts), Stockfish's plan for the next moves to play yourself, and where it leads.
 - **Play it vs a bot:** practise any course in a real game. The bot answers with that course's lines, then plays on at your chosen strength.
-- **Spaced repetition** — perfect drills push a line further into the future (1 → 3 → 7 → 16 → 35 → 80 days); mistakes bring it back within minutes. One-tap "Review due".
+- **Spaced repetition** — perfect drills push a line further into the future (1 → 3 → 7 → 16 → 35 → 80 days). One slip drops it one step, more slips send it back to the start; either way it returns after 10 minutes, and getting it right then restores the gap. One-tap "Review due" mixes the due lines from all openings (interleaving).
 - **Shuffle** — random variations from whatever your filters show, or from one course.
 - **Move-by-move explanations** generated from the position (development, centre, pins, forks, discovered attacks, sacrifices, mate threats…).
 

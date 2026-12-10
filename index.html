@@ -333,7 +333,7 @@ dialog:not([open]){display:none}
 </section>
 <section id="home">
   <div class="top">
-    <div><h1>Openings</h1><p>Every major opening, ranked from beginner to expert. Learn each line on the board, then lock it in with spaced-repetition drills.</p></div>
+    <div><h1>Openings</h1><p>Every major opening, ranked from beginner to expert. Learn each line in small chunks, replay it from memory, then lock it in with spaced-repetition drills.</p></div>
     <div class="stats" id="stats"></div>
   </div>
   <div class="tools">
@@ -2421,7 +2421,7 @@ function home(){tab='open';setTabs();$('learnhome').classList.add('hide');$('pla
   $('study').classList.add('hide');$('pzhome').classList.add('hide');$('home').classList.remove('hide');
   let tot=0,lr=0,du=0;for(const c of COURSES)c.lines.forEach((l,i)=>{tot++;const s=stat(c,i);if(s!=='new')lr++;if(s==='due')du++});
   $('stats').innerHTML=`<div class="stat"><b>${COURSES.length}</b><span>openings</span></div><div class="stat"><b>${lr}/${tot}</b><span>lines learned</span></div><button class="btn pri" id="rev" ${du?'':'disabled'}>Review ${du} due</button>`;
-  $('rev').onclick=()=>{const q=[];for(const c of COURSES)c.lines.forEach((l,i)=>{if(stat(c,i)==='due')q.push([c,i])});if(q.length){endShuffle();S.queue=q.slice(1);open(q[0][0],q[0][1],'drill')}};
+  $('rev').onclick=()=>{const q=[];for(const c of COURSES)c.lines.forEach((l,i)=>{if(stat(c,i)==='due')q.push([c,i])});if(q.length){endShuffle();q.splice(0,q.length,...deal(q));S.queue=q.slice(1);open(q[0][0],q[0][1],'drill')}};
   $('chips').innerHTML=[['all','All'],['w','White'],['e4','Black vs e4'],['d4','Black vs d4'],['tr','Traps']].map(([k,t])=>`<button class="chip" data-f="${k}" aria-pressed="${filter===k}">${t}</button>`).join('');
   $('lvl').innerHTML=[['all','All levels'],...TIERS.map((t,k)=>[String(k),t[2]])].map(([k,t])=>`<button class="chip" data-v="${k}" aria-pressed="${level===k}">${t}</button>`).join('');
   $('grpby').innerHTML=[['level','Difficulty'],['type','Opening type']].map(([k,t])=>`<button class="chip" data-g="${k}" aria-pressed="${groupBy===k}">${t}</button>`).join('');
@@ -2455,7 +2455,7 @@ $('shelf').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(
 // ---- board ----
 const board=$('board'),arrows=$('arrows'),ghost=$('ghost');
 const cells=[];for(let d=0;d<64;d++){const e=document.createElement('div');e.className='sq';board.insertBefore(e,arrows);cells.push(e)}
-const S={kind:'open',pz:-1,failed:false,rated:false,delta:0,c:null,i:0,mode:'learn',L:null,ply:0,sel:-1,mist:0,wrong:0,lock:false,done:false,view:0,queue:[],showHint:false,timer:0,shuffle:null};
+const S={kind:'open',pz:-1,failed:false,rated:false,delta:0,c:null,i:0,mode:'learn',L:null,ply:0,sel:-1,mist:0,wrong:0,lock:false,done:false,view:0,queue:[],showHint:false,timer:0,shuffle:null,lf:0,ce:0,recall:false,missed:new Set(),clean:new Set(),fb:''};
 const flip=()=>S.c&&S.c.side==='b';
 const disp=s=>flip()?63-s:s;
 function curPos(){return S.L.pos[S.mode==='explore'?S.view:S.ply]}
@@ -2505,20 +2505,34 @@ function clearFx(){for(const a of fx.getAnimations({subtree:true}))a.cancel();fx
 
 // ---- study flow ----
 const userSide=()=>S.c.side;
-function open(c,i,mode){S.kind='open';setStudy();S.c=c;S.i=i;S.mode=mode||S.mode;S.L=P(c,i);
+function open(c,i,mode){S.kind='open';S.recall=false;setStudy();S.c=c;S.i=i;S.mode=mode||S.mode;S.L=P(c,i);
   $('home').classList.add('hide');$('pzhome').classList.add('hide');$('study').classList.remove('hide');window.scrollTo(0,0);
   $('cname').textContent=c.name;$('cdesc').textContent=c.desc;
   $('lsel').innerHTML=c.ord.map((k,j)=>`<option value="${k}">${j+1}. ${c.lines[k][4]?'↳ ':''}${c.lines[k][0]} (~${c.lines[k][3]})</option>`).join('');
   restart()}
-function restart(){clearTimeout(S.timer);clearFx();S.preview=null;S.ply=0;S.view=S.mode==='explore'?S.L.mv.length:0;S.sel=-1;S.mist=0;S.wrong=0;S.done=false;S.lock=false;S.showHint=S.mode==='learn';
+function restart(){clearTimeout(S.timer);clearFx();S.preview=null;S.ply=0;S.view=S.mode==='explore'?S.L.mv.length:0;S.sel=-1;S.mist=0;S.wrong=0;S.done=false;S.lock=false;S.lf=0;S.ce=S.kind==='open'&&S.mode==='learn'?chunkEnd(0):0;S.missed=new Set();S.clean=new Set();S.fb='';S.showHint=hintOn();
   $('lsel').value=S.i;for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.m===S.mode);
   if(S.mode==='explore'){S.view=0;exCoach()}
   ui();if(S.mode!=='explore')step()}
+// Learning in chunks: about four of your moves at a time with arrows; then the line is replayed from the
+// start without arrows before the next chunk. Recalling what you just saw is what moves it into memory.
+const CHUNK=4;
+function chunkEnd(from){const L=S.L,n=L.mv.length,me=userSide();let k=0,end=n;
+  for(let p=from;p<n;p++)if(L.pos[p].t===me&&++k===CHUNK){end=p+1;break}
+  if(end<n){let rest=0;for(let p=end;p<n;p++)if(L.pos[p].t===me)rest++;if(rest<=1)end=n}
+  return end}
+// arrows in Learn mode only for moves you haven't seen yet in this session (or after a wrong try)
+const hintOn=()=>S.mode==='learn'?(S.kind!=='open'||S.ply>=S.lf||S.wrong>=1):S.wrong>=2;
+function chunkPause(){const me=userSide(),seen=S.L.pos.slice(0,S.ply).filter(p=>p.t===me).length;
+  S.lock=true;S.showHint=false;ui();
+  coach('Now from the start — no arrows',`You’ve seen ${seen} of your moves. Replay them from memory, then you’ll learn the next ones.`,1);
+  S.timer=setTimeout(()=>{S.lf=S.ce;S.ce=chunkEnd(S.lf);clearFx();S.ply=0;S.sel=-1;S.wrong=0;S.lock=false;ui();step()},1900)}
 function step(){
+  if(S.kind==='open'&&S.mode==='learn'&&S.ce&&S.ply===S.ce&&S.ply<S.L.mv.length){chunkPause();return}
   if(S.ply>=S.L.mv.length){finish();return}
   const pos=S.L.pos[S.ply];
-  if(pos.t!==userSide()){S.lock=true;S.showHint=false;ui();S.timer=setTimeout(()=>{animMove(S.L.mv[S.ply].m,S.L.pos[S.ply]);S.ply++;S.lock=false;S.wrong=0;S.showHint=S.mode==='learn';ui();step()},S.ply===0?(S.kind==='pz'?900:350):550);return}
-  S.lock=false;S.showHint=S.mode==='learn'||S.wrong>=2;
+  if(pos.t!==userSide()){S.lock=true;S.showHint=false;ui();S.timer=setTimeout(()=>{animMove(S.L.mv[S.ply].m,S.L.pos[S.ply]);S.ply++;S.lock=false;S.wrong=0;S.showHint=hintOn();ui();step()},S.ply===0?(S.kind==='pz'?900:350):550);return}
+  S.lock=false;S.showHint=hintOn();
   const san=S.L.mv[S.ply].san;
   const ln=S.c.lines[S.i],isDev=S.kind==='open'&&ln[4]==='s',atDev=isDev&&S.ply-1===ln[5],devTxt=atDev?`${COL(S.L.pos[S.ply-1].t)} played ${num(S.ply-1)}${S.L.mv[S.ply-1].san} instead of the main line ${num(S.ply-1)}${ln[6]}. `:'';
   const popTxt=popNote();
@@ -2528,25 +2542,40 @@ function step(){
     else if(S.wrong)coach('Not quite',S.wrong>=2?'Follow the arrow.':'Look for checks, captures and threats.');
     else if(first)coach(`Find the best move for ${col}`,z.th.startsWith('Mate')?z.th+'.':'Win material — '+z.th.toLowerCase()+'.');
     else coach('Good move — keep going',`${S.L.mv[S.ply-2].san}: ${lc(XP(S.ply-2))} ${opp}Find the follow-up.`)}
+  else if(S.mode==='learn'&&S.ply<S.lf)coach(S.wrong?'Not quite':'From memory',S.wrong?`Follow the arrow — ${num(S.ply)}${san}: ${lc(XP(S.ply))}`:opp+'Which move did you just learn here?');
   else if(S.mode==='learn')coach(atDev?'They deviated!':S.ply<2?ln[0]+' · '+TIERS[tier(ln[3])][2]+' ~'+ln[3]:'Your move',(S.ply<2?(isDev?`Follows the main line until ${ln[5]%2?'Black':'White'}\u2019s move ${Math.floor(ln[5]/2)+1} — then the opponent goes their own way. `:ln[2]?ln[2]+' ':''):'')+(atDev?devTxt+(ln[2]||'')+' ':opp+popTxt)+`Now play ${num(S.ply)}${san}: ${lc(XP(S.ply))}`);
-  else if(atDev&&!S.wrong)coach('They deviated!',devTxt+popTxt+'What\u2019s the best answer?');
-  else coach(S.wrong?'Not this line':'Your move',S.wrong?(S.wrong>=2?`Follow the arrow — ${num(S.ply)}${san}: ${lc(XP(S.ply))}`:'Try again — think about the plan.'):(opp||'')+popTxt+'What does the repertoire play here?');
+  else if(atDev&&!S.wrong)coach('They deviated!',fbTake()+devTxt+popTxt+'What\u2019s the best answer?');
+  else if(!S.wrong&&S.kind==='open'&&trouble(S.ply))coach('Your move — a tricky one',fbTake()+opp+popTxt+`You’ve missed this move ${trouble(S.ply)}× before. What’s the idea here?`);
+  else coach(S.wrong?'Not this line':'Your move',S.wrong?(S.wrong>=2?`Follow the arrow — ${num(S.ply)}${san}: ${lc(XP(S.ply))}`:'Try again — think about the plan.'):fbTake()+(opp||'')+popTxt+'What does the repertoire play here?');
   ui()}
 const num=p=>Math.floor(p/2)+1+(p%2?'… ':'. ');
+// moves of this line you've got wrong in past drills (count), and the explanation shown after you correct one
+const trouble=p=>{const r=S.c&&store[key(S.c,S.i)];return r&&r.m&&r.m[p]||0};
+const fbTake=()=>{const f=S.fb;S.fb='';return f?'✓ '+f+' ':''};
 function tryMove(m,dragged){
   if(S.done||S.lock||S.mode==='explore')return;
   if(S.kind==='lesson'){lessonMove(m,dragged);return}
   const exp=S.L.mv[S.ply].m;S.sel=-1;
   if(S.kind==='pz'&&S.ply===S.L.mv.length-1&&(m.from!==exp.from||m.to!==exp.to)){const n=make(S.L.pos[S.ply],m);if(inCheck(n,n.t)&&!legal(n).length&&PZ[S.pz].th.startsWith('Mate')){S.L={pos:S.L.pos.slice(0,S.ply+1).concat([n]),mv:S.L.mv.slice(0,S.ply).concat([{m,san:toSan(S.L.pos[S.ply],m)}])};m=S.L.mv[S.ply].m;return tryMove(m,dragged)}}
-  if(m.from===exp.from&&m.to===exp.to&&(m.promo||'')===(exp.promo||'')){animMove(m,S.L.pos[S.ply],{noSlide:dragged});S.ply++;S.wrong=0;S.ref=null;flash(m.to,'good');badge(m.to,1);ui();step()}
+  if(m.from===exp.from&&m.to===exp.to&&(m.promo||'')===(exp.promo||'')){if(S.kind==='open'&&S.mode==='drill'){if(S.wrong||S.showHint)S.fb=`${num(S.ply)}${S.L.mv[S.ply].san} — ${lc(XP(S.ply))}`;else S.clean.add(S.ply)}animMove(m,S.L.pos[S.ply],{noSlide:dragged});S.ply++;S.wrong=0;S.ref=null;flash(m.to,'good');badge(m.to,1);ui();step()}
   else if(S.kind==='pz'){pzFail();S.wrong++;S.mist++;wrongPreview(m,dragged)}
-  else{S.wrong++;S.mist++;flash(m.from,'bad');badge(m.from,0);board.classList.remove('shake');void board.offsetWidth;board.classList.add('shake');step()}
+  else{if(S.mode==='drill')S.missed.add(S.ply);S.wrong++;S.mist++;flash(m.from,'bad');badge(m.from,0);board.classList.remove('shake');void board.offsetWidth;board.classList.add('shake');step()}
 }
-function finish(){if(S.kind==='pz'){pzFinish();return}S.done=true;S.showHint=false;setTimeout(()=>confetti(S.mode==='learn'?36:S.mist===0?80:0),260);if(S.shuffle){S.shuffle.done++;if(S.mode==='drill'&&S.mist===0)S.shuffle.perfect++}const k=key(S.c,S.i),r=store[k]||{s:0};
-  if(S.mode==='learn'){r.s=Math.max(r.s,1);r.due=Date.now()+DAY;coach('Line learned!','Next step: drill it from memory. It will come up for review tomorrow.',1)}
-  else{if(S.mist===0){r.s=Math.min((r.s||0)+1,IV.length-1);r.due=Date.now()+IV[r.s]*DAY;coach('Perfect recall!',`Next review in ${IV[r.s]} day${IV[r.s]>1?'s':''}.`,1)}
-    else{r.s=1;r.due=Date.now()+6e5;coach('Line complete',`${S.mist} mistake${S.mist>1?'s':''}. It’s back in your review queue — try again soon.`,1)}}
-  r.t=Date.now();store[k]=r;save();ui()}
+function finish(){if(S.kind==='pz'){pzFinish();return}S.done=true;S.showHint=false;
+  if(S.mode==='learn'){setTimeout(()=>confetti(24),260);coach('Line learned — now once from memory','Play the whole line without arrows. Recalling it right away is what makes it stick.',1);ui();
+    S.timer=setTimeout(()=>{S.mode='drill';S.recall=true;restart()},2000);return}
+  setTimeout(()=>confetti(S.mist===0?80:0),260);if(S.shuffle){S.shuffle.done++;if(S.mist===0)S.shuffle.perfect++}
+  const k=key(S.c,S.i),r=store[k]||{s:0},now=Date.now(),days=d=>`${d} day${d>1?'s':''}`;
+  const m=r.m||{};for(const p of S.missed)m[p]=(m[p]||0)+1;for(const p of S.clean)if(m[p]&&--m[p]<=0)delete m[p];
+  if(Object.keys(m).length)r.m=m;else delete r.m;
+  const tr=Object.keys(m).length?` Tricky moves: ${Object.keys(m).map(Number).sort((a,b)=>a-b).map(p=>num(p)+S.L.mv[p].san).join(', ')} — you’ll get a reminder before them.`:'';
+  if(S.recall){S.recall=false;r.s=Math.max(r.s||0,1);
+    if(S.mist===0){r.re=0;r.due=now+IV[r.s]*DAY;coach('Locked in!',`You played the whole line from memory. Next review in ${days(IV[r.s])} — each review you get right makes the gap longer.`,1)}
+    else{r.re=1;r.due=now+6e5;coach('Nearly there',`${S.mist} slip${S.mist>1?'s':''}. The line comes back in 10 minutes — a short gap and another recall is how it moves into long-term memory.${tr}`,1)}}
+  else if(S.mist===0){if(r.re)r.re=0;else r.s=Math.min((r.s||0)+1,IV.length-1);r.due=now+IV[r.s]*DAY;coach('Perfect recall!',`Next review in ${days(IV[r.s])}.${tr}`,1)}
+  else{r.s=S.mist===1?Math.max(1,(r.s||1)-1):1;r.re=1;r.due=now+6e5;
+    coach('Line complete',`${S.mist===1?'One slip — the line drops one step':S.mist+' mistakes — back to the start of the schedule'}. It returns in 10 minutes; get it right then and the next gap is ${days(IV[r.s])}.${tr}`,1)}
+  r.t=now;store[k]=r;save();ui()}
 function coach(h,p,ok){const c=$('coach'),ch=$('ch').textContent!==h||$('cp').textContent!==p;$('ch').textContent=h;$('cp').textContent=p;c.classList.toggle('ok',!!ok);if(ch){c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop')}}
 function ui(){if(S.kind==='lesson'){lessonUI();return}
   drawBoard();const n=S.L.mv.length,at=S.mode==='explore'?S.view:S.ply;
@@ -2560,6 +2589,7 @@ function ui(){if(S.kind==='lesson'){lessonUI();return}
   if(S.kind==='pz'&&S.preview)a=`<button class="btn pri" id="a-try">Try again</button><button class="btn" id="a-hint">Hint</button><button class="btn" id="a-sol">Solution</button>`;
   else if(S.kind==='pz'&&S.mode!=='explore')a=S.done?`<button class="btn" id="a-re">Retry</button><button class="btn" id="a-an">Analyse</button><button class="btn pri" id="a-pz">${PZ[S.pz]&&PZ[S.pz].gen?'Generate another →':'Next puzzle →'}</button>`:`<button class="btn" id="a-hint" ${S.showHint?'disabled':''}>Hint</button><button class="btn" id="a-sol">Solution</button>`;
   else if(S.mode==='explore')a=(S.kind==='pz'?`<button class="btn pri" id="a-pz">Next →</button>`:'')+`<div class="navg"><button class="btn" id="a-first" aria-label="First move">⏮</button><button class="btn" id="a-prev" aria-label="Previous move">◀</button><button class="btn" id="a-next" aria-label="Next move">▶</button><button class="btn" id="a-end" aria-label="Last move">⏭</button></div>`;
+  else if(S.done&&S.kind==='open'&&S.mode==='learn')a=`<button class="btn pri" id="a-drill">Start now</button>`;
   else if(S.done&&S.shuffle)a=(S.mode==='learn'?`<button class="btn" id="a-drill">Drill it now</button>`:'')+`<button class="btn pri" id="a-sh">Next random →</button>`;
   else if(S.done){if(S.queue.length)a=`<button class="btn pri" id="a-q">Next review (${S.queue.length})</button>`;
     else a=(S.mode==='learn'?`<button class="btn pri" id="a-drill">Drill this line</button>`:`<button class="btn" id="a-re">Again</button>`)+(last?'':`<button class="btn${S.mode==='learn'?'':' pri'}" id="a-nl">Next line →</button>`)}
@@ -2571,9 +2601,9 @@ function ui(){if(S.kind==='lesson'){lessonUI();return}
 }
 $('acts').addEventListener('click',e=>{const id=e.target.id;
   if(id==='a-try')tryAgain();
-  if(id==='a-hint'){if(S.preview)tryAgain(true);if(S.kind==='pz')pzFail();S.showHint=true;S.mist+=S.mode==='drill'?1:0;ui()}
+  if(id==='a-hint'){if(S.preview)tryAgain(true);if(S.kind==='pz')pzFail();S.showHint=true;if(S.mode==='drill'){S.mist++;if(S.kind==='open')S.missed.add(S.ply)}ui()}
   if(id==='a-re')restart();
-  if(id==='a-drill'){S.mode='drill';restart()}
+  if(id==='a-drill'){S.recall=S.mode==='learn'&&S.kind==='open';S.mode='drill';restart()}
   if(id==='a-nl'){const n=S.c.ord[S.c.ord.indexOf(S.i)+1];open(S.c,n,S.mode==='drill'&&stat(S.c,n)==='new'?'learn':S.mode)}
   if(id==='a-sh')nextShuffle();
   if(id==='a-pz')nextPz();
@@ -2582,7 +2612,7 @@ $('acts').addEventListener('click',e=>{const id=e.target.id;
   if(id==='a-first')go(0);if(id==='a-prev')go(S.view-1);if(id==='a-next')go(S.view+1);if(id==='a-end')go(S.L.mv.length)});
 function go(v){v=Math.max(0,Math.min(S.L.mv.length,v));if(v===S.view+1)animMove(S.L.mv[S.view].m,S.L.pos[S.view]);else if(v===S.view-1)animMove(S.L.mv[v].m,S.L.pos[v],{back:1});else clearFx();S.view=v;S.sel=-1;if(S.mode==='explore')exCoach();ui()}
 $('moves').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b&&S.mode==='explore')go(+b.dataset.p+1)});
-$('modes').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){S.mode=b.dataset.m;S.queue=[];endShuffle();restart()}});
+$('modes').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){S.mode=b.dataset.m;S.recall=false;S.queue=[];endShuffle();restart()}});
 $('lines').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b){endShuffle();open(S.c,+b.dataset.l,S.mode)}});
 $('lsel').addEventListener('change',e=>{endShuffle();open(S.c,+e.target.value,S.mode)});
 $('lprev').onclick=()=>{endShuffle();const o=S.c.ord.indexOf(S.i);if(o>0)open(S.c,S.c.ord[o-1],S.mode)};$('lnext').onclick=()=>{endShuffle();const o=S.c.ord.indexOf(S.i);if(o<S.c.ord.length-1)open(S.c,S.c.ord[o+1],S.mode)};
