@@ -259,6 +259,11 @@ dialog:not([open]){display:none}
 .lsrc{font-size:13px;color:var(--mut)}.lsrc a{color:inherit}
 .rvelo{display:block;margin-top:6px;font-size:12.5px;color:var(--mut)}.rvelo b{display:inline;font:700 14px Inter,sans-serif;color:var(--ink)}.rvelo i{display:block;font-style:normal;font-size:11.5px}
 .rvnote{margin:6px 0 0;font-size:12px;color:var(--mut)}
+.rvsum{display:grid;gap:8px;padding:10px 12px;border-radius:10px;background:#0002}.rvsum h4{margin:2px 0 0;font-size:13.5px}
+.rvsum ul{margin:0;padding-left:18px;display:grid;gap:5px;font-size:13px;line-height:1.4}
+.rvph{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px}.rvph div{display:grid;justify-items:center;padding:6px;border-radius:8px;background:#0002}.rvph b{font-size:18px}.rvph small{font-size:11px;opacity:.75}
+.rvmk{display:grid;gap:6px}.rvmk>div{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;font-size:13px}.rvmk span{color:var(--mut)}.rvmk .btn{padding:5px 12px;min-height:0;font-size:12.5px}
+.rvmk .lnk{all:unset;cursor:pointer;font-weight:700;display:flex;align-items:center}.rvmk .lnk:hover{text-decoration:underline}
 .guidebtn{align-self:flex-start;min-height:40px}
 .gwarn{margin:0;font-size:14px;color:var(--acc)}.gwarn:empty{display:none}
 #gcourse{max-width:100%}
@@ -3185,8 +3190,11 @@ $('phist').addEventListener('click',e=>{const r=e.target.closest('[data-g]');if(
 
 // Chess Lab — Game Review (after a game in the Play tab, or from the recent-games list).
 // Every position is evaluated (Stockfish when it's loaded, otherwise the built-in engine), then each move gets
-// a win-chance drop, a classification and an accuracy score using Lichess's published formulas.
-const RV={on:false,ev:[],best:[],cls:[],drop:[],acc:{},n:0,done:false,gid:null};
+// a win-chance drop, a classification and an accuracy score using Lichess's published formulas. A second, deeper
+// pass re-checks the positions around every move that may have been an error, so verdicts and best moves are firmer.
+// The summary lists takeaways, accuracy by phase and your biggest mistakes, which you can retry on the board.
+const RV={on:false,ev:[],ev0:[],best:[],pv:[],cls:[],drop:[],drop0:[],acc:{},ph:{},n:0,done:false,gid:null,deep:null,retry:null};
+const QMS=350,DMS=1200,DCUT=3; // think time per position: first pass, deep re-check; re-check moves losing ≥ DCUT% (first pass)
 const WP=cp=>50+50*(2/(1+Math.exp(-0.00368208*cp))-1);              // win % for the side the eval is for
 const MACC=d=>Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*d)-3.1669)); // move accuracy from win% drop
 const CLS={brilliant:['Brilliant','!!','#1baca6'],best:['Best','★','#5c9d33'],excellent:['Excellent','!','#7bae4a'],good:['Good','✓','#93b55f'],
@@ -3209,32 +3217,49 @@ function eloFrom(x){const T=ELO_CAL,n=T.length;
 const CORDER=['brilliant','best','excellent','good','book','inaccuracy','mistake','miss','blunder'];
 const capV=v=>Math.max(-2000,Math.min(2000,v));
 function fmtEv(cp){if(Math.abs(cp)>=9000){const n=Math.max(1,Math.round((10000-Math.abs(cp))/2));return (cp>0?'':'-')+'M'+n}return (cp>0?'+':'')+(cp/100).toFixed(1)}
-// one engine evaluation: {v: centipawns for White, m: best move}
-function evalPos(P,cb){const L=legal(P);
-  if(!L.length){cb({v:inCheck(P,P.t)?(P.t==='w'?-10000:10000):0,m:null});return}
-  const fromSide=(v,m)=>cb({v:P.t==='w'?v:-v,m});
-  if(PL.sfState==='ready'){let last=0;const guard=setTimeout(()=>{PL.sf.onmessage=sfHandler;builtin()},6000);
-    PL.sf.onmessage=e=>{const s=String(e.data);const mc=s.match(/score (cp|mate) (-?\d+)/);if(mc)last=mc[1]==='cp'?+mc[2]:(+mc[2]>0?10000-+mc[2]*2:-10000-+mc[2]*2);
-      if(s.startsWith('bestmove')){clearTimeout(guard);PL.sf.onmessage=sfHandler;const u=s.split(' ')[1];fromSide(Math.max(-10000,Math.min(10000,last)),L.find(x=>uci(x)===u)||null)}};
-    PL.sf.postMessage('setoption name Skill Level value 20');PL.sf.postMessage('position fen '+toFen(P)+' 0 1');PL.sf.postMessage('go movetime 350');return}
+// one engine evaluation: {v: centipawns for White, m: best move, pv: Stockfish's line (UCI)}
+function evalPos(P,cb,ms){ms=ms||QMS;const L=legal(P);
+  if(!L.length){cb({v:inCheck(P,P.t)?(P.t==='w'?-10000:10000):0,m:null,pv:[]});return}
+  const fromSide=(v,m,pv)=>cb({v:P.t==='w'?v:-v,m,pv:pv||[]});
+  if(PL.sfState==='ready'){let last=null,bound=0,pv=[];const guard=setTimeout(()=>{PL.sf.onmessage=sfHandler;builtin()},ms+6000);
+    PL.sf.onmessage=e=>{const s=String(e.data);const mc=s.match(/score (cp|mate) (-?\d+)/);
+      if(mc){const v=mc[1]==='cp'?+mc[2]:(+mc[2]>0?10000-+mc[2]*2:-10000-+mc[2]*2);if(/ (lower|upper)bound/.test(s))bound=v;else{last=v;const p=s.match(/ pv (.+)$/);if(p)pv=p[1].trim().split(' ')}}
+      if(s.startsWith('bestmove')){clearTimeout(guard);PL.sf.onmessage=sfHandler;const u=s.split(' ')[1];fromSide(Math.max(-10000,Math.min(10000,last??bound)),L.find(x=>uci(x)===u)||null,pv)}};
+    PL.sf.postMessage('setoption name Skill Level value 20');PL.sf.postMessage('position fen '+toFen(P)+' 0 1');PL.sf.postMessage('go movetime '+ms);return}
   builtin();
   function builtin(){const w=worker();w.onmessage=e=>{const d=e.data;const v=Math.abs(d.v)>90000?(d.v>0?10000-(100000-d.v):-10000+(100000+d.v)):d.v;
-      fromSide(Math.max(-10000,Math.min(10000,v)),L.find(x=>x.from===d.from&&x.to===d.to&&(x.promo||null)===d.promo)||null)};
-    w.postMessage({analyse:true,P,ms:450})}}
+      fromSide(Math.max(-10000,Math.min(10000,v)),L.find(x=>x.from===d.from&&x.to===d.to&&(x.promo||null)===d.promo)||null,[])};
+    w.postMessage({analyse:true,P,ms:Math.max(450,ms)})}}
 let sfHandler=null;
-function startReview(){if(PL.sf)sfHandler=PL.sf.onmessage;RV.on=true;RV.done=false;RV.ev=[];RV.best=[];RV.cls=[];RV.drop=[];RV.acc={};RV.perf={};RV.gid=S.L;RV.n=S.L.pos.length;
+function startReview(){if(PL.sf)sfHandler=PL.sf.onmessage;RV.on=true;RV.done=false;RV.ev=[];RV.ev0=[];RV.best=[];RV.pv=[];RV.cls=[];RV.drop=[];RV.drop0=[];RV.acc={};RV.ph={};RV.perf={};RV.deep=null;RV.retry=null;RV.gid=S.L;RV.n=S.L.pos.length;
   RV.book=bookPlies();S.mode='explore';S.done=true;S.view=Math.min(1,S.L.mv.length);$('bwrap').classList.add('rev');ui();exCoach();
-  let i=0;const step=()=>{if(!RV.on||RV.gid!==S.L)return;if(i>=RV.n){RV.done=true;classify();perfRecord();ui();exCoach();return}
-    evalPos(S.L.pos[i],r=>{if(!RV.on||RV.gid!==S.L)return;RV.ev[i]=r.v;RV.best[i]=r.m;i++;classify();reviewPanel();evBar();if(i%4===0||i===RV.n)exCoach();setTimeout(step,0)})};
+  let i=0;const step=()=>{if(!RV.on||RV.gid!==S.L)return;if(i>=RV.n){deepPass();return}
+    evalPos(S.L.pos[i],r=>{if(!RV.on||RV.gid!==S.L)return;RV.ev[i]=RV.ev0[i]=r.v;RV.best[i]=r.m;RV.pv[i]=r.pv;i++;classify();reviewPanel();evBar();if(i%4===0||i===RV.n)exCoach();setTimeout(step,0)})};
   if(useSF(3000)&&PL.sfState==='idle')sfInit();
   const wait=Date.now();const go0=()=>{if(PL.sfState==='loading'&&Date.now()-wait<6000)return setTimeout(go0,150);if(PL.sf)sfHandler=PL.sf.onmessage;step()};go0()}
-function stopReview(){RV.on=false;$('bwrap').classList.remove('rev');$('evbar').classList.add('hide');$('rvbadge').classList.add('hide');$('review').classList.add('hide')}
+// second pass: every move that may be an inaccuracy or worse (or a brilliancy) gets the positions before and after it
+// re-analysed for longer — a quick look often over- or under-states a loss, or picks a different best move
+function deepPass(){classify();const want=new Set();
+  S.L.mv.forEach((x,i)=>{if(i<RV.book||RV.drop[i]===undefined)return;if(RV.drop[i]>=DCUT||RV.cls[i]==='brilliant'){want.add(i);want.add(i+1)}});
+  const list=[...want].filter(i=>i<RV.n&&legal(S.L.pos[i]).length).sort((a,b)=>a-b);
+  if(PL.sfState!=='ready'||!list.length){finishReview();return}
+  RV.deep={n:list.length,k:0};reviewPanel();
+  const step=()=>{if(!RV.on||RV.gid!==S.L)return;if(RV.deep.k>=list.length){finishReview();return}const i=list[RV.deep.k];
+    evalPos(S.L.pos[i],r=>{if(!RV.on||RV.gid!==S.L)return;RV.ev[i]=r.v;RV.best[i]=r.m;RV.pv[i]=r.pv;RV.deep.k++;classify();reviewPanel();evBar();if(RV.deep.k%3===0)exCoach();setTimeout(step,0)},DMS)};
+  step()}
+function finishReview(){RV.done=true;classify();perfRecord();ui();exCoach()}
+function stopReview(){RV.on=false;RV.retry=null;$('bwrap').classList.remove('rev');$('evbar').classList.add('hide');$('rvbadge').classList.add('hide');$('review').classList.add('hide')}
 function bookPlies(){const sans=S.L.mv.map(x=>x.san);let n=0;
   for(const c of COURSES)for(const l of c.lines){const t=l[1].trim().split(/\s+/);let k=0;while(k<t.length&&k<sans.length&&t[k]===sans[k])k++;if(k>n)n=k}
   return Math.min(n,20)}
+// game phase of the position before ply i: endgame once little material is left, opening for the first 10 moves
+const PMAT={N:3,B:3,R:5,Q:9};
+function phaseOf(i){const m=S.L.pos[i].b.reduce((t,p)=>t+(p?PMAT[p.toUpperCase()]||0:0),0);return m<=26?'e':i<20?'o':'m'}
+const accOf=a=>a.length?Math.round((a.reduce((p,x)=>p+x,0)/a.length+a.length/a.reduce((p,x)=>p+1/Math.max(x,1),0))/2*10)/10:null;
 function classify(){const mv=S.L.mv;
   for(let i=0;i<mv.length;i++){if(RV.ev[i]===undefined||RV.ev[i+1]===undefined)continue;
     const sg=S.L.pos[i].t==='w'?1:-1,before=WP(sg*RV.ev[i]),after=WP(sg*RV.ev[i+1]),drop=Math.max(0,before-after);RV.drop[i]=drop;
+    if(RV.ev0[i+1]!==undefined)RV.drop0[i]=Math.max(0,WP(sg*RV.ev0[i])-WP(sg*RV.ev0[i+1]));
     const b=RV.best[i],isBest=b&&b.from===mv[i].m.from&&b.to===mv[i].m.to;
     let c;
     if(i<RV.book)c='book';
@@ -3242,11 +3267,12 @@ function classify(){const mv=S.L.mv;
     else if(drop<=2.5)c='excellent';else if(drop<=5)c='good';else if(drop<=10)c='inaccuracy';else if(drop<=20)c='mistake';else c='blunder';
     if((c==='mistake'||c==='inaccuracy'||c==='blunder')&&i>0&&RV.drop[i-1]>=10&&drop<20&&after<70)c='miss';
     RV.cls[i]=c}
-  for(const s of['w','b']){const a=[];mv.forEach((x,i)=>{if(S.L.pos[i].t===s&&RV.drop[i]!==undefined)a.push(RV.cls[i]==='book'?100:MACC(RV.drop[i]))});
+  for(const s of['w','b']){const a=[],ph={o:[],m:[],e:[]};mv.forEach((x,i)=>{if(S.L.pos[i].t===s&&RV.drop[i]!==undefined){const v=RV.cls[i]==='book'?100:MACC(RV.drop[i]);a.push(v);ph[phaseOf(i)].push(v)}});
     // Lichess-style blend of the arithmetic and harmonic means
-    RV.acc[s]=a.length?Math.round((a.reduce((p,x)=>p+x,0)/a.length+a.length/a.reduce((p,x)=>p+1/Math.max(x,1),0))/2*10)/10:null;
-    // "played like": win chance lost in competitive positions, outside the opening book
-    const d=[];mv.forEach((x,i)=>{if(S.L.pos[i].t===s&&i>=RV.book&&RV.drop[i]!==undefined&&Math.abs(RV.ev[i])<400)d.push(RV.drop[i])});
+    RV.acc[s]=accOf(a);RV.ph[s]={o:ph.o.length>=3?accOf(ph.o):null,m:ph.m.length>=3?accOf(ph.m):null,e:ph.e.length>=3?accOf(ph.e):null};
+    // "played like": win chance lost in competitive positions, outside the opening book. It uses the first-pass
+    // evaluations only, because that's what the calibration (APP_FIX) was fitted on.
+    const d=[];mv.forEach((x,i)=>{if(S.L.pos[i].t===s&&i>=RV.book&&RV.drop0[i]!==undefined&&Math.abs(RV.ev0[i])<400)d.push(RV.drop0[i])});
     const x=d.length?APP_FIX(d.reduce((p,x)=>p+x,0)/d.length):0;
     RV.perf=RV.perf||{};RV.perf[s]=PL.sfState!=='ready'?{n:d.length,noSF:true}:d.length>=8?Object.assign({n:d.length,x},eloFrom(x)):{n:d.length}}}
 // Remember each reviewed game's measure (your side) so several games can be averaged — much more reliable than one.
@@ -3267,16 +3293,42 @@ function evBar(){const el=$('evbar');if(!RV.on){el.classList.add('hide');return}
 function reviewPanel(){const el=$('review');if(!RV.on){el.classList.add('hide');return}el.classList.remove('hide');
   const me=PL.user,op=me==='w'?'b':'w',mv=S.L.mv,bName=oppName();
   const cnt=s=>{const o={};mv.forEach((x,i)=>{if(S.L.pos[i].t===s&&RV.cls[i])o[RV.cls[i]]=(o[RV.cls[i]]||0)+1});return o};
-  const cm=cnt(me),co=cnt(op),prog=Math.min(RV.ev.length,RV.n);
-  let h=`<div class="rvhead"><h3>Game Review</h3><span>${RV.done?(PL.sfState==='ready'?'Stockfish 10':'Built-in engine'):`Analysing ${prog}/${RV.n}…`}</span></div>`;
-  if(!RV.done)h+=`<div class="bar"><s style="width:${prog/RV.n*100}%"></s></div>`;
+  const cm=cnt(me),co=cnt(op),prog=Math.min(RV.ev0.length,RV.n),dp=RV.deep;
+  const status=RV.done?(PL.sfState==='ready'?'Stockfish 10 · key moves double-checked':'Built-in engine'):dp?`Double-checking key moves ${dp.k}/${dp.n}…`:`Analysing ${prog}/${RV.n}…`;
+  let h=`<div class="rvhead"><h3>Game Review</h3><span>${status}</span></div>`;
+  if(!RV.done)h+=`<div class="bar"><s style="width:${dp?(dp.k/Math.max(1,dp.n)*100):(prog/RV.n*100)}%"></s></div>`;
   h+=`<div class="rvacc"><div><small>You</small><b>${RV.acc[me]??'–'}</b><small>accuracy</small>${perfHtml(me)}</div><div><small>${PL.opp?esc(PL.opp):bName+' '+PL.elo}</small><b>${RV.acc[op]??'–'}</b><small>accuracy</small>${perfHtml(op)}</div></div>`;
+  if(RV.done)h+=summaryHtml();
   if(RV.done&&RV.perf&&RV.perf[me]&&RV.perf[me].est!==undefined){const st=strengthEstimate();
     h+=`<p class="rvnote">“Played like” compares this game with 26,000 rated Lichess games (Lichess rating scale). One game is only a rough guide${st?` — over your last ${st.n} reviewed games you’ve played like <b>${perfShort(st)}</b> (likely ${st.lo}–${st.hi}).`:'; review a few more games for a steadier estimate.'}</p>`}
   h+=`<svg id="rgraph" viewBox="0 0 400 90" preserveAspectRatio="none" role="img" aria-label="Evaluation graph"></svg>`;
   h+='<table class="rvt"><tbody>'+CORDER.map(k=>`<tr><td>${cm[k]||0}</td><td><span class="rvi" style="background:${CLS[k][2]}">${CLS[k][1]}</span>${CLS[k][0]}</td><td>${co[k]||0}</td></tr>`).join('')+'</tbody></table>';
   h+='<div class="rvmoves">'+mv.map((x,i)=>{const c=RV.cls[i];return `${i%2===0?`<span class="rn">${i/2+1}.</span>`:''}<button data-rv="${i+1}" class="${S.view===i+1?'cur':''}">${c?`<span class="rvi" style="background:${CLS[c][2]}">${CLS[c][1]}</span>`:''}${x.san}</button>`}).join('')+'</div>';
   el.innerHTML=h;graph()}
+const BAD=['inaccuracy','mistake','miss','blunder'];
+// your errors, worst first (by win chance lost)
+function myErrors(){return S.L.mv.map((x,i)=>i).filter(i=>S.L.pos[i].t===PL.user&&BAD.includes(RV.cls[i])).sort((a,b)=>RV.drop[b]-RV.drop[a])}
+// the opponent's best answer to move i (what made it a mistake), as a capture/threat
+const replyTo=i=>RV.best[i+1]&&S.L.pos[i+1]?RV.best[i+1]:null;
+function takeaways(){const me=PL.user,mv=S.L.mv,out=[],errs=myErrors(),big=errs.filter(i=>RV.drop[i]>=10);
+  const hung=big.filter(i=>{const r=replyTo(i);return r&&r.cap&&PMAT[r.cap.toUpperCase()]}).length;
+  const missed=mv.filter((x,i)=>S.L.pos[i].t===me&&RV.cls[i]==='miss').length;
+  if(!big.length&&!missed)out.push(errs.length?'No mistakes or blunders — only small inaccuracies. Well played.':'A clean game: no inaccuracies, mistakes or blunders.');
+  if(hung)out.push(`You left material to be won ${hung} time${hung>1?'s':''}. Before each move, check every capture your opponent will have — a quick “what can they take?” prevents most blunders.`);
+  if(missed)out.push(`You missed ${missed} chance${missed>1?'s':''} to punish your opponent’s mistake. When they slip, look at checks, captures and threats first.`);
+  // a winning position that slipped away
+  let peak=-1,pk=0;mv.forEach((x,i)=>{if(RV.ev[i+1]===undefined)return;const w=WP((me==='w'?1:-1)*RV.ev[i+1]);if(w>peak&&i>=RV.book){peak=w;pk=i}});
+  const r=PL.over&&PL.over.r;if(peak>=85&&r!==1)out.push(`You were winning after ${num(pk)}${mv[pk].san} (${fmtEv(me==='w'?RV.ev[pk+1]:-RV.ev[pk+1])} for you) but didn’t convert. When ahead, trade pieces, remove the opponent’s counterplay and avoid unnecessary risks.`);
+  const ph=RV.ph[me]||{},nm={o:'opening',m:'middlegame',e:'endgame'},have=Object.keys(nm).filter(k=>ph[k]!=null);
+  if(have.length>=2){const lo=have.reduce((a,k)=>ph[k]<ph[a]?k:a),hi=have.reduce((a,k)=>ph[k]>ph[a]?k:a);if(ph[hi]-ph[lo]>=8)out.push(`Your weakest phase was the ${nm[lo]} (${ph[lo]}% accuracy, against ${ph[hi]}% in the ${nm[hi]}).`)}
+  return out.slice(0,4)}
+function summaryHtml(){const me=PL.user,ph=RV.ph[me]||{},errs=myErrors().slice(0,4);
+  let h='<div class="rvsum"><h4>Key takeaways</h4><ul>'+takeaways().map(t=>`<li>${t}</li>`).join('')+'</ul>';
+  const pb=[['o','Opening'],['m','Middlegame'],['e','Endgame']].filter(([k])=>ph[k]!=null);
+  if(pb.length)h+='<div class="rvph">'+pb.map(([k,t])=>`<div><small>${t}</small><b>${ph[k]}</b></div>`).join('')+'</div>';
+  if(errs.length){h+='<h4>Your biggest mistakes</h4><div class="rvmk">'+errs.map(i=>{const c=RV.cls[i],b=RV.best[i];
+      return `<div><button class="lnk" data-rv="${i+1}"><span class="rvi" style="background:${CLS[c][2]}">${CLS[c][1]}</span>${num(i)}${S.L.mv[i].san}</button><span>−${Math.round(RV.drop[i])}%${b?` · best ${esc(toSan(S.L.pos[i],b))}`:''}</span><button class="btn" data-retry="${i}">Retry</button></div>`}).join('')+'</div>'}
+  return h+'</div>'}
 function graph(){const s=$('rgraph');if(!s)return;const n=S.L.pos.length,W=400,H=90,X=i=>n>1?i/(n-1)*W:0,Y=v=>H-(v===undefined?50:Math.abs(v)>=9000?(v>0?100:0):WP(capV(v)))/100*H;
   let d=`M0 ${H} `;for(let i=0;i<n;i++)if(RV.ev[i]!==undefined)d+=`L${X(i).toFixed(1)} ${Y(RV.ev[i]).toFixed(1)} `;
   const last=RV.ev.length-1;d+=`L${X(Math.max(0,last)).toFixed(1)} ${H} Z`;
@@ -3285,17 +3337,26 @@ function graph(){const s=$('rgraph');if(!s)return;const n=S.L.pos.length,W=400,H
     `<line x1="${X(S.view)}" x2="${X(S.view)}" y1="0" y2="${H}" stroke="#ff5a3c" stroke-width="1.6"/>`+dots}
 $('review').addEventListener('click',e=>{const b=e.target.closest('[data-rv]');if(b){go(+b.dataset.rv);return}
   const g=e.target.closest('#rgraph');if(g){const r=g.getBoundingClientRect(),n=S.L.pos.length;go(Math.round((e.clientX-r.left)/r.width*(n-1)))}});
-function reviewCoach(){const v=S.view;evBar();badgeAndArrow();reviewPanel();
-  if(v===0){const pm=RV.perf&&RV.perf[PL.user],pl=pm&&pm.est!==undefined?` Estimated playing strength: ${perfShort(pm)} (likely ${pm.lo}–${pm.hi}).`:'';coach('Game Review',RV.done?`Accuracy — you: ${RV.acc[PL.user]}%, ${oppName()}: ${RV.acc[PL.user==='w'?'b':'w']}%.${pl} Step through the moves or tap the graph. “Next key moment” jumps to the big swings.`:'Analysing the game… you can already step through the moves.');return}
-  const i=v-1,m=S.L.mv[i],c=RV.cls[i],who=S.L.pos[i].t===PL.user?'You':oppName(),b=RV.best[i],P=S.L.pos[i];
+// Stockfish's line from ply i, in SAN with move numbers (up to n plies)
+function pvText(i,n){const pv=RV.pv[i];if(!pv||!pv.length)return'';let P=S.L.pos[i];const out=[];
+  for(let k=0;k<Math.min(n,pv.length);k++){const m=legal(P).find(x=>uci(x)===pv[k]);if(!m)break;out.push((k===0||(i+k)%2===0?num(i+k):'')+toSan(P,m));P=make(P,m)}return out.join(' ')}
+function reviewCoach(){if(RV.retry)return;const v=S.view;evBar();badgeAndArrow();reviewPanel();
+  if(v===0){const pm=RV.perf&&RV.perf[PL.user],pl=pm&&pm.est!==undefined?` Estimated playing strength: ${perfShort(pm)} (likely ${pm.lo}–${pm.hi}).`:'';coach('Game Review',RV.done?`Accuracy — you: ${RV.acc[PL.user]}%, ${oppName()}: ${RV.acc[PL.user==='w'?'b':'w']}%.${pl} Read the takeaways below, step through the moves, or retry your biggest mistakes. “Key moment” jumps to the big swings.`:'Analysing the game… you can already step through the moves.');return}
+  const i=v-1,m=S.L.mv[i],c=RV.cls[i],mine=S.L.pos[i].t===PL.user,who=mine?'You':oppName(),b=RV.best[i],P=S.L.pos[i];
   if(!c){coach(`${num(i)}${m.san}`,'Analysing this move…');return}
   const evTxt=RV.ev[v]!==undefined?` Evaluation: ${fmtEv(RV.ev[v])}.`:'';
   const head=c==='book'?`${num(i)}${m.san} is a book move`:c==='best'?`${num(i)}${m.san} is the best move`:`${num(i)}${m.san} is ${['a','e','i','o','u'].includes(CLS[c][0][0].toLowerCase())?'an':'a'} ${CLS[c][0].toLowerCase()}`;
-  let why=lc(explain(P,m.m,S.L.mv[i-1]));if(['blunder','mistake','miss'].includes(c))why=why.replace(/offers the (\w+) as a sacrifice/,'hangs the $1');
+  let why=lc(explain(P,m.m,S.L.mv[i-1]));if(BAD.includes(c))why=why.replace(/offers the (\w+) as a sacrifice/,'hangs the $1');
   let body=`${who} played it: ${why}`;
   if(c==='book'&&PL.bookName)body+=` (${PL.bookName})`;
-  if(b&&!['best','book','brilliant'].includes(c)&&!(b.from===m.m.from&&b.to===m.m.to))body+=` Best was ${toSan(P,b)}: ${lc(explain(P,b,S.L.mv[i-1]))}`;
   if(RV.drop[i]!==undefined&&!['best','book','brilliant','excellent'].includes(c))body+=` It cost about ${Math.round(RV.drop[i])}% winning chances.`;
+  // what was wrong with it: the opponent's best answer, and whether they found it
+  const r=replyTo(i);if(r&&['mistake','blunder','miss'].includes(c)||(r&&c==='inaccuracy'&&r.cap)){const Q=S.L.pos[i+1],nx=S.L.mv[i+1],them=mine?oppName():'you';
+    const found=nx&&nx.m.from===r.from&&nx.m.to===r.to;
+    body+=` The problem: ${them} can answer ${num(i+1)}${toSan(Q,r)} — ${lc(explain(Q,r,m))}${found?(mine?' — and did.':' — and you did.'):nx?(mine?' Luckily they played '+nx.san+' instead.':' You played '+nx.san+' instead.'):''}`}
+  if(c==='miss'&&S.L.mv[i-1])body+=` ${mine?'Your opponent':'You'} had just erred with ${S.L.mv[i-1].san} — this was the moment to punish it.`;
+  if(b&&!['best','book','brilliant'].includes(c)&&!(b.from===m.m.from&&b.to===m.m.to)){const line=pvText(i,5);body+=` Best was ${toSan(P,b)}: ${lc(explain(P,b,S.L.mv[i-1]))}${line.includes(' ')?` Best line: ${line}.`:''}`}
+  if(mine&&BAD.includes(c)&&RV.done)body+=' Tap “Retry” to find a better move yourself.';
   coach(head,body+evTxt,c==='best'||c==='brilliant'||c==='excellent')}
 function badgeAndArrow(){const el=$('rvbadge'),v=S.view;if(!RV.on||v===0||!RV.cls[v-1]){el.classList.add('hide');return}
   const i=v-1,c=RV.cls[i],m=S.L.mv[i].m,[x,y]=xy(m.to);el.classList.remove('hide');el.style.left=((x-.5)/8*100)+'%';el.style.top=((y-.5)/8*100)+'%';
@@ -3304,6 +3365,38 @@ function badgeAndArrow(){const el=$('rvbadge'),v=S.view;if(!RV.on||v===0||!RV.cl
 function nextKey(dir){const n=S.L.mv.length;for(let k=S.view+dir;k>=1&&k<=n;k+=dir){const c=RV.cls[k-1];if(['blunder','mistake','miss','brilliant'].includes(c)){go(k);return}}}
 exCoach=(f=>function(){if(S.kind==='play'&&RV.on)return reviewCoach();f()})(exCoach);
 whyPanel=(f=>function(){if(S.kind==='play'&&RV.on){$('why').classList.add('hide');return}f()})(whyPanel);
+
+// ---- Retry: play your mistake's position again and look for a better move; Stockfish judges your try ----
+function retryStart(i){if(!RV.done||S.L.pos[i].t!==PL.user)return;clearFx();RV.retry={i,tries:0,ok:false};S.mode='retry';S.ply=i;S.view=i;S.done=false;S.lock=false;S.sel=-1;
+  ANN.arrows.clear();ANN.circles.clear();annDraw();$('rvbadge').classList.add('hide');evBar();
+  coach(`Retry move ${Math.floor(i/2)+1}`,`In the game you played ${S.L.mv[i].san} (${CLS[RV.cls[i]][0].toLowerCase()}, −${Math.round(RV.drop[i])}%). Find a better move. Look at checks, captures and threats — for both sides.`);ui()}
+function retryEnd(v){RV.retry=null;S.mode='explore';S.done=true;S.lock=false;S.sel=-1;S.view=v;S.ply=S.L.mv.length;ui();exCoach()}
+function retryMove(m){const R=RV.retry,i=R.i,P=S.L.pos[i],b=RV.best[i],san=toSan(P,m),sg=P.t==='w'?1:-1,before=WP(sg*RV.ev[i]);S.sel=-1;
+  const done=(drop,exact)=>{S.lock=false;R.tries++;
+    if(exact||drop<=2.5||drop<RV.drop[i]/3&&drop<=5){R.ok=true;S.done=true;flash(m.to,'good');badge(m.to,1);setTimeout(()=>{if(RV.retry!==R)return;ANN.arrows.clear();ANN.arrows.set(m.from+'-'+m.to,'g');if(b&&!exact)ANN.arrows.set(b.from+'-'+b.to,'b');annDraw()},0);
+      coach(exact?'Best move!':drop<=2.5?'Excellent — that works!':'Much better!',`${san}: ${lc(explain(P,m,S.L.mv[i-1]))}${exact?'':` It keeps your winning chances within ${Math.max(1,Math.round(drop))}% of the best${b?`; Stockfish’s first choice was ${toSan(P,b)} (blue arrow)`:''}.`}`,1)}
+    else{flash(m.from,'bad');badge(m.from,0);board.classList.remove('shake');void board.offsetWidth;board.classList.add('shake');
+      const same=m.from===S.L.mv[i].m.from&&m.to===S.L.mv[i].m.to;
+      coach('Not quite',same?'That’s the move you played in the game. Try something else.':`${san} loses about ${Math.round(drop)}% winning chances: ${lc(explain(P,m,S.L.mv[i-1]))}${R.tries>=2&&b?` Hint: look at your ${({P:'pawn',N:'knight',B:'bishop',R:'rook',Q:'queen',K:'king'})[b.p.toUpperCase()]||'pieces'}.`:' Try again.'}`)}
+    ui()};
+  if(b&&b.from===m.from&&b.to===m.to&&(b.promo||'')===(m.promo||'')){done(0,true);return}
+  if(m.from===S.L.mv[i].m.from&&m.to===S.L.mv[i].m.to){done(RV.drop[i],false);return}
+  S.lock=true;coach('Checking…',`Stockfish is looking at ${san}.`);ui();
+  evalPos(make(P,m),r=>{if(RV.retry!==R)return;done(Math.max(0,before-WP(sg*r.v)),false)},DMS)}
+tryMove=(f=>function(m,dragged){if(RV.retry&&S.kind==='play'){if(!S.lock&&!S.done)retryMove(m);return}return f(m,dragged)})(tryMove);
+playHook=(f=>function(){if(S.kind==='play'&&RV.retry){const R=RV.retry,E=myErrors(),nx=E[E.indexOf(R.i)+1];
+    $('pl').textContent='Retry';$('pr').textContent=`Move ${Math.floor(R.i/2)+1}`;
+    $('acts').innerHTML=(R.ok?'':`<button class="btn" id="g-rhint">Hint</button><button class="btn" id="g-rshow">Show best</button>`)+(R.ok&&nx!==undefined?`<button class="btn pri" id="g-rnext" data-i="${nx}">Next mistake →</button>`:'')+`<button class="btn${R.ok&&nx===undefined?' pri':''}" id="g-rback">Back to review</button>`;return}
+  f();if(S.kind==='play'&&S.mode==='explore'&&RV.on&&RV.done&&S.view>0){const i=S.view-1;if(S.L.pos[i].t===PL.user&&BAD.includes(RV.cls[i]))$('acts').insertAdjacentHTML('afterbegin','<button class="btn pri" id="g-retry">Retry this move</button>')}})(playHook);
+$('acts').addEventListener('click',e=>{if(S.kind!=='play'||!RV.on)return;const id=e.target.id,R=RV.retry;
+  if(id==='g-retry')retryStart(S.view-1);
+  if(!R)return;const i=R.i,b=RV.best[i];
+  if(id==='g-rback')retryEnd(i+1);
+  if(id==='g-rnext')retryStart(+e.target.dataset.i);
+  if(id==='g-rhint'&&b){ANN.circles.clear();ANN.circles.set(b.from,'g');annDraw();coach('Hint',`Look at the ${({P:'pawn',N:'knight',B:'bishop',R:'rook',Q:'queen',K:'king'})[b.p.toUpperCase()]} on ${sqName(b.from)}.`)}
+  if(id==='g-rshow'){const v=i+1;retryEnd(v)}});
+$('review').addEventListener('click',e=>{const r=e.target.closest('[data-retry]');if(r){e.stopPropagation();retryStart(+r.dataset.retry);window.scrollTo({top:0,behavior:'smooth'});return}
+  if(RV.retry&&e.target.closest('[data-rv],#rgraph')){RV.retry=null;S.mode='explore';S.done=true;S.ply=S.L.mv.length}},true);
 
 // Firebase project settings for accounts and online games (see "Accounts & online play" in the README).
 // Leave FIREBASE_CONFIG as null to run Chess Lab without sign-in or online play.

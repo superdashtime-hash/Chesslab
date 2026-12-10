@@ -19,5 +19,10 @@ export class SF10 {
   // the Play tab's call: Skill Level, then a fixed think time
   async move(fen, skill, ms) { this.send('setoption name Skill Level value ' + skill); this.send('position fen ' + fen); this.send('go movetime ' + ms);
     return (await this.wait((l) => l.startsWith('bestmove'))).split(' ')[1]; }
+  // Game review's call: full strength, a fixed think time; returns the last score (cp or mate, side to move) and PV per line
+  async analyse(fen, ms, multipv = 1) { this.send('setoption name Skill Level value 20'); this.send('setoption name MultiPV value ' + multipv);
+    const lines = {}, h = (l) => { const m = l.match(/ multipv (\d+) score (cp|mate) (-?\d+).* pv (.+)$/); if (m) lines[m[1]] = { cp: m[2] === 'cp' ? +m[3] : null, mate: m[2] === 'mate' ? +m[3] : null, pv: m[4].split(' ') }; };
+    this.ls.push(h); this.send('position fen ' + fen); this.send('go movetime ' + ms); await this.wait((l) => l.startsWith('bestmove'));
+    this.ls.splice(this.ls.indexOf(h), 1); return Object.keys(lines).sort((a, b) => a - b).map((k) => lines[k]); }
   quit() { this.w.terminate(); }
 }
