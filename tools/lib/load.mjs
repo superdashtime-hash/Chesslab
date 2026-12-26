@@ -19,15 +19,15 @@ const read = (f) => readFileSync(join(ROOT, f), 'utf8');
  * With { play: true } it loads the Play-tab engine (think, choose, evalPos).
  */
 export function load({ learn = false, generator = null, play = false } = {}) {
-  const files = [...CORE_FILES, ...(learn ? ['src/learn.js'] : []), ...(generator ? ['src/generator-worker.js'] : []), ...(play ? ['src/play-worker.js'] : [])];
+  const files = [...CORE_FILES, ...(learn ? ['src/lessons.js', 'src/theory.js', 'src/learn.js'] : []), ...(generator ? ['src/generator-worker.js'] : []), ...(play ? ['src/play-worker.js'] : [])];
   const stub = new Proxy(function () {}, { get: () => stub, apply: () => stub, set: () => true });
   const ctx = { console, Math, Date, JSON, Object, Array, Map, Set, String, Number, Error,
-    store: {}, $: () => stub, save() {}, glyph: () => '', postMessage: generator || (() => {}) };
+    store: {}, board: stub, $: () => stub, save() {}, glyph: () => '', postMessage: generator || (() => {}) };
   vm.createContext(ctx);
   const names = ['COURSES', 'PUZZLES', 'MASTER_STATS', 'startPos', 'legal', 'make', 'toSan', 'inCheck', 'gen', 'attacked',
     'GAP_LINES', 'parseLine', 'parseFrom', 'parseSan', 'fromFen', 'toFen', 'sqIdx', 'sqName',
     'gbest', 'gsearch', 'gqs', 'gmat', 'analyze', 'grate', 'gtheme', 'explain', 'refute', 'mateIn1'];
-  if (learn) names.push('LESSONS', 'LFLAT', 'goalOk', 'defend');
+  if (learn) names.push('LESSONS', 'LFLAT', 'goalOk', 'defend', 'lrGrade', 'lrDue', 'store');
   if (generator) names.push('onmessage', 'genAccept', 'genPool');
   if (play) names.push('think', 'choose', 'noisy', 'evalPos', 'bookMove');
   vm.runInContext(files.map(read).join('\n;\n') + `\n;this.__api={${names.join(',')}};`, ctx, { filename: 'chess-lab' });

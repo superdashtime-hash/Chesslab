@@ -6,6 +6,7 @@ function mergeProgress(a,b){a=a||{};b=b||{};const out={};
   for(const k of new Set([...Object.keys(a),...Object.keys(b)])){const x=a[k],y=b[k];
     if(x===undefined||x===null){out[k]=y;continue}if(y===undefined||y===null){out[k]=x;continue}
     if(k==='learn'&&isObj(x)&&isObj(y))out[k]=Object.assign({},y,x);
+    else if(k==='lr'&&isObj(x)&&isObj(y)){out[k]=Object.assign({},y);for(const id in x)out[k][id]=y[id]&&(y[id].t||0)>(x[id].t||0)?y[id]:x[id]}
     else if(k==='pz'&&isObj(x)&&isObj(y))out[k]=mergePz(x,y);
     else if(k==='play'&&isObj(x)&&isObj(y))out[k]=mergePlay(x,y);
     else if(k==='rcAns'&&Array.isArray(x)&&Array.isArray(y))out[k]=uniqBy([...y,...x],r=>r&&r.d+':'+r.k,1e9).sort((p,q)=>p.d-q.d).slice(-96);

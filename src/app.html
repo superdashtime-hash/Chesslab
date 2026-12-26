@@ -229,6 +229,24 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .rec>div{flex:1;min-width:0}.rec small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--acc)}
 .rec b{display:block;font:700 14px Archivo,sans-serif;margin:1px 0}.rec p{margin:0;font-size:12.5px;line-height:1.35;color:var(--mut)}
 .rec .btn{flex:none;min-height:34px;padding:6px 12px;font-size:13px}
+
+.lhero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;margin-bottom:26px}
+.lhc{display:flex;flex-wrap:wrap;align-items:center;gap:14px;background:var(--panel);border-radius:16px;padding:16px}.lhc.due1{background:var(--accs)}
+.lhc>div:not(.mini){flex:1 1 170px}.lhc .mini{width:84px;flex:none}.lhc h2{font-size:20px}.lhc p{margin:3px 0 0;font-size:15px}.lhc small{color:var(--mut);font-size:13px}.lhc .btn:not(.pri){background:var(--bg)}
+.ltracks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:8px}
+.ltracks button{display:flex;flex-direction:column;text-align:left;border:2px solid var(--line);background:none;border-radius:16px;padding:12px 14px}.ltracks button[aria-pressed=true]{border-color:var(--acc)}
+.ltracks b{font:700 17px/1.2 Archivo,sans-serif}.ltracks span{font-size:13px;color:var(--mut);margin-top:3px}.ltracks .bar{width:100%;margin-top:auto;flex:none;transform:translateY(-4px)}.ltracks span{margin-bottom:14px}.ltracks small{font-size:12px;color:var(--mut)}
+.lunit{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:10px 32px;padding:26px 0;border-bottom:1px solid var(--line)}.lunit:last-child{border:0}
+.lunit h2{font-size:21px}.lunit header p{margin:6px 0;color:var(--mut);font-size:15px}.lunit header small{font-size:13px;font-weight:600}.lunit ol{list-style:none;margin:0;padding:0}
+.lrow{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:0;background:none;border-radius:12px;padding:10px;min-height:52px}.lrow:hover,.lrow.nx{background:var(--panel)}
+.lrow i{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:2px solid var(--line);font:700 13px Inter,sans-serif;color:var(--mut)}.lrow.dn i{background:var(--oks);border-color:var(--oks);color:var(--ok)}.lrow.nx i{border-color:var(--acc);color:var(--acc)}
+.lrow b{display:block;font-size:16px}.lrow span small{display:block;font-size:14px;color:var(--mut);margin-top:2px}.lrow em{font:600 13px Inter,sans-serif}.lrow .due,.lrow .nxt{color:var(--acc)}
+.mem{display:flex;gap:3px}.mem u{width:7px;height:7px;border-radius:50%;background:var(--line)}.mem u.f{background:var(--ok)}
+.opts{display:grid;gap:8px;flex:1 1 100%}.opt{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;text-align:left;border:2px solid var(--line);background:none;color:var(--ink);border-radius:12px;padding:9px 12px;font-size:15px;font-weight:600;line-height:1.3}
+.opt i{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--panel);font:700 13px Inter,sans-serif}.opt:not(:disabled):hover{border-color:var(--mut)}.opt:disabled{cursor:default}.opt.ok{border-color:var(--ok);background:var(--oks)}.opt.no{border-color:var(--acc);background:var(--accs)}
+.row .lskip{flex:1 1 100%;background:none;color:var(--mut)}
+@media(max-width:900px){.les .annbar,.les #cdesc{display:none}.les{gap:10px}.les .panel{gap:10px}.les .ptitle{display:none}.les .back{min-height:32px}.les .coach{min-height:0;padding:12px 14px}.les .opt{min-height:46px;padding:7px 12px}}
+@media(max-width:760px){.lunit{grid-template-columns:minmax(0,1fr);padding:22px 0}.ltracks span{display:none}.ltracks button{padding:10px}.ltracks b{font-size:15px}.ltracks .bar{transform:none;margin:8px 0 6px}.lrow{padding:10px 4px}}
 .lvb{display:inline-block;vertical-align:middle;font:700 12px Inter,sans-serif;padding:3px 9px;border-radius:99px;background:var(--acc);color:#fff;margin-left:6px}
 #ghost{--u:6px}
 @supports (width:1cqw){.board *,.mini *{--u:1cqw}}
@@ -301,7 +319,7 @@ dialog:not([open]){display:none}
 </section>
 <section id="learnhome" class="hide">
   <div class="top">
-    <div><h1>Learn chess</h1><p>Never played? Start here. Short interactive lessons take you from how the pieces move to checkmating and your first tactics — then on to 1600+ tactics, endgame technique and strategy. All on the board.</p></div>
+    <div><h1>Learn chess</h1><p>From your first move to chess theory. You try each idea on the board first, answer from memory at the end, and get it back for review just before you’d forget it.</p></div>
     <div class="stats" id="lstats"></div>
   </div>
   <div id="lshelf"></div>
@@ -700,7 +718,7 @@ let tab='open',pzLvl='all',pzTh='all',pzPh='all',pzCat='all',PZMORE={};  // PZMO
 const SHORT=matchMedia('(max-width:950px) and (orientation:landscape) and (max-height:560px)');  // phones held sideways
 function setTabs(){for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.t===tab)}
 function setStudy(){if(S.kind!=='play'&&typeof RV!=='undefined'&&RV.on)stopReview();  // a game review never carries over to a puzzle, lesson or line
-  if(SHORT.matches)setTimeout(()=>{const b=$('bwrap');if(!$('study').classList.contains('hide')&&b.getBoundingClientRect().top>8)b.scrollIntoView({block:'start'})},60);const pz=S.kind!=='open',le=S.kind==='lesson';for(const e of document.querySelectorAll('.oc'))e.classList.toggle('hide',pz);$('moves').classList.toggle('hide',le);$('learnhome').classList.add('hide');$('playhome').classList.add('hide');$('back').textContent=S.kind==='play'||S.kind==='online'?'← Play':le?(LS.l&&LS.l.guide?'← Back to the course':LS.l&&LS.l.def?'← Defence':'← All lessons'):S.kind==='pz'?'← All puzzles':'← All openings'}
+  if(SHORT.matches)setTimeout(()=>{const b=$('bwrap');if(!$('study').classList.contains('hide')&&b.getBoundingClientRect().top>8)b.scrollIntoView({block:'start'})},60);const pz=S.kind!=='open',le=S.kind==='lesson';for(const e of document.querySelectorAll('.oc'))e.classList.toggle('hide',pz);$('moves').classList.toggle('hide',le);$('study').classList.toggle('les',le);if(le&&ANN.draw)$('drawbtn').click();$('learnhome').classList.add('hide');$('playhome').classList.add('hide');$('back').textContent=S.kind==='play'||S.kind==='online'?'← Play':le?(LS.l&&LS.l.guide?'← Back to the course':LS.l&&LS.l.def?'← Defence':'← All lessons'):S.kind==='pz'?'← All puzzles':'← All openings'}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;clearTimeout(S.timer);if(RV.on)stopReview();endShuffle();if(b.dataset.t!=='pz')genStop();if(b.dataset.t==='learn'){learnHome();return}if(b.dataset.t==='def'){defHome();return}if(b.dataset.t==='play'){playHome();return}if(b.dataset.t==='pz')pzHome();else home()});
 const PZ=PUZZLES.map((z,k)=>{const P0=fromFen(z.fen);const side=z.u?P0.t:(P0.t==='w'?'b':'w');return Object.assign(z,{k,side,id:z.id||'p'+k})});
 if(!store.pz)store.pz={r:800,n:0,att:{},ok:{},streak:0,best:0};const PS=store.pz;
@@ -926,6 +944,8 @@ function tryAgain(silent){if(!S.preview)return;clearTimeout(S.timer);const PV=S.
   S.showHint=S.wrong>=2;
   if(!silent){const r=S.ref&&S.ref.r;coach('Try again',(r?`${S.ref.mine} runs into ${r.san}. `:'')+(S.wrong>=2?'Follow the arrow.':'Look for a more forcing move — checks, captures and threats.'))}
   ui()}
+/*@include src/lessons.js*/
+/*@include src/theory.js*/
 /*@include src/learn.js*/
 /*@include src/play.js*/
 /*@include src/review.js*/

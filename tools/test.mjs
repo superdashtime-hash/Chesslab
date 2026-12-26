@@ -168,7 +168,7 @@ test('build output is up to date and self-contained', () => {
   assert.ok(existsSync(f), 'run `npm run build` first');
   const html = readFileSync(f, 'utf8');
   assert.ok(!html.includes('/*@include'), 'index.html has unresolved includes');
-  for (const src of ['src/rules.js', 'src/learn.js', 'data/puzzles.js']) {
+  for (const src of ['src/rules.js', 'src/lessons.js', 'src/theory.js', 'data/puzzles.js']) {
     const firstLine = readFileSync(join(ROOT, src), 'utf8').split('\n')[1];
     assert.ok(html.includes(firstLine), `index.html is stale — re-run \`npm run build\` (${src})`);
   }
@@ -196,13 +196,13 @@ test('progress sync: merging two devices keeps everything earned on either', asy
   vm.runInContext(readFileSync(join(ROOT, 'src/progress.js'), 'utf8') + ';this.mergeProgress=mergeProgress;', ctx);
   const here = {
     'ruy:0': { s: 2, due: 5, t: 200 }, 'ruy:1': { s: 1, due: 1, t: 100 },
-    learn: { pawn: 1 }, pz: { r: 900, n: 10, att: { p1: 1 }, ok: { p1: 1 }, streak: 3, best: 4 },
+    learn: { pawn: 1 }, lr: { pawn: { n: 2, t: 50 }, rook: { n: 1, t: 10 } }, pz: { r: 900, n: 10, att: { p1: 1 }, ok: { p1: 1 }, streak: 3, best: 4 },
     play: { elo: 1200, col: 'b', games: [{ at: 1, sans: 'e4', r: 1 }, { at: 3, sans: 'd4', r: 0 }] },
     gen: [{ id: 'g1' }], online: { code: 'ABCDEF' },
   };
   const account = {
     'ruy:0': { s: 1, due: 9, t: 150 }, 'ruy:1': { s: 3, due: 9, t: 300 }, 'sic:0': { s: 1, due: 2 },
-    learn: { rook: 1 }, pz: { r: 1100, n: 25, att: { p2: 1 }, ok: {}, streak: 0, best: 7 },
+    learn: { rook: 1 }, lr: { rook: { n: 3, t: 90 } }, pz: { r: 1100, n: 25, att: { p2: 1 }, ok: {}, streak: 0, best: 7 },
     play: { elo: 800, col: 'w', games: [{ at: 1, sans: 'e4', r: 1 }, { at: 2, sans: 'c4', r: 0.5 }], cur: { sans: ['e4'] } },
     gen: [{ id: 'g2' }, { id: 'g1' }],
   };
@@ -211,6 +211,7 @@ test('progress sync: merging two devices keeps everything earned on either', asy
   assert.deepEqual(m['ruy:1'], account['ruy:1'], 'newer line record wins (account)');
   assert.deepEqual(m['sic:0'], account['sic:0'], 'lines only on the account are kept');
   assert.deepEqual(m.learn, { pawn: 1, rook: 1 });
+  assert.deepEqual(m.lr, { pawn: { n: 2, t: 50 }, rook: { n: 3, t: 90 } }, 'latest review of each lesson wins');
   assert.equal(m.pz.r, 1100, 'rating from the side with more puzzles');
   assert.deepEqual(Object.keys(m.pz.att).sort(), ['p1', 'p2']);
   assert.deepEqual(m.pz.ok, { p1: 1 });
@@ -241,10 +242,10 @@ test('after-game recommendations: opening, tactics and endings', async () => {
   const vm = await import('node:vm');
   const { CORE_FILES } = await import('./lib/load.mjs');
   const stub = new Proxy(function () {}, { get: () => stub, apply: () => stub, set: () => true });
-  const ctx = { console, Math, Date, JSON, Object, Array, Map, Set, String, Number, Error, store: { learn: {} }, $: () => stub, save() {}, glyph: () => '',
+  const ctx = { console, Math, Date, JSON, Object, Array, Map, Set, String, Number, Error, store: { learn: {} }, board: stub, $: () => stub, save() {}, glyph: () => '',
     RV: { done: false }, ui() {}, num: (p) => Math.floor(p / 2) + 1 + (p % 2 ? '… ' : '. ') };
   vm.createContext(ctx);
-  const src = [...CORE_FILES, 'src/learn.js', 'src/recommend.js'].map((f) => readFileSync(join(ROOT, f), 'utf8')).join('\n;\n');
+  const src = [...CORE_FILES, 'src/lessons.js', 'src/theory.js', 'src/learn.js', 'src/recommend.js'].map((f) => readFileSync(join(ROOT, f), 'utf8')).join('\n;\n');
   vm.runInContext(src + `
     ;const PZ=PUZZLES.map(z=>Object.assign({},z));const stat=(c,i)=>'new';
     const game=(s,fen)=>{let P=fen?fromFen(fen):startPos();const G={pos:[P],mv:[]};for(const t of s.split(' ')){const m=parseSan(P,t);if(!m)throw new Error('bad '+t);G.mv.push({m,san:toSan(P,m)});P=make(P,m);G.pos.push(P)}return G};
@@ -295,7 +296,41 @@ test('lessons: every scripted line and task is legal, with a hint for each of yo
       if (st.t === 'task' && st.goal === 'mate') assert.ok(L.legal(P).some((m) => { const Q = L.make(P, m); return L.inCheck(Q, Q.t) && !L.legal(Q).length; }), `${where}: has a mate`);
     }
   }
+  // questions and course structure
+  const ids = new Set();
+  const pawns = (P, w) => P.b.flatMap((p, i) => (p === (w ? 'P' : 'p') ? [[i & 7, i >> 3]] : [])); // row 0 = 8th rank
+  let theory = 0, questions = 0;
+  for (const ch of L.LESSONS) {
+    assert.ok(['basics', 'theory', 'technique'].includes(ch.track) && ch.goal, `${ch.ch}: track and goal`);
+    for (const l of ch.items) {
+      assert.ok(!ids.has(l.id), `${l.id} appears once`); ids.add(l.id); if (ch.track === 'theory') theory++;
+      assert.ok(l.key && l.cards?.length, `${l.id}: has a rule and recall questions`);
+      for (const [k, st] of [...l.steps, ...l.cards].entries()) {
+        const where = `${l.id} #${k + 1}`, P = L.fromFen(st.fen);
+        if (P.b.includes('k') && P.b.includes('K')) assert.ok(!L.inCheck({ ...P, t: P.t === 'w' ? 'b' : 'w' }, P.t === 'w' ? 'b' : 'w'), `${where}: side not to move is not in check`);
+        if (st.t === 'ask') { questions++; assert.ok(st.opts.length >= 2 && st.opts.length <= 3 && new Set(st.opts).size === st.opts.length && st.why, `${where}: options and an explanation`); }
+        if (st.t === 'spot') { questions++; assert.ok(st.why && st.sq.length && st.sq.every((s) => /^[a-h][1-8]$/.test(s)), `${where}: squares`); }
+        if (st.t === 'task') { const ok = L.legal(P).filter((m) => L.goalOk(st, P, m) === null); assert.ok(ok.length, `${where}: solvable`); assert.ok(st.hint && st.ok, `${where}: hint and feedback`); if (st.goal === 'san') { assert.equal(ok.length, st.san.length, `${where}: every accepted move is legal`); } }
+        if (st.chk) { const at = L.sqIdx(st.sq[0]), w = P.b[at] === 'P', f = at & 7, r = at >> 3, own = pawns(P, w), foe = pawns(P, !w);
+          assert.ok('Pp'.includes(P.b[at]), `${where}: a pawn stands there`);
+          const isolated = ([a]) => !own.some(([b]) => Math.abs(a - b) === 1), passed = ([a, b]) => !foe.some(([c, d]) => Math.abs(a - c) <= 1 && (w ? d < b : d > b));
+          const fn = { isolated, passed }[st.chk]; assert.equal(JSON.stringify(own.filter(fn)), JSON.stringify([[f, r]]), `${where}: the only ${st.chk} pawn`); }
+      }
+    }
+  }
+  assert.ok(theory >= 20 && questions >= 100, `theory lessons ${theory}, questions ${questions}`);
   assert.ok(lines >= 9 && advanced >= 11, `advanced lessons present (${advanced} lessons, ${lines} lines)`);
+});
+
+test('lessons: spaced review grows on success, shrinks on a miss, ignores early practice', () => {
+  const L = load({ learn: true }), D = 864e5, t0 = 1e12;
+  L.store.learn.rook = 1;
+  assert.deepEqual(L.lrDue(t0).map((l) => l.id).join(), 'rook', 'lessons finished before reviews existed are due');
+  L.lrGrade('rook', true, t0); const a = { ...L.store.lr.rook };
+  assert.ok(a.n === 1 && a.due > t0 + 2 * D && a.due < t0 + 3 * D); assert.equal(L.lrDue(t0 + D).length, 0);
+  L.lrGrade('rook', true, t0 + D); assert.equal(L.store.lr.rook.due, a.due, 'early practice changes nothing');
+  L.lrGrade('rook', true, t0 + 3 * D); assert.equal(L.store.lr.rook.n, 2);
+  L.lrGrade('rook', false, t0 + 10 * D); assert.equal(L.store.lr.rook.n, 0); assert.equal(L.lrDue(t0 + 11 * D).length, 1);
 });
 
 test('puzzles: real-game (Lichess) and course-mined sets are well formed', () => {
@@ -376,10 +411,10 @@ test('opening coach: a guided tour can be built for every course', async () => {
   const vm = await import('node:vm');
   const { CORE_FILES } = await import('./lib/load.mjs');
   const stub = new Proxy(function () {}, { get: () => stub, apply: () => stub, set: () => true });
-  const ctx = { console, Math, Date, JSON, Object, Array, Map, Set, String, Number, Error, store: { learn: {} }, $: () => stub, save() {}, glyph: () => '',
+  const ctx = { console, Math, Date, JSON, Object, Array, Map, Set, String, Number, Error, store: { learn: {} }, board: stub, $: () => stub, save() {}, glyph: () => '',
     ui() {}, step() {}, tryMove() {}, num: (p) => Math.floor(p / 2) + 1 + (p % 2 ? '… ' : '. '), lc: (s) => s };
   vm.createContext(ctx);
-  vm.runInContext([...CORE_FILES, 'src/learn.js', 'src/coach.js'].map((f) => readFileSync(join(ROOT, f), 'utf8')).join('\n;\n') + ';this.guideFor=guideFor;this.COURSES=COURSES;this.parseFrom=parseFrom;this.fromFen=fromFen;', ctx);
+  vm.runInContext([...CORE_FILES, 'src/lessons.js', 'src/theory.js', 'src/learn.js', 'src/coach.js'].map((f) => readFileSync(join(ROOT, f), 'utf8')).join('\n;\n') + ';this.guideFor=guideFor;this.COURSES=COURSES;this.parseFrom=parseFrom;this.fromFen=fromFen;', ctx);
   for (const c of ctx.COURSES) {
     const g = ctx.guideFor(c), info = g.steps.filter((s) => s.t === 'info'), play = g.steps.find((s) => s.t === 'line');
     assert.ok(info.length >= 4, `${c.id}: tour has steps`);

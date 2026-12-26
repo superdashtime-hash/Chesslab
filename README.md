@@ -7,14 +7,18 @@ A Chessly-style chess trainer that runs entirely in the browser. **Learn the gam
 ## Features
 
 ### 🎓 Learn
-38 interactive lessons in 10 chapters.
-- **Beginners (21 lessons):** how every piece moves (collect-the-stars levels), capturing and piece values, check / checkmate / stalemate, castling, promotion and en passant, basic checkmates against a defending computer (K+Q, K+R, two rooks), opening principles and first tactics.
-- **After the opening, 1200+ (6 lessons):** what to do once your opening line ends, starting from positions the opening courses actually reach: the slow Italian (neutralise the c4 bishop), the Carlsbad structure (central break vs minority attack), playing around the French Advance chain, the King's Indian race on opposite wings, opposite-side castling in the English Attack, and the isolated queen pawn. Each plan move is one of Stockfish's top choices.
-- **Advanced, 1600+ (11 lessons):**
-  - *Advanced tactics:* discovered and double check (Réti–Tartakower 1910), removing the defender, decoys (Anastasia's mate, Philidor's legacy smothered mate), the Greek gift, overloaded defenders.
-  - *Endgame technique:* opposition and key squares, the pawn breakthrough, the Lucena bridge, the Philidor defence (played from Black's side).
-  - *Strategy:* knight outposts, rooks on open files and the 7th rank.
-- In advanced lessons you play out whole forcing lines: you make your moves, the opponent's replies are played back, and each move has its own hint. Every position and line was checked with Stockfish 16.
+57 interactive lessons in three tracks, built around remembering, not just reading.
+- **How a lesson teaches:** theory lessons open with a question on the board *before* the explanation, then you practise the idea. Every lesson ends with questions from memory and one rule to remember. A missed question comes back once before the lesson ends. **I know this. Quiz me** skips straight to the questions.
+- **Spaced review:** finished lessons come back as mixed questions after about 1, 3, 7, 16, 35 and 90 days; a miss brings them back sooner. New lessons also start with one warm-up question from an older one that is due. The dots beside a lesson show how well it has stuck.
+- **Basics (21 lessons):** how every piece moves, capturing and values, check / checkmate / stalemate, castling, promotion, en passant, basic checkmates against a defending computer, opening principles and first tactics.
+- **Chess theory (24 lessons):**
+  - *What makes a position good:* a routine for every move, activity, the centre, tempo, king safety, judging a position.
+  - *Pawn structure:* weak pawns, passed pawns, chains, pawn breaks.
+  - *Pieces and trades:* good and bad bishops, bishop or knight, outposts, open files and the 7th rank, when to trade.
+  - *Making a plan:* the worst piece, prophylaxis, two weaknesses.
+  - *Plans from real openings:* Italian, Carlsbad, French, King's Indian, opposite-side castling, isolated queen pawn.
+- **Tactics & endgames (12 lessons):** double check, removing the defender, decoys, the Greek gift, overload; the rule of the square, the active king, opposition, rooks behind passed pawns, breakthrough, Lucena, Philidor.
+- Every "find the move" step was checked with Stockfish 16 (`tools/check-lessons.mjs`).
 
 ### 📖 Openings
 - **85 openings, 657 lines:** White repertoires, Black vs 1.e4, Black vs 1.d4 and flank openings, plus traps. White now also has answers to the Scandinavian, the Petrov, and the King's Indian & Grünfeld.
@@ -213,7 +217,9 @@ src/
   defense.js               ← Defence tab: lessons built from that content, the tab page, hooks
   engine.js                ← alpha-beta search, quiescence, puzzle analysis & rating
   explain.js               ← rule-based move explanations and puzzle refutations
-  learn.js                 ← Learn tab lessons and UI
+  lessons.js               ← lesson content: basics, opening plans, tactics, endgames
+  theory.js                ← chess theory lessons, recall questions for every lesson, course order
+  learn.js                 ← Learn tab: lesson player, spaced review, Learn page
   generator-worker.js      ← Web Worker body for the in-browser puzzle generator
   play.js                  ← Play tab: game flow, bots, Stockfish bridge
   play-worker.js           ← built-in engine for the Play tab (iterative deepening, TT, PST eval)
@@ -233,6 +239,7 @@ tools/
   build-app.mjs            ← copies the app into www/ for Capacitor
   make-icons.cjs           ← renders the icons and splash artwork
   test.mjs                 ← test suite (node:test)
+  check-lessons.mjs        ← checks the lessons' moves with Stockfish (dev only)
   mine-puzzles.mjs         ← mine new puzzles from the opening lines
   mine-middlegame.mjs      ← mine "After the opening" puzzles with Stockfish (dev only)
   calibrate-elo.mjs        ← calibrates the “played like” rating estimate on rated games
